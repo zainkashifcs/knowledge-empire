@@ -107,3 +107,10 @@ These replace the usual coverage, E2E and review-agent requirements for the leng
 ## Demo
 
 Never generate live on stage. Plan for 60 seconds with no slides (format unconfirmed, see above): approve a question, publish, watch the hex appear in the student tab, turn the wifi off, answer wrong, answer "No, something else" and watch the escalation reach the lecturer tab, clear the hex with the follow-up question. Load `/play` once with wifi on before going up. At 1280 by 720 the map's third row is below the fold: go fullscreen or zoom out until the whole map is on screen.
+
+## Unity client (`feat/unity-client`)
+
+- The Unity 6 project (6000.6.9f1) lives in `unity/`, not the repo root. Its own `unity/.gitignore` covers `Library/`, `Temp/`, `Logs/`, `UserSettings/`, builds and generated `.csproj`/`.slnx`.
+- Always drive the Editor with `unity command ... --project-path unity` in the shell, never Unity MCP. List commands with `unity command`, check state with `unity status`.
+- If no Editor is running: `unity open unity`, then wait until `unity status` says `ready` (first open takes minutes).
+- After editing C#: `unity recompile`. Tests: `unity test unity`.
