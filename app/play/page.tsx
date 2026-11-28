@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { hexStates } from "@/lib/progress";
+import { cacheCampaignClips } from "./audio-cache";
 import { ConceptList } from "./concept-list";
 import { ConnectionChip } from "./connection-chip";
 import { EscalationExport } from "./escalation-export";
@@ -15,6 +16,8 @@ import { QuestionDialog } from "./question-dialog";
 import { usePlay } from "./use-play";
 import { useQuestion } from "./use-question";
 import { ViewToggle } from "./view-toggle";
+
+const NO_CLIPS: readonly string[] = [];
 
 function registerWorker() {
   if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
@@ -29,8 +32,20 @@ export default function PlayPage() {
   const attempts = play?.progress.attempts ?? [];
   const question = useQuestion(play?.campaign, attempts, record, explain);
   const [listView, setListView] = useState(false);
+  const clips = play?.campaign.narration?.clips ?? NO_CLIPS;
 
   useEffect(registerWorker, []);
+  useEffect(() => {
+    if (!clips.length) return;
+    const controller = new AbortController();
+    const preload = () => { void cacheCampaignClips(clips, controller.signal); };
+    preload();
+    window.addEventListener("online", preload);
+    return () => {
+      controller.abort();
+      window.removeEventListener("online", preload);
+    };
+  }, [clips]);
 
   const states = play ? hexStates(play.campaign, attempts) : {};
   const View = listView ? ConceptList : HexMap;
@@ -90,6 +105,7 @@ export default function PlayPage() {
       </footer>
       <QuestionDialog
         session={question.session}
+        clips={clips}
         onAnswer={question.answer}
         onConfirm={question.confirm}
         onAnother={question.another}

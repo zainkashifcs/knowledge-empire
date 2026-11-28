@@ -3,6 +3,7 @@ import fixture from "@/public/fixture-campaign.json";
 import { CampaignSchema, ESCALATION_CHANNEL, type Progress } from "@/lib/schema";
 import {
   announceEscalation,
+  loadBundledCampaign,
   loadCampaign,
   loadProgress,
   publishCampaign,
@@ -26,6 +27,34 @@ beforeEach(() => vi.stubGlobal("localStorage", fakeStorage()));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("storage", () => {
+  it("prefers the validated bundled campaign over the fixture", async () => {
+    const bundled = { ...campaign, title: "Lecturer approved" };
+    const fetch = vi.fn().mockResolvedValue(Response.json(bundled));
+    vi.stubGlobal("fetch", fetch);
+    expect(await loadBundledCampaign()).toEqual(bundled);
+    expect(fetch.mock.calls).toEqual([["/campaign.json"]]);
+  });
+
+  it.each([
+    () => new Response(null, { status: 404 }),
+    () => Response.json({ ...campaign, concepts: [] }),
+    () => new Response("invalid JSON"),
+  ])("falls back to the validated fixture when the bundled campaign is unavailable", async (response) => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(response())
+      .mockResolvedValueOnce(Response.json(campaign));
+    vi.stubGlobal("fetch", fetch);
+    expect(await loadBundledCampaign()).toEqual(campaign);
+    expect(fetch.mock.calls).toEqual([["/campaign.json"], ["/fixture-campaign.json"]]);
+  });
+
+  it("rejects an invalid fixture even if the bundled fetch fails", async () => {
+    vi.stubGlobal("fetch", vi.fn()
+      .mockRejectedValueOnce(new Error("Unavailable"))
+      .mockResolvedValueOnce(Response.json({})));
+    await expect(loadBundledCampaign()).rejects.toThrow();
+  });
+
   it("round-trips a campaign and its progress", () => {
     const progress: Progress = { campaignId: campaign.id, attempts: [], escalations: [] };
     saveCampaign(campaign);

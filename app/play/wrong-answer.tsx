@@ -1,9 +1,12 @@
 import type { Option } from "@/lib/schema";
+import { ListenButton } from "./listen-button";
 import { ThinkingCheck } from "./thinking-check";
 import { useFocusOnMount } from "./use-focus-on-mount";
+import type { Speaker } from "./use-speaker";
 
 type Props = {
   option: Option;
+  speaker: Speaker;
   conceptTitle: string;
   replay: boolean;
   onConfirm: (matched: boolean, note: string) => void;
@@ -12,7 +15,7 @@ type Props = {
 };
 
 /** Shows only why the chosen option fails. It never names, marks or hints at the right option. */
-export function WrongAnswer({ option, conceptTitle, replay, onConfirm, onAnother, onClose }: Props) {
+export function WrongAnswer({ option, speaker, conceptTitle, replay, onConfirm, onAnother, onClose }: Props) {
   const result = useFocusOnMount<HTMLParagraphElement>();
   return (
     <div className="space-y-5">
@@ -28,7 +31,12 @@ export function WrongAnswer({ option, conceptTitle, replay, onConfirm, onAnother
             You chose <strong>{option.text}</strong>
             {/[.!?]$/.test(option.text.trim()) ? "" : "."}
           </p>
-          <p data-testid="why-wrong">{option.whyWrong}</p>
+          <div className="flex items-start gap-2">
+            <p className="min-w-0 flex-1" data-testid="why-wrong">{option.whyWrong}</p>
+            {option.whyWrong && (
+              <ListenButton speaker={speaker} control="explanation" label="Listen to the explanation" text={option.whyWrong} />
+            )}
+          </div>
         </div>
         <p className="text-ink-soft">
           {replay
