@@ -1,24 +1,29 @@
-// Offline support for /play only (registered with scope /play, production builds only).
-// Handles the play shell and campaign files. Everything else, including /api/* and
+// Offline support for the map and field sheet (registered with scope /play, production builds only).
+// Handles the student pages and campaign files. Everything else, including /api/* and
 // /lecturer, go straight to the network uncached.
-const CACHE = "ke-play-v3";
-const PAGE = "/play";
+const CACHE = "ke-play-v4";
+const PAGES = ["/play", "/play/print"];
 const CAMPAIGN = "/campaign.json";
 const FIXTURE = "/fixture-campaign.json";
 const FAVICON = "/favicon.ico";
+const INSTALL_ASSETS = ["/manifest.webmanifest", "/field-map.svg"];
 const STATIC = "/_next/static/";
 
-// The page's JS, CSS and fonts were requested before this worker existed, so
-// their URLs are read out of the page HTML and fetched again here.
+// Discover each page's JS, CSS and fonts from its HTML before taking control.
+async function precachePage(cache, path) {
+  const page = await fetch(path, { cache: "no-store" });
+  if (!page.ok) throw new Error(`precache ${path} failed with ${page.status}`);
+  const html = await page.clone().text();
+  await cache.put(path, page);
+  return html.match(/\/_next\/static\/[^"'\\\s)<>]+/g) ?? [];
+}
+
 async function precache() {
   const cache = await caches.open(CACHE);
-  const page = await fetch(PAGE, { cache: "no-store" });
-  if (!page.ok) throw new Error(`precache ${PAGE} failed with ${page.status}`);
-  const html = await page.clone().text();
-  const assets = new Set(html.match(/\/_next\/static\/[^"'\\\s)<>]+/g) ?? []);
-  await cache.put(PAGE, page);
+  const assets = new Set((await Promise.all(PAGES.map((path) => precachePage(cache, path)))).flat());
   await cache.add(FIXTURE);
   await cache.add(FAVICON);
+  await cache.addAll(INSTALL_ASSETS);
   // The campaign is optional, and a stray asset match must not abort the install.
   await Promise.allSettled([CAMPAIGN, ...assets].map((url) => cache.add(url)));
 }
@@ -77,14 +82,14 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  if (request.mode === "navigate" && url.pathname === PAGE) {
-    event.respondWith(networkFirst(request, PAGE));
+  if (request.mode === "navigate" && PAGES.includes(url.pathname)) {
+    event.respondWith(networkFirst(request, url.pathname));
   } else if (url.pathname === CAMPAIGN || url.pathname === FIXTURE) {
     event.respondWith(campaignResponse(request, url.pathname));
   } else if (url.pathname.startsWith(STATIC)) {
     event.respondWith(cacheFirst(request));
-  } else if (url.pathname === FAVICON) {
-    // The page links it with a cache-busting query, so match on the bare path.
-    event.respondWith(caches.match(FAVICON).then((cached) => cached ?? fetch(request)));
+  } else if (url.pathname === FAVICON || INSTALL_ASSETS.includes(url.pathname)) {
+    // Next can add a cache-busting query, so match the bare path.
+    event.respondWith(caches.match(url.pathname).then((cached) => cached ?? fetch(request)));
   }
 });
