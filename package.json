@@ -11,7 +11,8 @@
     "build:draft": "node scripts/build-draft.mjs",
     "check:demo": "node scripts/demo-check.mjs",
     "check:offline": "node scripts/offline-check.mjs",
-    "check:pipeline": "node scripts/pipeline-check.mjs"
+    "check:pipeline": "node scripts/pipeline-check.mjs",
+    "make:injection-sample": "node scripts/make-injection-sample.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

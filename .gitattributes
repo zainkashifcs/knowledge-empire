@@ -1,0 +1,2 @@
+# A hand-built PDF is plain ASCII; line-ending conversion would break its byte offsets.
+*.pdf binary
