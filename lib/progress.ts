@@ -28,13 +28,15 @@ export function hexStates(
   attempts: readonly Attempt[],
 ): Record<string, HexState> {
   const live = liveAttempts(campaign, attempts);
-  // buildsOn only names earlier concepts, so one pass in order is enough.
+  // A clear is permanent, so prerequisites are judged by history, not by the hex's current state:
+  // a cleared hex that becomes unavailable in a republish must not re-fog what builds on it.
+  const solved = new Set(live.filter((a) => a.correct).map((a) => a.conceptId));
   return campaign.concepts.reduce<Record<string, HexState>>((states, concept) => {
     const own = live.filter((a) => a.conceptId === concept.id);
     const state = stateOf(
       questionsFor(campaign, concept.id).length,
       own,
-      concept.buildsOn.every((id) => states[id] === "cleared"),
+      concept.buildsOn.every((id) => solved.has(id)),
     );
     return { ...states, [concept.id]: state };
   }, {});

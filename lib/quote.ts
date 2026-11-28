@@ -24,13 +24,15 @@ const matchKey = (text: string) =>
     .replace(/ *([,()[\]]) */g, "$1")
     .replace(/ +/g, " ");
 
-const isWordChar = (char: string | undefined) => char !== undefined && /[\p{L}\p{N}]/u.test(char);
+const startsWithWordChar = (text: string) => /^[\p{L}\p{N}]/u.test(text);
+const endsWithWordChar = (text: string) => /[\p{L}\p{N}]$/u.test(text);
 
 /** True if needle occurs in haystack without starting or ending in the middle of a word. */
 function holds(haystack: string, needle: string): boolean {
   for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + 1)) {
-    const cutsStart = isWordChar(needle[0]) && isWordChar(haystack[at - 1]);
-    const cutsEnd = isWordChar(needle.at(-1)) && isWordChar(haystack[at + needle.length]);
+    const end = at + needle.length;
+    const cutsStart = startsWithWordChar(needle) && endsWithWordChar(haystack.slice(Math.max(0, at - 2), at));
+    const cutsEnd = endsWithWordChar(needle) && startsWithWordChar(haystack.slice(end, end + 2));
     if (!cutsStart && !cutsEnd) return true;
   }
   return false;

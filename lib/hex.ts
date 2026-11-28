@@ -78,7 +78,8 @@ export function layoutMap(concepts: readonly Node[], size: number) {
   const all = [...units.values()];
   const min = Math.min(...all);
   const half = hexWidth(size) / 2;
-  const centres: Record<string, Point> = {};
+  // No prototype: a campaign file may name a concept "__proto__".
+  const centres: Record<string, Point> = Object.create(null);
   rows.forEach((row, r) => {
     for (const id of row) centres[id] = { x: half + ((units.get(id) as number) - min) * half, y: size + r * 1.5 * size };
   });

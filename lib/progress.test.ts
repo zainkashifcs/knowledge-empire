@@ -252,3 +252,12 @@ describe("recordAttempt", () => {
     expect(progress.attempts).toEqual([]);
   });
 });
+
+describe("hexStates after a republish", () => {
+  it("keeps dependents open when a cleared prerequisite loses its questions", () => {
+    const thinned = { ...campaign, questions: campaign.questions.filter((q) => q.conceptId !== "root") };
+    const states = hexStates(thinned, [attempt("r1", "root", true)]);
+    expect(states.root).toBe("unavailable");
+    expect(states.mid).not.toBe("fogged");
+  });
+});

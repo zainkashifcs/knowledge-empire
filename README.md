@@ -59,6 +59,14 @@ The team chose the scope, review structure and rules of play. The team hand-chec
 
 AI coding agents wrote the code under human direction and review. The team used Claude (Fable 5.2 for planning and review, Opus 5.5 for implementation, Sonnet 5.5 for research) and OpenAI GPT-6.2 through Codex, run in T3 Code. Gemini is the model inside the product. Sessions are recorded with the Entire CLI.
 
+## Known limits
+
+- The quote check and the blind check run when a question is generated. If the lecturer edits the wording afterwards, the checks are not run again; the card says it was edited and the lecturer must approve it again.
+- A draft file carries its check results with it, and they are trusted on import. Approvals are not: they are cleared, and must be given again on that device.
+- The blind check rejected nothing in the recorded run, so on that lecture it added little beyond the quote check.
+- The free Gemini tier allows 20 requests a day per model. One full run uses about 15.
+- Read-aloud clips are stored in the browser that made them. A campaign file moved to another device plays with that device's own voice unless the clips are bundled with the site (`npm run bundle:campaign`).
+
 ## Credits
 
 The lecture text comes from Pat Morin’s *Open Data Structures (in pseudocode)*, used under its Creative Commons Attribution licence. This project contains text from opendatastructures.org. [Open Data Structures](https://opendatastructures.org/)

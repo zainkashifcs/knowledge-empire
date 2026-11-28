@@ -45,6 +45,7 @@ const STALL_MS = 2500;
 async function networkFirst(request, key) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(key, { ignoreVary: true });
+  if (cached && !self.navigator.onLine) return cached;
   const fresh = fetch(request).then(async (response) => {
     if (response.ok) await cache.put(key, response.clone());
     return response;

@@ -54,7 +54,7 @@ export function ReadAloud({ draft, code, announce }: Props) {
         </p>
         {audio.needsCode && <CodeForm onCode={audio.setCode} />}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className="btn btn-primary disabled:cursor-wait" disabled={audio.busy || chars === 0} onClick={audio.generate}>
+          <button type="button" className="btn btn-primary disabled:cursor-wait" disabled={audio.busy || total === 0} onClick={audio.generate}>
             {audio.busy ? "Generating audio…" : "Generate read-aloud audio"}
           </button>
           <button type="button" className={button} disabled={!audio.sample} onClick={audio.playSample}>

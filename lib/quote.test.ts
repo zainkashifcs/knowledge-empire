@@ -75,3 +75,10 @@ describe("findQuote word boundaries", () => {
     expect(findQuote([page], "unrestricted access is allowed only after signing in to the service")).toBe(1);
   });
 });
+
+describe("findQuote word boundaries beyond the basic plane", () => {
+  it("treats a letter written as a surrogate pair as a letter", () => {
+    const page = "A note: \u{10400}stack removes the most recently added element first, always.";
+    expect(findQuote([page], "stack removes the most recently added element first, always")).toBeNull();
+  });
+});

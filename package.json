@@ -10,6 +10,7 @@
     "test": "vitest run --passWithNoTests",
     "build:draft": "node scripts/build-draft.mjs",
     "bundle:campaign": "node --env-file-if-exists=.env.local scripts/bundle-campaign.mjs",
+    "check:audio": "node --env-file=.env.local scripts/audio-check.mjs",
     "check:demo": "node scripts/demo-check.mjs",
     "check:offline": "node scripts/offline-check.mjs",
     "check:pipeline": "node scripts/pipeline-check.mjs",

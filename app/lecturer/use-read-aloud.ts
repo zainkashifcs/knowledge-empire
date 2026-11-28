@@ -73,6 +73,7 @@ export function useReadAloud(draft: Draft | null, sessionCode: string | null, an
 
   async function generate() {
     if (!canKeepAudio()) return report("This browser cannot keep audio here: Cache Storage needs https or localhost.", true);
+    if (plan.total > 0 && plan.chars === 0) return report(`All ${plan.total} read-aloud clips are already in this browser, so nothing was generated.`);
     if (!code) return report("Enter the lecturer access code first.", true);
     setBusy(true);
     try {
