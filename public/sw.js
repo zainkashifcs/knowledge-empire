@@ -1,9 +1,10 @@
 // Offline support for /play only (registered with scope /play, production builds only).
-// Handles three kinds of request and lets everything else, including /api/* and
+// Handles four kinds of request and lets everything else, including /api/* and
 // /lecturer, go straight to the network uncached.
-const CACHE = "ke-play-v1";
+const CACHE = "ke-play-v2";
 const PAGE = "/play";
 const FIXTURE = "/fixture-campaign.json";
+const FAVICON = "/favicon.ico";
 const STATIC = "/_next/static/";
 
 // The page's JS, CSS and fonts were requested before this worker existed, so
@@ -16,6 +17,7 @@ async function precache() {
   const assets = new Set(html.match(/\/_next\/static\/[^"'\\\s)<>]+/g) ?? []);
   await cache.put(PAGE, page);
   await cache.add(FIXTURE);
+  await cache.add(FAVICON);
   // A stray match (say a bare directory prefix) must not abort the install.
   await Promise.allSettled([...assets].map((url) => cache.add(url)));
 }
@@ -71,5 +73,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(request, FIXTURE));
   } else if (url.pathname.startsWith(STATIC)) {
     event.respondWith(cacheFirst(request));
+  } else if (url.pathname === FAVICON) {
+    // The page links it with a cache-busting query, so match on the bare path.
+    event.respondWith(caches.match(FAVICON).then((cached) => cached ?? fetch(request)));
   }
 });

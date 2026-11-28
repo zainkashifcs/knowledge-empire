@@ -1,7 +1,14 @@
 // The student's device store. Every read is validated; bad data counts as absent.
 // shortcut: localStorage holds about 5 MB, move to IndexedDB if campaigns carry audio
 import type { ZodType } from "zod";
-import { CampaignSchema, ProgressSchema, type Campaign, type Progress } from "@/lib/schema";
+import {
+  CampaignSchema,
+  ESCALATION_CHANNEL,
+  ProgressSchema,
+  type Campaign,
+  type EscalationReport,
+  type Progress,
+} from "@/lib/schema";
 
 const CAMPAIGN_KEY = "ke.campaign";
 const CHANNEL = "ke-campaign";
@@ -44,6 +51,17 @@ export function subscribeCampaign(callback: (campaign: Campaign) => void): () =>
     if (parsed.success) callback(parsed.data);
   };
   return () => channel.close();
+}
+
+/** Tells a lecturer tab on this device at once. Never throws: play must go on without it. */
+export function announceEscalation(report: EscalationReport): void {
+  try {
+    const channel = new BroadcastChannel(ESCALATION_CHANNEL);
+    channel.postMessage(report);
+    channel.close();
+  } catch {
+    // No channel support: the report still waits in progress for export.
+  }
 }
 
 export function loadProgress(campaignId: string): Progress | null {

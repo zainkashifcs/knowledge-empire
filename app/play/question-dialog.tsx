@@ -2,20 +2,21 @@
 
 import { useEffect, useRef } from "react";
 import type { Option } from "@/lib/schema";
+import { BUTTON, LINK, PRIMARY } from "./buttons";
+import { useFocusOnMount } from "./use-focus-on-mount";
 import type { Session } from "./use-question";
 import { WrongAnswer } from "./wrong-answer";
 
 type Props = {
   session: Session | null;
   onAnswer: (option: Option) => void;
+  onConfirm: (matched: boolean, note: string) => void;
   onAnother: () => void;
   onClose: () => void;
 };
 
-const BUTTON =
-  "cursor-pointer rounded border-2 border-gray-900 px-4 py-2 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
-
-export function QuestionDialog({ session, onAnswer, onAnother, onClose }: Props) {
+// Closing a modal dialog hands focus back to the hex or list button that opened it.
+export function QuestionDialog({ session, onClose, ...handlers }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -36,44 +37,61 @@ export function QuestionDialog({ session, onAnswer, onAnother, onClose }: Props)
           <h2 id="question-title" className="text-sm font-bold uppercase tracking-wide text-gray-700">
             {session.concept.title}
           </h2>
-          <Body session={session} onAnswer={onAnswer} onAnother={onAnother} onClose={onClose} />
+          <Body key={session.question.id} session={session} onClose={onClose} {...handlers} />
         </div>
       )}
     </dialog>
   );
 }
 
-function Body({ session, onAnswer, onAnother, onClose }: Props & { session: Session }) {
+function Body({ session, onAnswer, onConfirm, onAnother, onClose }: Props & { session: Session }) {
   const { chosen, question } = session;
   if (chosen && chosen.id === question.correctOptionId) {
-    return (
-      <div className="space-y-4" role="status">
-        <p className="text-xl font-bold">✓ Correct. {session.concept.title} is cleared.</p>
-        <button type="button" autoFocus onClick={onClose} className={`${BUTTON} bg-gray-900 text-white`}>
-          Continue
-        </button>
-      </div>
-    );
+    return <Cleared title={session.concept.title} onClose={onClose} />;
   }
   if (chosen) {
-    return <WrongAnswer option={chosen} onAnother={onAnother} onClose={onClose} />;
+    return (
+      <WrongAnswer
+        option={chosen}
+        conceptTitle={session.concept.title}
+        replay={session.replay}
+        onConfirm={onConfirm}
+        onAnother={onAnother}
+        onClose={onClose}
+      />
+    );
   }
   return (
     <fieldset className="space-y-3">
       <legend className="mb-3 text-xl font-bold">{question.prompt}</legend>
-      {session.options.map((option) => (
+      {session.options.map((option, index) => (
         <button
           key={option.id}
           type="button"
+          autoFocus={index === 0}
           onClick={() => onAnswer(option)}
           className={`${BUTTON} block w-full bg-white text-left font-normal hover:bg-gray-100`}
         >
           {option.text}
         </button>
       ))}
-      <button type="button" onClick={onClose} className="cursor-pointer underline">
+      <button type="button" onClick={onClose} className={LINK}>
         Close
       </button>
     </fieldset>
+  );
+}
+
+function Cleared({ title, onClose }: { title: string; onClose: () => void }) {
+  const result = useFocusOnMount<HTMLParagraphElement>();
+  return (
+    <div className="space-y-4" role="status">
+      <p ref={result} tabIndex={-1} className="text-xl font-bold">
+        ✓ Correct. {title} is cleared.
+      </p>
+      <button type="button" onClick={onClose} className={PRIMARY}>
+        Continue
+      </button>
+    </div>
   );
 }

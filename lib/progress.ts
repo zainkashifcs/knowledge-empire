@@ -3,6 +3,7 @@ import {
   MIN_QUESTIONS_PER_CONCEPT,
   type Attempt,
   type Campaign,
+  type Escalation,
   type HexState,
   type Progress,
   type Question,
@@ -57,6 +58,56 @@ export function nextQuestion(
   return ranked[0]?.question ?? null;
 }
 
+export const emptyProgress = (campaignId: string): Progress => ({
+  campaignId,
+  attempts: [],
+  escalations: [],
+});
+
 export function recordAttempt(progress: Progress, attempt: Attempt): Progress {
   return { ...progress, attempts: [...progress.attempts, attempt] };
+}
+
+/** Stores the answer to "Was that your thinking?" on one wrong attempt. */
+export function markExplanation(progress: Progress, index: number, matched: boolean): Progress {
+  const attempts = progress.attempts.map((a, i) =>
+    i === index && !a.correct ? { ...a, explanationMatched: matched } : a,
+  );
+  return { ...progress, attempts };
+}
+
+export function addEscalation(progress: Progress, escalation: Escalation): Progress {
+  return { ...progress, escalations: [...progress.escalations, escalation] };
+}
+
+export type ConceptRecord = { conceptId: string; attempts: number; wrong: number };
+
+/** Attempts and wrong answers per concept, in campaign order. */
+export function conceptRecords(campaign: Campaign, attempts: readonly Attempt[]): ConceptRecord[] {
+  const live = liveAttempts(campaign, attempts);
+  return campaign.concepts.map((concept) => {
+    const own = live.filter((a) => a.conceptId === concept.id);
+    return { conceptId: concept.id, attempts: own.length, wrong: own.filter((a) => !a.correct).length };
+  });
+}
+
+/**
+ * Of the wrong answers whose explanation the student confirmed matched their
+ * thinking, how many were followed by a right answer on the next attempt at
+ * that concept. Wrong answers with no later attempt are not counted.
+ */
+export function matchedFollowUps(
+  campaign: Campaign,
+  attempts: readonly Attempt[],
+): { fixed: number; counted: number } {
+  const live = liveAttempts(campaign, attempts);
+  return live.reduce(
+    (tally, a, i) => {
+      if (a.correct || a.explanationMatched !== true) return tally;
+      const next = live.slice(i + 1).find((b) => b.conceptId === a.conceptId);
+      if (!next) return tally;
+      return { fixed: tally.fixed + (next.correct ? 1 : 0), counted: tally.counted + 1 };
+    },
+    { fixed: 0, counted: 0 },
+  );
 }

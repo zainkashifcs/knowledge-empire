@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { hexStates } from "@/lib/progress";
 import { ConceptList } from "./concept-list";
+import { EscalationExport } from "./escalation-export";
+import { YourRecord } from "./your-record";
 import { HexMap } from "./hex-map";
 import { ImportCampaign } from "./import-campaign";
 import { QuestionDialog } from "./question-dialog";
@@ -18,9 +20,9 @@ function registerWorker() {
 }
 
 export default function PlayPage() {
-  const { play, error, record, importCampaign } = usePlay();
+  const { play, error, record, explain, reset, importCampaign } = usePlay();
   const attempts = play?.progress.attempts ?? [];
-  const question = useQuestion(play?.campaign, attempts, record);
+  const question = useQuestion(play?.campaign, attempts, record, explain);
   const [listView, setListView] = useState(false);
 
   useEffect(registerWorker, []);
@@ -59,12 +61,15 @@ export default function PlayPage() {
             List view
           </button>
           <View campaign={play.campaign} states={states} onOpen={question.open} />
+          <EscalationExport campaignId={play.campaign.id} escalations={play.progress.escalations} />
+          <YourRecord campaign={play.campaign} attempts={attempts} states={states} onReset={reset} />
         </section>
       )}
       <ImportCampaign onImport={importCampaign} />
       <QuestionDialog
         session={question.session}
         onAnswer={question.answer}
+        onConfirm={question.confirm}
         onAnother={question.another}
         onClose={question.close}
       />
