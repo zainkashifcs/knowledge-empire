@@ -172,7 +172,7 @@ const shoot = (page, name, fullPage = true) => page.screenshot({ path: `${proces
 
 /** Picks the right or a wrong option of the question on screen, using the published key. */
 async function answer(dialog, campaign, right) {
-  const prompt = (await dialog.locator("legend").innerText()).trim();
+  const prompt = (await dialog.locator("#question-prompt").innerText()).trim();
   const question = campaign.questions.find((q) => q.prompt === prompt);
   check(question, `Question on screen is not in the published campaign: ${prompt}`);
   const option = question.options.find((o) => (o.id === question.correctOptionId) === right);
