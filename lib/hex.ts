@@ -103,6 +103,64 @@ export function hexPoints(centre: Point, size: number): string {
   }).join(" ");
 }
 
+// Decoration only: hand-drawn outlines from a seeded source, so every render draws the same shapes.
+
+/** A 32-bit seed from text (FNV-1a), e.g. a concept id. */
+export function seedOf(text: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  return hash >>> 0;
+}
+
+/** mulberry32: a small deterministic generator of numbers in [-1, 1). */
+function jitter(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return (((t ^ (t >>> 14)) >>> 0) / 4294967296) * 2 - 1;
+  };
+}
+
+const fmt = ({ x, y }: Point) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+
+/** A hexagon outline as if inked by hand: each edge bent slightly at `steps - 1` points, corners barely moved. */
+export function inkedHexPath(centre: Point, size: number, seed: number, wobble = 1.2, steps = 3): string {
+  const next = jitter(seed);
+  const corner = (i: number): Point => {
+    const angle = (Math.PI / 180) * (60 * i - 30);
+    return { x: centre.x + size * Math.cos(angle), y: centre.y + size * Math.sin(angle) };
+  };
+  const points = Array.from({ length: 6 }, (_, i) => {
+    const a = corner(i);
+    const b = corner(i + 1);
+    const out = { x: (a.x + b.x) / 2 - centre.x, y: (a.y + b.y) / 2 - centre.y };
+    const apothem = Math.hypot(out.x, out.y);
+    const start = { x: a.x + (next() * wobble) / 2, y: a.y + (next() * wobble) / 2 };
+    const bends = Array.from({ length: steps - 1 }, (_, k) => {
+      const t = (k + 1) / steps;
+      const push = next() * wobble;
+      return { x: a.x + (b.x - a.x) * t + (out.x / apothem) * push, y: a.y + (b.y - a.y) * t + (out.y / apothem) * push };
+    });
+    return [start, ...bends];
+  }).flat();
+  return `M${points.map(fmt).join("L")}Z`;
+}
+
+/** A closed, smooth contour loop around an ellipse, its radius varied by up to `wobble` (a fraction). */
+export function contourPath(centre: Point, rx: number, ry: number, seed: number, wobble: number, count = 24): string {
+  const next = jitter(seed);
+  const points = Array.from({ length: count }, (_, i) => {
+    const angle = (2 * Math.PI * i) / count;
+    const r = 1 + next() * wobble * 0.8;
+    return { x: centre.x + rx * r * Math.cos(angle), y: centre.y + ry * r * Math.sin(angle) };
+  });
+  const mid = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const curves = points.map((p, i) => `Q${fmt(p)} ${fmt(mid(p, points[(i + 1) % count]))}`);
+  return `M${fmt(mid(points[count - 1], points[0]))}${curves.join("")}Z`;
+}
+
 export type Link = { start: Point; control: Point; end: Point; curved: boolean; angle: number };
 
 const at = (a: Point, c: Point, b: Point, t: number): Point => {

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { hexPoints, insideHex, layoutMap, placeRows, routeLink, type Point } from "@/lib/hex";
+import { contourPath, hexPoints, inkedHexPath, insideHex, layoutMap, placeRows, routeLink, seedOf, type Point } from "@/lib/hex";
 
 const SIZE = 50;
 const WIDTH = Math.sqrt(3) * SIZE;
@@ -147,6 +147,52 @@ describe("hexPoints", () => {
     for (const pair of pairs) {
       const [x, y] = pair.split(",").map(Number);
       expect(distance({ x, y }, { x: 100, y: 80 })).toBeCloseTo(SIZE, 1);
+    }
+  });
+});
+
+/** Every "x y" or "x,y" pair in an SVG path, as points. */
+const pathPoints = (d: string): Point[] => {
+  const numbers = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+  return Array.from({ length: numbers.length / 2 }, (_, i) => ({ x: numbers[2 * i], y: numbers[2 * i + 1] }));
+};
+
+describe("seedOf", () => {
+  it("gives the same seed for the same text and different seeds for different text", () => {
+    expect(seedOf("queue")).toBe(seedOf("queue"));
+    expect(seedOf("queue")).not.toBe(seedOf("stack"));
+  });
+});
+
+describe("inkedHexPath", () => {
+  const centre = { x: 100, y: 80 };
+
+  it("is identical for the same seed, so server and client draw the same outline", () => {
+    expect(inkedHexPath(centre, SIZE, 7)).toBe(inkedHexPath(centre, SIZE, 7));
+    expect(inkedHexPath(centre, SIZE, 7)).not.toBe(inkedHexPath(centre, SIZE, 8));
+  });
+
+  it("is a closed path that stays within the wobble of the true hexagon", () => {
+    const d = inkedHexPath(centre, SIZE, 3, 1);
+    expect(d.startsWith("M")).toBe(true);
+    expect(d.endsWith("Z")).toBe(true);
+    for (const point of pathPoints(d)) {
+      expect(insideHex(point, centre, SIZE + 2)).toBe(true);
+      expect(insideHex(point, centre, SIZE - 3)).toBe(false);
+    }
+  });
+});
+
+describe("contourPath", () => {
+  it("is a closed loop, identical for the same seed, within the wobble of its ellipse", () => {
+    const centre = { x: 0, y: 0 };
+    const d = contourPath(centre, 100, 50, 11, 0.1);
+    expect(d).toBe(contourPath(centre, 100, 50, 11, 0.1));
+    expect(d.endsWith("Z")).toBe(true);
+    for (const { x, y } of pathPoints(d)) {
+      const r = Math.hypot(x / 100, y / 50);
+      expect(r).toBeGreaterThan(0.85);
+      expect(r).toBeLessThan(1.15);
     }
   });
 });

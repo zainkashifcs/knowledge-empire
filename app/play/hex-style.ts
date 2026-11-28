@@ -5,7 +5,7 @@ type HexStyle = {
   fill: string; // SVG fill, possibly a pattern from MapDefs
   stroke: string;
   text: string;
-  dash?: string; // contested borders are disputed, so dashed; unavailable ones dotted
+  dash?: string; // contested borders are disputed, so dash-dot like a claimed boundary; unavailable ones dotted
   meaning: string; // for the map key
 };
 
@@ -16,7 +16,7 @@ export const HEX_STYLE: Record<HexState, HexStyle> = {
     fill: "url(#contested-hatch)",
     stroke: "#a3301c",
     text: "#1b2836",
-    dash: "10 5",
+    dash: "10 4 2.5 4",
     meaning: "answered wrong; another question clears it",
   },
   cleared: { word: "Cleared", fill: "#2d5b48", stroke: "#1e4033", text: "#f2f3ee", meaning: "surveyed: answered right" },
