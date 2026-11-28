@@ -22,7 +22,7 @@ const concepts = [
   { id: "queue", title: "Queue", summary: "A collection.", buildsOn: [] },
   { id: "deque", title: "Deque", summary: "Both ends.", buildsOn: ["queue"] },
 ];
-const start = withConcepts(emptyRun("Interfaces", { title: "Open Data Structures", attribution: "Pat Morin, CC BY" }), concepts);
+const start = withConcepts(emptyRun("draft-1", "Interfaces", { title: "Open Data Structures", attribution: "Pat Morin, CC BY" }), concepts);
 
 describe("applyEvent", () => {
   it("moves a concept from waiting to checking to done and tallies it, without mutating", () => {

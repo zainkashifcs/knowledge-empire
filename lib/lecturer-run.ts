@@ -12,8 +12,8 @@ export type ConceptStatus =
 /** Statuses are not saved; after a reload they are derived from the draft. */
 export type Run = { draft: Draft; statuses: Record<string, ConceptStatus> };
 
-export function emptyRun(title: string, source: Draft["source"]): Run {
-  return { draft: { title, source, concepts: [], candidates: [] }, statuses: {} };
+export function emptyRun(id: string, title: string, source: Draft["source"]): Run {
+  return { draft: { id, title, source, concepts: [], candidates: [] }, statuses: {} };
 }
 
 export function fromDraft(draft: Draft): Run {

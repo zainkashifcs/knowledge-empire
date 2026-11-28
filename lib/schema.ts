@@ -168,6 +168,8 @@ export const CandidateSchema = z.object({
 
 /** The lecturer's working state: concepts with proposed links, and every candidate. */
 export const DraftSchema = z.object({
+  // Becomes the published campaign's id, so republishing keeps student progress.
+  id,
   title: text,
   source: SourceSchema,
   concepts: z.array(ConceptSchema).max(MAX_CONCEPTS),

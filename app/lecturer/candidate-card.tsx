@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
+import { rejectedByChecks } from "@/lib/review";
 import type { Candidate } from "@/lib/schema";
 
-type Props = { candidate: Candidate; checking: boolean };
+type Props = { candidate: Candidate; checking: boolean; children?: ReactNode };
 
 function Badge({ icon, children }: { icon: string; children: string }) {
   return (
@@ -18,12 +20,17 @@ function blindBadge(matched: boolean | null, status: Candidate["status"], checki
   return checking ? ["…", "Blind check: checking…"] : ["–", "Blind check: not run"];
 }
 
-export function CandidateCard({ candidate, checking }: Props) {
+export function CandidateCard({ candidate, checking, children }: Props) {
   const { verdict } = candidate;
   const blind = blindBadge(verdict.blindAnswerMatched, candidate.status, checking);
   const rejected = candidate.status === "rejected";
+  const byChecks = rejectedByChecks(candidate);
   return (
-    <article className={`space-y-2 rounded border-2 p-4 ${rejected ? "border-dashed opacity-80" : "border-current"}`}>
+    <article
+      data-candidate-id={candidate.id}
+      data-status={candidate.status}
+      className={`space-y-2 rounded border-2 p-4 ${rejected ? "border-dashed opacity-80" : "border-current"}`}
+    >
       <h4 className="font-bold">{candidate.prompt}</h4>
       <ol className="list-[upper-alpha] space-y-1 pl-6">
         {candidate.options.map((option) => (
@@ -52,9 +59,18 @@ export function CandidateCard({ candidate, checking }: Props) {
           <Badge icon="✗">Quote not in document</Badge>
         )}
         {blind && <Badge icon={blind[0]}>{blind[1]}</Badge>}
-        {rejected && <Badge icon="⛔">Rejected</Badge>}
+        {byChecks && <Badge icon="⛔">Rejected</Badge>}
+        {rejected && !byChecks && <Badge icon="⛔">Rejected by the lecturer</Badge>}
+        {candidate.status === "approved" && <Badge icon="★">{`Approved by ${candidate.approvedBy ?? "?"}`}</Badge>}
       </ul>
-      {rejected && <p className="text-sm font-bold">Reason: {candidate.reason ?? "not recorded"}</p>}
+      {candidate.editedBy && (
+        <p className="text-sm font-bold">
+          <span aria-hidden="true">✎ </span>Edited by {candidate.editedBy} after the checks
+        </p>
+      )}
+      {byChecks && <p className="text-sm font-bold">Reason: {candidate.reason ?? "not recorded"}</p>}
+      {rejected && !byChecks && candidate.reason && <p className="text-sm font-bold">Reason: {candidate.reason}</p>}
+      {children}
     </article>
   );
 }
