@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { hexStates } from "@/lib/progress";
+import { isSampleCampaign } from "@/lib/storage";
 import { cacheCampaignClips } from "./audio-cache";
 import { ConceptList } from "./concept-list";
 import { ConnectionChip } from "./connection-chip";
@@ -19,8 +20,6 @@ import { useQuestion } from "./use-question";
 import { ViewToggle } from "./view-toggle";
 
 const NO_CLIPS: readonly string[] = [];
-// The bundled fixture campaign names itself this way.
-const SAMPLE_PUBLISHER = "Sample data";
 
 function registerWorker() {
   if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
@@ -51,6 +50,12 @@ export default function PlayPage() {
   }, [clips]);
 
   const states = play ? hexStates(play.campaign, attempts) : {};
+  // While the dialog says "Correct", the map still shows the hex as it was. The clear (ink, stamp,
+  // routes, fog lifting off what builds on it) then plays in full view when the dialog closes,
+  // instead of finishing unseen behind the backdrop. Derived from the log; nothing is stored.
+  const { session } = question;
+  const heldAt = session?.chosen?.id === session?.question.correctOptionId ? (session?.attemptIndex ?? null) : null;
+  const mapStates = play && heldAt !== null ? hexStates(play.campaign, attempts.slice(0, heldAt)) : states;
   const source = play?.campaign.source;
 
   return (
@@ -84,7 +89,7 @@ export default function PlayPage() {
         )}
         {play && (
           <section className="space-y-6" aria-label="Concepts">
-            {play.campaign.publishedBy === SAMPLE_PUBLISHER && (
+            {isSampleCampaign(play.campaign) && (
               <p className="panel border-l-4 border-l-sepia px-4 py-3 font-bold sm:px-6">
                 Sample campaign with placeholder questions. Import your lecturer&apos;s campaign at the bottom of this page.
               </p>
@@ -94,9 +99,9 @@ export default function PlayPage() {
               <div className="space-y-4">
                 <ViewToggle listView={listView} onChange={setListView} />
                 {listView ? (
-                  <ConceptList campaign={play.campaign} attempts={attempts} states={states} onOpen={question.open} />
+                  <ConceptList campaign={play.campaign} attempts={attempts} states={mapStates} onOpen={question.open} />
                 ) : (
-                  <HexMap campaign={play.campaign} states={states} onOpen={question.open} />
+                  <HexMap campaign={play.campaign} states={mapStates} onOpen={question.open} />
                 )}
               </div>
               <MapKey />
