@@ -1,0 +1,26 @@
+@page field-sheet {
+  size: A4;
+  margin: 14mm 15mm 17mm;
+
+  @bottom-left {
+    content: "Knowledge Empire · Field sheet";
+    font: 9pt sans-serif;
+  }
+
+  @bottom-right {
+    content: counter(page);
+    font: 9pt sans-serif;
+  }
+}
+
+@media print {
+  html:has([data-field-sheet]) {
+    page: field-sheet;
+    height: auto;
+  }
+
+  body:has([data-field-sheet]) {
+    display: block;
+    min-height: 0;
+  }
+}

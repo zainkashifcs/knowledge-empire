@@ -536,3 +536,100 @@ try {
 } finally {
   await stopServer(server);
 }
+
+async function checkPrintedQuestions(page, questions) {
+  const { orderForPrint } = await import("../lib/print-order.ts");
+  const cards = page.getByTestId("field-question");
+  check(await cards.count() === questions.length, "The field sheet has the wrong number of questions");
+
+  const keyPositions = [];
+  for (const [i, question] of questions.entries()) {
+    const card = cards.nth(i);
+    check(await card.getByTestId("field-prompt").innerText() === question.prompt, "A question is missing or out of order");
+
+    const options = card.getByTestId("field-option");
+    const shown = await options.allInnerTexts();
+    const expected = orderForPrint(question.id, question.options.map((option) => option.text));
+    check(shown.length === question.options.length, `Wrong option count for ${question.id}`);
+    check(JSON.stringify(shown) === JSON.stringify(expected), `Unexpected option order or text for ${question.id}`);
+    keyPositions.push(shown.indexOf(question.options.find((option) => option.id === question.correctOptionId).text));
+
+    const shapes = await options.evaluateAll((nodes) => nodes.map((node) => {
+      const copy = node.cloneNode(true);
+      const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) walker.currentNode.textContent = "";
+      return copy.outerHTML;
+    }));
+    check(new Set(shapes).size === 1, `Option markup or attributes differ for ${question.id}`);
+    check(!/correct|wrong|checked|selected|answer-key/i.test(shapes[0]), `Option markup marks an answer for ${question.id}`);
+  }
+  check(keyPositions.every((position) => position >= 0) && new Set(keyPositions).size > 1,
+    "Expected correct options in at least two different positions");
+
+  const text = await page.locator("main").textContent();
+  for (const question of fixture.questions) {
+    for (const { whyWrong } of question.options) {
+      check(!whyWrong || !text.includes(whyWrong), "The field sheet contains an explanation");
+    }
+  }
+  say(`field sheet showed ${questions.length} questions with every option, varied key positions and no answer markings or explanations`);
+}
+
+async function checkOfflineFieldSheet(server, base) {
+  await waitForServer(`${base}/play`, server);
+  const browser = await launchBrowser();
+  try {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(`${base}/play`);
+    await page.getByRole("heading", { name: fixture.title, level: 1 }).waitFor();
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 30_000 });
+    const hex = page.locator('svg [role="button"][aria-label$=", open"]').first();
+    const cleared = await hex.getAttribute("data-concept-id");
+    const dialog = await openWithKeyboard(page, hex);
+    const question = await shownQuestion(dialog);
+    const key = question.options.find((option) => option.id === question.correctOptionId);
+    await dialog.getByRole("button", { name: key.text, exact: true }).click();
+    await dialog.getByRole("button", { name: "Continue" }).click();
+    await waitForLabel(page, cleared, ", cleared", "Expected a clear before printing");
+
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Network.clearBrowserCache");
+    await stopServer(server);
+    await context.setOffline(true);
+    const failed = [];
+    page.on("requestfailed", (request) => failed.push(`${request.url()} (${request.failure()?.errorText})`));
+    const response = await page.goto(`${base}/play/print`);
+    check(response?.ok() && response.fromServiceWorker(), "The worker did not serve the field sheet offline");
+    await page.getByRole("heading", { name: fixture.title, level: 1 }).waitFor({ timeout: 10_000 });
+    const clearedTitle = fixture.concepts.find(({ id }) => id === cleared).title;
+    const row = page.getByRole("row", { name: new RegExp(clearedTitle) });
+    check(await row.getByRole("cell", { name: "Cleared", exact: true }).count() === 1, "The field sheet lost the saved clear");
+
+    const questions = fixture.concepts.flatMap(({ id, buildsOn }) => {
+      const own = fixture.questions.filter((question) => question.conceptId === id);
+      return own.length >= 2 && buildsOn.every((prerequisite) => prerequisite === cleared) ? own : [];
+    });
+    await checkPrintedQuestions(page, questions);
+    await page.getByRole("link", { name: "Back to the map" }).click();
+    await page.getByRole("heading", { name: fixture.title, level: 1 }).waitFor({ timeout: 10_000 });
+    check(new URL(page.url()).pathname === "/play", "The field sheet did not return to the map offline");
+    check(failed.length === 0, `Requests failed while printing offline:\n${failed.join("\n")}`);
+    say("PASS: /play/print loaded from cache, kept progress and returned to the map without failed requests");
+  } finally {
+    await browser.close();
+  }
+}
+
+if (!process.exitCode) {
+  const fieldPort = await freePort();
+  const fieldServer = startServer(fieldPort);
+  try {
+    await checkOfflineFieldSheet(fieldServer, `http://127.0.0.1:${fieldPort}`);
+  } catch (error) {
+    process.stderr.write(`FAIL: offline field sheet check: ${error.message}\n`);
+    process.exitCode = 1;
+  } finally {
+    await stopServer(fieldServer);
+  }
+}

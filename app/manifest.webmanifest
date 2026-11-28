@@ -1,0 +1,18 @@
+{
+  "id": "/play",
+  "name": "Knowledge Empire",
+  "short_name": "Knowledge Map",
+  "start_url": "/play",
+  "scope": "/play",
+  "display": "standalone",
+  "theme_color": "#1b2836",
+  "background_color": "#f2f3ee",
+  "icons": [
+    {
+      "src": "/field-map.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
