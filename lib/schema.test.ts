@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { CampaignSchema, type Campaign } from "@/lib/schema";
+
+const question = (id: string, conceptId: string) => ({
+  id,
+  conceptId,
+  prompt: "Which structure removes the most recently added item first?",
+  options: [
+    { id: "a", text: "A stack" },
+    { id: "b", text: "A queue", whyWrong: "A queue removes the oldest item." },
+    { id: "c", text: "A set", whyWrong: "A set has no removal order." },
+  ],
+  correctOptionId: "a",
+  sourceQuote: "a stack removes the most recently added element",
+  sourcePage: 5,
+  approvedBy: "Dr Example",
+  approvedAt: "2026-11-28T15:00:00Z",
+});
+
+const valid = (): Campaign => ({
+  version: 1,
+  id: "fixture",
+  title: "Interfaces",
+  source: { title: "Open Data Structures", attribution: "opendatastructures.org" },
+  publishedBy: "Dr Example",
+  publishedAt: "2026-11-28T15:00:00Z",
+  concepts: [
+    { id: "interface", title: "Interfaces", summary: "What, not how.", buildsOn: [] },
+    { id: "stack", title: "Stack", summary: "Last in, first out.", buildsOn: ["interface"] },
+  ],
+  questions: [question("q1", "interface"), question("q2", "stack")],
+});
+
+const firstMessage = (campaign: unknown) =>
+  CampaignSchema.safeParse(campaign).error?.issues[0]?.message;
+
+describe("CampaignSchema", () => {
+  it("accepts a well-formed campaign", () => {
+    expect(CampaignSchema.safeParse(valid()).success).toBe(true);
+  });
+
+  it("rejects a link to a later concept, so cycles cannot exist", () => {
+    const campaign = valid();
+    const concepts = [{ ...campaign.concepts[0], buildsOn: ["stack"] }, campaign.concepts[1]];
+    expect(firstMessage({ ...campaign, concepts })).toMatch(/earlier concept/);
+  });
+
+  it("rejects a concept that builds on itself", () => {
+    const campaign = valid();
+    const concepts = [{ ...campaign.concepts[0], buildsOn: ["interface"] }, campaign.concepts[1]];
+    expect(firstMessage({ ...campaign, concepts })).toMatch(/earlier concept/);
+  });
+
+  it("rejects duplicate concept and question ids", () => {
+    const campaign = valid();
+    const concepts = [campaign.concepts[0], { ...campaign.concepts[1], id: "interface" }];
+    expect(CampaignSchema.safeParse({ ...campaign, concepts }).success).toBe(false);
+    const questions = [campaign.questions[0], { ...campaign.questions[1], id: "q1" }];
+    expect(firstMessage({ ...campaign, questions })).toMatch(/duplicate question/);
+  });
+
+  it("rejects a question for an unknown concept", () => {
+    const campaign = valid();
+    const questions = [question("q1", "missing")];
+    expect(firstMessage({ ...campaign, questions })).toMatch(/unknown conceptId/);
+  });
+
+  it("rejects a key that is not one of the options", () => {
+    const campaign = valid();
+    const questions = [{ ...campaign.questions[0], correctOptionId: "z" }];
+    expect(firstMessage({ ...campaign, questions })).toMatch(/correctOptionId/);
+  });
+
+  it("rejects a wrong option with no explanation", () => {
+    const campaign = valid();
+    const options = [...campaign.questions[0].options.slice(0, 2), { id: "c", text: "A set" }];
+    const questions = [{ ...campaign.questions[0], options }];
+    expect(firstMessage({ ...campaign, questions })).toMatch(/whyWrong/);
+  });
+
+  it("rejects an explanation on the correct option, which would leak the answer", () => {
+    const campaign = valid();
+    const options = [
+      { id: "a", text: "A stack", whyWrong: "It is right." },
+      ...campaign.questions[0].options.slice(1),
+    ];
+    const questions = [{ ...campaign.questions[0], options }];
+    expect(firstMessage({ ...campaign, questions })).toMatch(/must not have whyWrong/);
+  });
+
+  it("rejects more than seven concepts", () => {
+    const campaign = valid();
+    const concepts = Array.from({ length: 8 }, (_, index) => ({
+      id: `c${index}`,
+      title: "t",
+      summary: "s",
+      buildsOn: [],
+    }));
+    expect(CampaignSchema.safeParse({ ...campaign, concepts, questions: [] }).success).toBe(false);
+  });
+});
