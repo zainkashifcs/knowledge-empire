@@ -29,7 +29,8 @@ Do not call it a "4X", an "empire game" or an "AI Dungeon Master" in any user-fa
 | Layer | Choice |
 | --- | --- |
 | Framework | Next.js 16 App Router, TypeScript strict, Tailwind 4, npm |
-| Model | Gemini free tier through `@google/genai`, called only from route handlers. Key in `GEMINI_API_KEY` |
+| Model | Gemini free tier through `@google/genai`, called only from `lib/gemini.ts`. `gemini-3.6-flash` writes, `gemini-3.5-flash-lite` answers blind. Key in `GEMINI_API_KEY`; the lecturer routes also require `LECTURER_CODE` |
+| Generation | The browser orchestrates: `POST /api/outline` once, then `POST /api/questions` per concept (two model calls each, streamed as NDJSON). `gemini-4-hydrogen` is 20 requests a day: never use it. A full run is about 15 requests; do not spend one without being asked |
 | Map | Hand-rolled SVG hexes. No library |
 | Storage | IndexedDB or localStorage in the browser. There is no server-side store |
 | Validation | Zod schemas in `lib/schema.ts` |

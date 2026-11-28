@@ -160,6 +160,8 @@ export const CandidateSchema = z.object({
   status: z.enum(["pending", "approved", "rejected"]),
   // Why a guardrail or the lecturer rejected it. Shown in the queue, never published.
   reason: text.optional(),
+  // Set when the lecturer changed the wording after the automated checks ran.
+  editedBy: text.optional(),
   approvedBy: text.optional(),
   approvedAt: text.optional(),
 });
@@ -193,6 +195,17 @@ export const EscalationSchema = z.object({
   at: text, // ISO 8601
 });
 
+/**
+ * The only thing that travels from student to lecturer, and only when the
+ * student sends it: as a downloaded file, or live on ESCALATION_CHANNEL when
+ * both modes are open in tabs on one device.
+ */
+export const EscalationReportSchema = z.object({
+  campaignId: id,
+  escalations: z.array(EscalationSchema),
+});
+export const ESCALATION_CHANNEL = "ke-escalations";
+
 /** Everything the device remembers. Hex states are derived from attempts, never stored. */
 export const ProgressSchema = z.object({
   campaignId: id,
@@ -219,4 +232,5 @@ export type Candidate = z.infer<typeof CandidateSchema>;
 export type Draft = z.infer<typeof DraftSchema>;
 export type Attempt = z.infer<typeof AttemptSchema>;
 export type Escalation = z.infer<typeof EscalationSchema>;
+export type EscalationReport = z.infer<typeof EscalationReportSchema>;
 export type Progress = z.infer<typeof ProgressSchema>;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CallModel, ModelRequest } from "@/lib/gemini";
-import { runPipeline, type PipelineDeps } from "@/lib/pipeline";
+import { GENERATOR_MODEL, VERIFIER_MODEL, type CallModel, type ModelRequest } from "@/lib/gemini";
+import { generateQuestions, outlineConcepts, type ConceptRequest, type PipelineDeps } from "@/lib/pipeline";
 import { PipelineEventSchema, type PipelineEvent } from "@/lib/pipeline-events";
 
 const PAGES = [
@@ -62,7 +62,6 @@ const fakeModel: CallModel = async (request: ModelRequest) => {
   const data = JSON.parse(request.data ?? "{}");
   if (kind === "concepts") return OUTLINE;
   if (kind === "questions") {
-    if (data.summary === "Duplicate title.") throw new Error("The model is overloaded right now (HTTP 503).");
     return { questions: (QUESTIONS[data.summary] ?? []).map(question) };
   }
   const correctTexts = Object.values(QUESTIONS).flat().map((q) => q.correct);
@@ -70,11 +69,13 @@ const fakeModel: CallModel = async (request: ModelRequest) => {
 };
 
 const deps: PipelineDeps = { callModel: fakeModel, pdfText: async () => PAGES };
-const meta = { title: "Interfaces", sourceTitle: "Open Data Structures", attribution: "Pat Morin, CC BY" };
+const titles = ["Queue", "Deque"];
+const queue: ConceptRequest = { conceptId: "queue", conceptTitle: "Queue", conceptSummary: "A collection.", conceptTitles: titles, startIndex: 1 };
+const deque: ConceptRequest = { conceptId: "deque", conceptTitle: "Deque", conceptSummary: "Both ends.", conceptTitles: titles, startIndex: 1 };
 
-async function run(overrides: Partial<PipelineDeps> = {}): Promise<PipelineEvent[]> {
+async function run(request: ConceptRequest, overrides: Partial<PipelineDeps> = {}): Promise<PipelineEvent[]> {
   const events: PipelineEvent[] = [];
-  for await (const event of runPipeline(new Uint8Array([1]), meta, { ...deps, ...overrides })) {
+  for await (const event of generateQuestions(new Uint8Array([1]), request, { ...deps, ...overrides })) {
     events.push(PipelineEventSchema.parse(JSON.parse(JSON.stringify(event))));
   }
   return events;
@@ -82,48 +83,101 @@ async function run(overrides: Partial<PipelineDeps> = {}): Promise<PipelineEvent
 
 const ofType = <T extends PipelineEvent["type"]>(events: PipelineEvent[], type: T) =>
   events.filter((event): event is Extract<PipelineEvent, { type: T }> => event.type === type);
+const byPrompt = (events: PipelineEvent[], type: "candidate" | "verdict", prompt: string) =>
+  ofType(events, type).find((e) => e.candidate.prompt === prompt)?.candidate;
 
-describe("runPipeline", () => {
+describe("outlineConcepts", () => {
   it("caps the outline, makes ids unique and keeps only earlier buildsOn links", async () => {
-    const [outline] = ofType(await run(), "outline");
-    expect(outline.concepts).toHaveLength(7);
-    expect(outline.concepts.slice(0, 3).map((c) => [c.id, c.buildsOn])).toEqual([
+    const concepts = await outlineConcepts(new Uint8Array([1]), "Interfaces", fakeModel);
+    expect(concepts).toHaveLength(7);
+    expect(concepts.slice(0, 3).map((c) => [c.id, c.buildsOn])).toEqual([
       ["queue", []],
       ["queue-2", ["queue"]],
       ["deque", ["queue-2", "queue"]],
     ]);
   });
 
-  it("rejects a quote that is not in the text and trusts the page it found, not the model's", async () => {
-    const candidates = ofType(await run(), "candidate");
-    const invented = candidates.find((e) => e.candidate.prompt === "Invented quote")!;
-    expect(invented.candidate.status).toBe("rejected");
-    expect(invented.candidate.verdict.quoteFound).toBe(false);
+  it("refuses an empty outline", async () => {
+    await expect(outlineConcepts(new Uint8Array([1]), "Interfaces", async () => ({ concepts: [] }))).rejects.toThrow(
+      /no concepts/,
+    );
+  });
+});
+
+describe("generateQuestions", () => {
+  it("rejects a quote that is not in the text, with the reason on the candidate", async () => {
+    const events = await run(queue);
+    const invented = byPrompt(events, "candidate", "Invented quote")!;
+    expect(invented).toMatchObject({ status: "rejected", verdict: { quoteFound: false, blindAnswerMatched: null } });
     expect(invented.reason).toMatch(/not in the document/);
-    const deque = candidates.find((e) => e.candidate.prompt === "What does a Deque have?")!;
-    expect(deque.candidate).toMatchObject({ id: "deque-1", status: "pending", sourcePage: 2 });
-    expect(deque.candidate.verdict).toEqual({ quoteFound: true, blindAnswerMatched: null });
+    expect(byPrompt(events, "verdict", "Invented quote")).toBeUndefined();
+  });
+
+  it("trusts the page it found, not the model's", async () => {
+    const found = byPrompt(await run(deque), "candidate", "What does a Deque have?")!;
+    expect(found).toMatchObject({ id: "deque-1", status: "pending", sourcePage: 2 });
+    expect(found.verdict).toEqual({ quoteFound: true, blindAnswerMatched: null });
   });
 
   it("rejects a blind mismatch and a cannot-tell, and passes a match", async () => {
-    const events = await run();
-    const verdicts = new Map(ofType(events, "verdict").map((v) => [v.candidateId, v]));
-    expect(verdicts.get("queue-1")?.blindAnswerMatched).toBe(true);
-    expect(verdicts.get("queue-3")).toMatchObject({ blindAnswerMatched: false, reason: expect.stringMatching(/different option/) });
-    expect(verdicts.get("deque-2")).toMatchObject({ blindAnswerMatched: false, reason: expect.stringMatching(/could not tell/) });
-    expect(verdicts.has("queue-2")).toBe(false);
+    const queueEvents = await run(queue);
+    expect(byPrompt(queueEvents, "verdict", "What can be added to a Queue?")).toMatchObject({
+      status: "pending",
+      verdict: { blindAnswerMatched: true },
+    });
+    const mismatch = byPrompt(queueEvents, "verdict", "MISMATCH what is removed?")!;
+    expect(mismatch).toMatchObject({ status: "rejected", verdict: { blindAnswerMatched: false } });
+    expect(mismatch.reason).toMatch(/different option/);
+    const unsure = byPrompt(await run(deque), "verdict", "UNSURE where can elements go?")!;
+    expect(unsure).toMatchObject({ status: "rejected", verdict: { blindAnswerMatched: false } });
+    expect(unsure.reason).toMatch(/could not tell/);
   });
 
-  it("reports a failing concept and carries on with the next", async () => {
-    const events = await run();
-    expect(ofType(events, "error")).toEqual([
-      { type: "error", conceptId: "queue-2", message: "The model is overloaded right now (HTTP 503)." },
+  it("streams every candidate before any verdict, then done, using two calls on two models", async () => {
+    const events = await run(queue);
+    expect(events.map((e) => e.type)).toEqual(["candidate", "candidate", "candidate", "verdict", "verdict", "done"]);
+    expect(events.at(-1)).toEqual({
+      type: "done",
+      candidates: 3,
+      survivors: 1,
+      calls: [
+        { model: GENERATOR_MODEL, ms: expect.any(Number) },
+        { model: VERIFIER_MODEL, ms: expect.any(Number) },
+      ],
+    });
+  });
+
+  it("numbers candidate ids from startIndex so a later batch never reuses one", async () => {
+    const events = await run({ ...queue, startIndex: 7 });
+    expect(ofType(events, "candidate").map((e) => e.candidate.id)).toEqual(["queue-7", "queue-8", "queue-9"]);
+  });
+
+  it("tells the writer which other concepts to stay off", async () => {
+    const requests: ModelRequest[] = [];
+    const spy: CallModel = async (request) => {
+      requests.push(request);
+      return fakeModel(request);
+    };
+    await run(queue, { callModel: spy });
+    expect(JSON.parse(requests[0].data ?? "{}")).toEqual({ title: "Queue", summary: "A collection.", otherConcepts: ["Deque"] });
+  });
+
+  it("turns a model failure into a single error event with a safe message", async () => {
+    const failing: CallModel = async () => {
+      throw new Error("The model is overloaded right now (HTTP 503).");
+    };
+    expect(await run(queue, { callModel: failing })).toEqual([
+      { type: "error", message: "The model is overloaded right now (HTTP 503)." },
     ]);
-    expect(events.at(-1)).toEqual({ type: "done", concepts: 7, candidates: 5, survivors: 2, modelCalls: 10 });
   });
 
-  it("ends with an error and done when the PDF cannot be read", async () => {
-    const events = await run({ pdfText: async () => Promise.reject(new Error("The PDF has 30 pages; the limit is 20.")) });
-    expect(events.map((e) => e.type)).toEqual(["error", "done"]);
+  it("turns a malformed answer into an error event without leaking it", async () => {
+    const events = await run(queue, { callModel: async () => ({ questions: "secret dump" }) });
+    expect(events).toEqual([{ type: "error", message: "The model returned questions in the wrong shape." }]);
+  });
+
+  it("ends with an error when the PDF cannot be read", async () => {
+    const events = await run(queue, { pdfText: async () => Promise.reject(new Error("The PDF has 30 pages; the limit is 20.")) });
+    expect(events).toEqual([{ type: "error", message: "The PDF has 30 pages; the limit is 20." }]);
   });
 });

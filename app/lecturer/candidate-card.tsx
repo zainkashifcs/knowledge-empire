@@ -1,6 +1,6 @@
 import type { Candidate } from "@/lib/schema";
 
-type Props = { candidate: Candidate; reason?: string; running: boolean };
+type Props = { candidate: Candidate; checking: boolean };
 
 function Badge({ icon, children }: { icon: string; children: string }) {
   return (
@@ -11,16 +11,16 @@ function Badge({ icon, children }: { icon: string; children: string }) {
   );
 }
 
-function blindBadge(matched: boolean | null, status: Candidate["status"], running: boolean): [string, string] | null {
+function blindBadge(matched: boolean | null, status: Candidate["status"], checking: boolean): [string, string] | null {
   if (matched === true) return ["✓", "Blind check: matched"];
   if (matched === false) return ["✗", "Blind check: mismatch"];
   if (status === "rejected") return null;
-  return running ? ["…", "Blind check: checking…"] : ["–", "Blind check: not run"];
+  return checking ? ["…", "Blind check: checking…"] : ["–", "Blind check: not run"];
 }
 
-export function CandidateCard({ candidate, reason, running }: Props) {
+export function CandidateCard({ candidate, checking }: Props) {
   const { verdict } = candidate;
-  const blind = blindBadge(verdict.blindAnswerMatched, candidate.status, running);
+  const blind = blindBadge(verdict.blindAnswerMatched, candidate.status, checking);
   const rejected = candidate.status === "rejected";
   return (
     <article className={`space-y-2 rounded border-2 p-4 ${rejected ? "border-dashed opacity-80" : "border-current"}`}>
@@ -54,7 +54,7 @@ export function CandidateCard({ candidate, reason, running }: Props) {
         {blind && <Badge icon={blind[0]}>{blind[1]}</Badge>}
         {rejected && <Badge icon="⛔">Rejected</Badge>}
       </ul>
-      {rejected && <p className="text-sm font-bold">Reason: {reason ?? "not recorded (reloaded draft)"}</p>}
+      {rejected && <p className="text-sm font-bold">Reason: {candidate.reason ?? "not recorded"}</p>}
     </article>
   );
 }

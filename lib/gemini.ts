@@ -1,10 +1,13 @@
 // The only file that talks to the Gemini SDK. Server-side only: it reads GEMINI_API_KEY.
 import { ApiError, GoogleGenAI } from "@google/genai";
 
-/** gemini-3.8-flash accepted the same request shape but answered 503 "high demand" in testing. */
-export const MODEL = "gemini-4-hydrogen";
-// A six-question call took 50 to 90+ s in testing; 90 s timed out four of seven.
-const TIMEOUT_MS = 150_000;
+// Probe 2026-11-28: section titles of content/ods-interfaces.pdf in 3.8 s; the most capable model that answered.
+export const GENERATOR_MODEL = "gemini-3.6-flash";
+// Probe 2026-11-28: same request in 1.7 s; a different model makes the blind check independent of the writer.
+export const VERIFIER_MODEL = "gemini-3.5-flash-lite";
+export type ModelName = typeof GENERATOR_MODEL | typeof VERIFIER_MODEL;
+// One budget per call, retries included, so two calls fit a 300 s request.
+const TIMEOUT_MS = 120_000;
 const MAX_RETRIES = 3;
 // A longer suggested wait means a quota window, not a blip: fail instead of hanging the run.
 const MAX_SERVER_DELAY_MS = 60_000;
@@ -17,7 +20,7 @@ const GUARD = [
 ].join(" ");
 
 export type JsonSchema = Record<string, unknown>;
-export type ModelRequest = { pdf: Uint8Array; task: string; data?: string; schema: JsonSchema };
+export type ModelRequest = { model: ModelName; pdf: Uint8Array; task: string; data?: string; schema: JsonSchema };
 /** PDF + task + JSON schema in, parsed JSON out. Injected so the pipeline can be tested. */
 export type CallModel = (request: ModelRequest) => Promise<unknown>;
 
@@ -64,24 +67,25 @@ function client(): GoogleGenAI {
   return new GoogleGenAI({ apiKey });
 }
 
-export const callGemini: CallModel = async ({ pdf, task, data, schema }) => {
+export const callGemini: CallModel = async ({ model, pdf, task, data, schema }) => {
   const ai = client();
   const parts = [
     { inlineData: { mimeType: "application/pdf", data: Buffer.from(pdf).toString("base64") } },
     { text: task },
     ...(data === undefined ? [] : [{ text: `DATA:\n${data}` }]),
   ];
+  const abortSignal = AbortSignal.timeout(TIMEOUT_MS);
   let text: string | undefined;
   try {
     const response = await withRetry(() =>
       ai.models.generateContent({
-        model: MODEL,
+        model,
         contents: [{ role: "user", parts }],
         config: {
           systemInstruction: GUARD,
           responseMimeType: "application/json",
           responseJsonSchema: schema,
-          abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+          abortSignal,
         },
       }),
     );

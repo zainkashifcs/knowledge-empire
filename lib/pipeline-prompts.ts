@@ -1,4 +1,4 @@
-// Task text and response schemas for the three model calls. No PDF text ever goes in here.
+// Task text and response schemas for the outline, question and blind-check calls. No PDF text ever goes in here.
 import type { JsonSchema } from "@/lib/gemini";
 import { MAX_CONCEPTS } from "@/lib/schema";
 
@@ -43,7 +43,8 @@ export const QUESTION_TEXT_FIELDS = [
 ] as const;
 
 export const QUESTIONS_TASK = [
-  `Write ${QUESTIONS_PER_CONCEPT} multiple-choice questions that test understanding of the concept described in the DATA part, using only what the attached document says.`,
+  `Write ${QUESTIONS_PER_CONCEPT} multiple-choice questions that test understanding of the concept described by title and summary in the DATA part, using only what the attached document says.`,
+  "otherConcepts lists the lecture's other concepts, which get their own questions: every question must be mainly about this concept, not about one of those.",
   "Each question has one correct answer (correct) and three plausible but clearly wrong options (wrong1, wrong2, wrong3), all distinct and of similar length.",
   "whyWrong1, whyWrong2 and whyWrong3 explain why wrong1, wrong2 and wrong3 fail; an explanation must never state, quote or hint at the correct answer.",
   "sourceQuote is copied character for character from the document: one or two complete sentences, at least 40 characters, that support the correct answer. sourcePage is the page it is on.",

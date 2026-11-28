@@ -1,7 +1,7 @@
-// PDF in, a stream of outline, candidate and verdict events out. Every guardrail lives here.
+// PDF in: an outline, then per concept a stream of candidate and verdict events. Every guardrail lives here.
 import { z, type ZodType } from "zod";
 import { questionRejection, type QuestionDraft } from "@/lib/checks";
-import type { CallModel, JsonSchema } from "@/lib/gemini";
+import { GENERATOR_MODEL, VERIFIER_MODEL, type CallModel, type JsonSchema, type ModelName } from "@/lib/gemini";
 import type { PipelineEvent } from "@/lib/pipeline-events";
 import {
   BLIND_LABELS,
@@ -16,8 +16,19 @@ import {
 import { findQuote, MIN_QUOTE_LENGTH, normalise } from "@/lib/quote";
 import { MAX_CONCEPTS, type Candidate, type Concept } from "@/lib/schema";
 
-export type PipelineMeta = { title: string; sourceTitle: string; attribution: string };
 export type PipelineDeps = { callModel: CallModel; pdfText: (bytes: Uint8Array) => Promise<string[]> };
+
+const field = z.string().trim().min(1).max(300);
+/** What the browser sends to generate one batch of questions for one concept. */
+export const ConceptRequestSchema = z.object({
+  conceptId: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(60),
+  conceptTitle: field,
+  conceptSummary: z.string().trim().min(1).max(1000),
+  conceptTitles: z.array(field).min(1).max(MAX_CONCEPTS),
+  // Candidate ids are <conceptId>-<startIndex + n>, so a later batch never reuses one.
+  startIndex: z.coerce.number().int().min(1).max(10_000),
+});
+export type ConceptRequest = z.infer<typeof ConceptRequestSchema>;
 
 const OutlineSchema = z.object({
   concepts: z.array(
@@ -43,8 +54,7 @@ const GeneratedSchema = z.object({
 const BlindSchema = z.object({ answers: z.array(z.object({ questionId: z.string(), choice: z.string() })) });
 
 type Generated = z.infer<typeof GeneratedSchema>["questions"][number];
-type Built = { candidate: Candidate; reason?: string };
-type Call = (task: string, schema: JsonSchema, data: unknown) => Promise<unknown>;
+type Call = (model: ModelName, task: string, schema: JsonSchema, data: unknown) => Promise<unknown>;
 
 function parsed<T>(schema: ZodType<T>, value: unknown, what: string): T {
   const result = schema.safeParse(value);
@@ -106,11 +116,11 @@ function quoteRejection(quote: string, page: number | null): string | null {
   return page === null ? "the source quote is not in the document" : null;
 }
 
-function toCandidate(id: string, conceptId: string, q: Generated, pages: string[]): Built {
+function toCandidate(id: string, conceptId: string, q: Generated, pages: string[]): Candidate {
   const draft = toDraft(q);
   const page = findQuote(pages, q.sourceQuote);
   const reason = questionRejection(draft) ?? quoteRejection(q.sourceQuote, page);
-  const candidate: Candidate = {
+  return {
     id,
     conceptId,
     prompt: shown(draft.prompt),
@@ -125,8 +135,8 @@ function toCandidate(id: string, conceptId: string, q: Generated, pages: string[
     sourcePage: page ?? Math.max(1, Math.round(q.sourcePage) || 1),
     verdict: { quoteFound: page !== null, blindAnswerMatched: null },
     status: reason ? "rejected" : "pending",
+    ...(reason ? { reason } : {}),
   };
-  return reason ? { candidate, reason } : { candidate };
 }
 
 /** Options in random order under neutral labels, and the label the key ended up under. */
@@ -144,70 +154,75 @@ function blindItem(candidate: Candidate, index: number) {
   return { item, labelled };
 }
 
-async function blindCheck(pending: Candidate[], call: Call): Promise<PipelineEvent[]> {
+async function blindCheck(pending: Candidate[], call: Call): Promise<Candidate[]> {
   const items = pending.map(blindItem);
-  const raw = await call(BLIND_TASK, BLIND_SCHEMA, { questions: items.map(({ item }) => item) });
+  const raw = await call(VERIFIER_MODEL, BLIND_TASK, BLIND_SCHEMA, { questions: items.map(({ item }) => item) });
   const answers = parsed(BlindSchema, raw, "blind answers").answers;
   return pending.map((candidate, index) => {
     const { item, labelled } = items[index];
     const choice = answers.find((answer) => answer.questionId === item.questionId)?.choice;
     const chosen = labelled.find(([label]) => label === choice)?.[1];
-    const base = { type: "verdict" as const, candidateId: candidate.id };
-    if (chosen?.id === candidate.correctOptionId) return { ...base, blindAnswerMatched: true };
+    if (chosen?.id === candidate.correctOptionId) {
+      return { ...candidate, verdict: { ...candidate.verdict, blindAnswerMatched: true } };
+    }
     const reason =
       choice === CANNOT_TELL
         ? "the blind check could not tell the answer from the document"
         : chosen
           ? `the blind check chose a different option ("${chosen.text}")`
           : "the blind check gave no answer";
-    return { ...base, blindAnswerMatched: false, reason };
+    return { ...candidate, verdict: { ...candidate.verdict, blindAnswerMatched: false }, status: "rejected", reason };
   });
 }
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : "Unexpected error.");
 
-export async function* runPipeline(
+/** One generator call: the lecture's concepts with ids assigned and links sanitised. */
+export async function outlineConcepts(pdf: Uint8Array, lectureTitle: string, callModel: CallModel): Promise<Concept[]> {
+  const raw = await callModel({
+    model: GENERATOR_MODEL,
+    pdf,
+    task: OUTLINE_TASK,
+    schema: OUTLINE_SCHEMA,
+    data: JSON.stringify({ lectureTitle }),
+  });
+  const concepts = toConcepts(parsed(OutlineSchema, raw, "an outline").concepts);
+  if (concepts.length === 0) throw new Error("The model found no concepts in this PDF.");
+  return concepts;
+}
+
+/** At most two model calls: write a batch on the generator, then answer it blind on the verifier. */
+export async function* generateQuestions(
   pdf: Uint8Array,
-  meta: PipelineMeta,
+  request: ConceptRequest,
   deps: PipelineDeps,
 ): AsyncGenerator<PipelineEvent> {
-  let modelCalls = 0;
-  const call: Call = (task, schema, data) => {
-    modelCalls += 1;
-    return deps.callModel({ pdf, task, schema, data: JSON.stringify(data) });
+  let calls: { model: string; ms: number }[] = [];
+  const call: Call = async (model, task, schema, data) => {
+    const started = Date.now();
+    try {
+      return await deps.callModel({ model, pdf, task, schema, data: JSON.stringify(data) });
+    } finally {
+      calls = [...calls, { model, ms: Date.now() - started }];
+    }
   };
-  let pages: string[];
-  let concepts: Concept[];
   try {
-    pages = await deps.pdfText(pdf);
-    const outline = await call(OUTLINE_TASK, OUTLINE_SCHEMA, { lectureTitle: meta.title });
-    concepts = toConcepts(parsed(OutlineSchema, outline, "an outline").concepts);
+    const pages = await deps.pdfText(pdf);
+    const raw = await call(GENERATOR_MODEL, QUESTIONS_TASK, QUESTIONS_SCHEMA, {
+      title: request.conceptTitle,
+      summary: request.conceptSummary,
+      otherConcepts: request.conceptTitles.filter((title) => title !== request.conceptTitle),
+    });
+    const built = parsed(GeneratedSchema, raw, "questions").questions.map((q, n) =>
+      toCandidate(`${request.conceptId}-${request.startIndex + n}`, request.conceptId, q, pages),
+    );
+    for (const candidate of built) yield { type: "candidate", candidate };
+    const pending = built.filter((candidate) => candidate.status === "pending");
+    const checked = pending.length === 0 ? [] : await blindCheck(pending, call);
+    for (const candidate of checked) yield { type: "verdict", candidate };
+    const survivors = checked.filter((candidate) => candidate.verdict.blindAnswerMatched).length;
+    yield { type: "done", candidates: built.length, survivors, calls };
   } catch (error) {
     yield { type: "error", message: messageOf(error) };
-    yield { type: "done", concepts: 0, candidates: 0, survivors: 0, modelCalls };
-    return;
   }
-  yield { type: "outline", concepts };
-
-  let candidates = 0;
-  let survivors = 0;
-  for (const concept of concepts) {
-    try {
-      const raw = await call(QUESTIONS_TASK, QUESTIONS_SCHEMA, { title: concept.title, summary: concept.summary });
-      const built = parsed(GeneratedSchema, raw, "questions").questions.map((q, i) =>
-        toCandidate(`${concept.id}-${i + 1}`, concept.id, q, pages),
-      );
-      for (const event of built) yield { type: "candidate", ...event };
-      candidates += built.length;
-      const pending = built.map((b) => b.candidate).filter((c) => c.status === "pending");
-      if (pending.length === 0) continue;
-      for (const verdict of await blindCheck(pending, call)) {
-        if (verdict.type === "verdict" && verdict.blindAnswerMatched) survivors += 1;
-        yield verdict;
-      }
-    } catch (error) {
-      yield { type: "error", conceptId: concept.id, message: messageOf(error) };
-    }
-  }
-  yield { type: "done", concepts: concepts.length, candidates, survivors, modelCalls };
 }

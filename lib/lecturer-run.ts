@@ -1,51 +1,75 @@
-// The lecturer's view of one generation run, folded from streamed pipeline events.
+// The lecturer's view of a generation run: the draft plus where each concept's request stands.
 import type { PipelineEvent } from "@/lib/pipeline-events";
-import type { Draft } from "@/lib/schema";
+import type { Candidate, Concept, Draft } from "@/lib/schema";
 
-type DoneEvent = Extract<PipelineEvent, { type: "done" }>;
+export type ConceptStatus =
+  | { state: "waiting" }
+  | { state: "writing" }
+  | { state: "checking" }
+  | { state: "done" }
+  | { state: "failed"; message: string };
 
-export type Run = {
-  draft: Draft;
-  // Rejection reasons by candidate id. Not part of Draft, so they are lost on reload.
-  reasons: Record<string, string>;
-  errors: { conceptId?: string; message: string }[];
-  done: DoneEvent | null;
-};
+/** Statuses are not saved; after a reload they are derived from the draft. */
+export type Run = { draft: Draft; statuses: Record<string, ConceptStatus> };
 
 export function emptyRun(title: string, source: Draft["source"]): Run {
-  return { draft: { title, source, concepts: [], candidates: [] }, reasons: {}, errors: [], done: null };
+  return { draft: { title, source, concepts: [], candidates: [] }, statuses: {} };
 }
 
-const withReason = (run: Run, id: string, reason?: string) =>
-  reason === undefined ? run.reasons : { ...run.reasons, [id]: reason };
+export function fromDraft(draft: Draft): Run {
+  return { draft, statuses: {} };
+}
 
-export function applyEvent(run: Run, event: PipelineEvent): Run {
+export function withConcepts(run: Run, concepts: Concept[]): Run {
+  const statuses = Object.fromEntries(concepts.map((c) => [c.id, { state: "waiting" } as const]));
+  return { draft: { ...run.draft, concepts, candidates: [] }, statuses };
+}
+
+export function withStatus(run: Run, conceptId: string, status: ConceptStatus): Run {
+  return { ...run, statuses: { ...run.statuses, [conceptId]: status } };
+}
+
+const conceptCandidates = (run: Run, conceptId: string) => run.draft.candidates.filter((c) => c.conceptId === conceptId);
+
+export function statusOf(run: Run, conceptId: string): ConceptStatus {
+  return run.statuses[conceptId] ?? (conceptCandidates(run, conceptId).length > 0 ? { state: "done" } : { state: "waiting" });
+}
+
+export const passed = (c: Candidate) => c.status !== "rejected" && c.verdict.blindAnswerMatched === true;
+
+/** Passing and total candidates for one concept. */
+export function tally(run: Run, conceptId: string): { passing: number; total: number } {
+  const own = conceptCandidates(run, conceptId);
+  return { passing: own.filter(passed).length, total: own.length };
+}
+
+/** The startIndex for the concept's next batch: one past the highest number already used. */
+export function nextStartIndex(run: Run, conceptId: string): number {
+  const prefix = `${conceptId}-`;
+  const used = conceptCandidates(run, conceptId)
+    .map((c) => (c.id.startsWith(prefix) ? Number(c.id.slice(prefix.length)) : NaN))
+    .filter(Number.isInteger);
+  return Math.max(0, ...used) + 1;
+}
+
+function upsert(run: Run, candidate: Candidate): Run {
+  const exists = run.draft.candidates.some((c) => c.id === candidate.id);
+  const candidates = exists
+    ? run.draft.candidates.map((c) => (c.id === candidate.id ? candidate : c))
+    : [...run.draft.candidates, candidate];
+  return { ...run, draft: { ...run.draft, candidates } };
+}
+
+/** Folds one streamed event for one concept into the run. */
+export function applyEvent(run: Run, conceptId: string, event: PipelineEvent): Run {
   switch (event.type) {
-    case "outline":
-      return { ...run, draft: { ...run.draft, concepts: event.concepts } };
-    case "candidate": {
-      const others = run.draft.candidates.filter((c) => c.id !== event.candidate.id);
-      return {
-        ...run,
-        draft: { ...run.draft, candidates: [...others, event.candidate] },
-        reasons: withReason(run, event.candidate.id, event.reason),
-      };
-    }
-    case "verdict": {
-      const candidates = run.draft.candidates.map((c) =>
-        c.id !== event.candidateId
-          ? c
-          : {
-              ...c,
-              verdict: { ...c.verdict, blindAnswerMatched: event.blindAnswerMatched },
-              status: event.blindAnswerMatched ? c.status : ("rejected" as const),
-            },
-      );
-      return { ...run, draft: { ...run.draft, candidates }, reasons: withReason(run, event.candidateId, event.reason) };
-    }
+    case "candidate":
+      return withStatus(upsert(run, event.candidate), conceptId, { state: "checking" });
+    case "verdict":
+      return upsert(run, event.candidate);
     case "error":
-      return { ...run, errors: [...run.errors, { conceptId: event.conceptId, message: event.message }] };
+      return withStatus(run, conceptId, { state: "failed", message: event.message });
     case "done":
-      return { ...run, done: event };
+      return withStatus(run, conceptId, { state: "done" });
   }
 }
