@@ -1,4 +1,5 @@
 // Deterministic rejections for a generated question, run before any model verification.
+import { looksInjected } from "@/lib/injection";
 import { normalise } from "@/lib/quote";
 import { questionProblem } from "@/lib/schema";
 
@@ -31,6 +32,9 @@ export function questionRejection(question: QuestionDraft): string | null {
   }
   const problem = questionProblem({ ...question, id: "draft" });
   if (problem) return problem;
+  // Only what a student reads; the source quote is checked against the PDF verbatim instead.
+  const shownText = [question.prompt, ...question.options.flatMap((option) => [option.text, option.whyWrong ?? ""])];
+  if (shownText.some(looksInjected)) return "the question repeats instruction-like text from the document";
   const correct = question.options.find((option) => option.id === question.correctOptionId);
   const reveals = question.options.some(
     (option) => option.whyWrong !== undefined && correct !== undefined && mentions(option.whyWrong, correct.text),

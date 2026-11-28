@@ -1,8 +1,8 @@
-// POST a lecture PDF; answers { concepts } from one generator call.
+// POST a lecture PDF; answers { concepts, warnings } from one generator call and a scan of the PDF's own text.
 import { z } from "zod";
 import { callGemini } from "@/lib/gemini";
 import { pdfPages } from "@/lib/pdf-text";
-import { outlineConcepts } from "@/lib/pipeline";
+import { outlineLecture } from "@/lib/pipeline";
 import { fail, readUpload } from "@/lib/upload-guard";
 
 // One model call with a 120 s budget.
@@ -21,14 +21,15 @@ export async function POST(request: Request): Promise<Response> {
     attribution: form.get("attribution"),
   });
   if (!meta.success) return fail(400, "Lecture title, source title and attribution are required (at most 300 characters each).");
+  let pages: string[];
   try {
     // Reject an unreadable or over-long PDF before spending a model call on it.
-    await pdfPages(pdf);
+    pages = await pdfPages(pdf);
   } catch (error) {
     return fail(422, error instanceof Error ? error.message : "The PDF could not be read.");
   }
   try {
-    return Response.json({ concepts: await outlineConcepts(pdf, meta.data.title, callGemini) });
+    return Response.json(await outlineLecture(pdf, meta.data.title, pages, callGemini));
   } catch (error) {
     return fail(502, error instanceof Error ? error.message : "The outline request failed.");
   }

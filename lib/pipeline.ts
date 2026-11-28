@@ -2,6 +2,7 @@
 import { z, type ZodType } from "zod";
 import { questionRejection, type QuestionDraft } from "@/lib/checks";
 import { GENERATOR_MODEL, VERIFIER_MODEL, type CallModel, type JsonSchema, type ModelName } from "@/lib/gemini";
+import { findInjections, type InjectionHit } from "@/lib/injection";
 import type { PipelineEvent } from "@/lib/pipeline-events";
 import {
   BLIND_LABELS,
@@ -189,6 +190,16 @@ export async function outlineConcepts(pdf: Uint8Array, lectureTitle: string, cal
   const concepts = toConcepts(parsed(OutlineSchema, raw, "an outline").concepts);
   if (concepts.length === 0) throw new Error("The model found no concepts in this PDF.");
   return concepts;
+}
+
+/** The outline plus a tripwire report for the lecturer; the warnings never change what the model is sent. */
+export async function outlineLecture(
+  pdf: Uint8Array,
+  lectureTitle: string,
+  pages: string[],
+  callModel: CallModel,
+): Promise<{ concepts: Concept[]; warnings: InjectionHit[] }> {
+  return { concepts: await outlineConcepts(pdf, lectureTitle, callModel), warnings: findInjections(pages) };
 }
 
 /** At most two model calls: write a batch on the generator, then answer it blind on the verifier. */
