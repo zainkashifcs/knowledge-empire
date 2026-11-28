@@ -16,7 +16,7 @@ Do not call it a "4X", an "empire game" or an "AI Dungeon Master" in any user-fa
 
 ## Rules of play
 
-- At most seven concepts, in lecture order, shown as hexes in fixed 2-3-2 slots with their links drawn.
+- At most seven concepts, in lecture order. Each hex sits one row below its deepest prerequisite, at most three per row, with links drawn.
 - A hex is `unavailable` until it has two approved questions, `fogged` until every concept it builds on is cleared, then `open`.
 - A correct answer clears the hex. A wrong answer makes it `contested`: the student sees why the option they chose fails, answers "Was that your thinking?" (Yes / No, something else). Tapping "No" logs an escalation at once; an optional note can be added to it afterwards. A different question on the same concept then clears it.
 - Cleared is permanent. A wrong answer while replaying a cleared hex never un-clears it or re-fogs anything.
@@ -31,10 +31,11 @@ Do not call it a "4X", an "empire game" or an "AI Dungeon Master" in any user-fa
 | Layer | Choice |
 | --- | --- |
 | Framework | Next.js 16 App Router, TypeScript strict, Tailwind 4, npm |
-| Model | Gemini (pay-as-you-go billing is on) through `@google/genai`, called only from `lib/gemini.ts`. `gemini-3.6-flash` writes, `gemini-3.5-flash-lite` answers blind. Key in `GEMINI_API_KEY`; the lecturer routes also require `LECTURER_CODE` |
+| Model | Gemini FREE tier (20 requests per day per model, resets about 08:00 UK time) through `@google/genai`, called only from `lib/gemini.ts`. `gemini-3.6-flash` writes, `gemini-3.5-flash-lite` answers blind. Key in `GEMINI_API_KEY`; the lecturer routes also require `LECTURER_CODE` |
 | Generation | The browser orchestrates: `POST /api/outline` once, then `POST /api/questions` per concept (two model calls each, streamed as NDJSON). A full run is about 15 requests and 3 minutes; do not spend one without being asked. Checks: `npm run check:offline` (wifi-off play), `check:demo` (approve, publish, live pickup), `check:pipeline` (real model run) |
 | Map | Hand-rolled SVG hexes. No library |
-| Storage | IndexedDB or localStorage in the browser. There is no server-side store |
+| Storage | `localStorage` for campaign, draft and progress; Cache Storage for read-aloud audio. There is no server-side store |
+| Read-aloud | ElevenLabs, pre-rendered per text and addressed by `clipKey` in `lib/narration.ts`; the device's own speech voice is the fallback. Key in `ELEVENLABS_API_KEY` |
 | Validation | Zod schemas in `lib/schema.ts` |
 | Tests | Vitest |
 

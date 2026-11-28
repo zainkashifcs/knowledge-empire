@@ -96,6 +96,11 @@ export const CampaignSchema = z
     // Approved questions only. A concept may have fewer than
     // MIN_QUESTIONS_PER_CONCEPT; its hex then shows as unavailable.
     questions: z.array(QuestionSchema),
+    // Read-aloud clips that exist for this campaign, named by lib/narration.ts clipKey. The audio
+    // itself is not in the file: it is in the audio cache, or a static file for a bundled campaign.
+    narration: z
+      .object({ provider: z.literal("elevenlabs"), voice: text, clips: z.array(z.string().regex(/^[0-9a-f]{32}$/)) })
+      .optional(),
   })
   .superRefine((campaign, ctx) => {
     const seenConcepts = new Set<string>();
