@@ -3,12 +3,14 @@ import fixture from "@/public/fixture-campaign.json";
 import { CampaignSchema, ESCALATION_CHANNEL, type Progress } from "@/lib/schema";
 import {
   announceEscalation,
+  isSampleCampaign,
   loadBundledCampaign,
   loadCampaign,
   loadProgress,
   publishCampaign,
   saveCampaign,
   saveProgress,
+  startingCampaign,
   subscribeCampaign,
   subscribeProgress,
 } from "@/lib/storage";
@@ -25,6 +27,29 @@ function fakeStorage() {
 
 beforeEach(() => vi.stubGlobal("localStorage", fakeStorage()));
 afterEach(() => vi.unstubAllGlobals());
+
+describe("startingCampaign", () => {
+  const real = { ...campaign, id: "real", publishedBy: "Dr Okafor" };
+
+  it("knows the fixture is a sample and a lecturer's campaign is not", () => {
+    expect(isSampleCampaign(campaign)).toBe(true);
+    expect(isSampleCampaign(real)).toBe(false);
+  });
+
+  it("keeps a lecturer's campaign already on the device, whatever is bundled", () => {
+    expect(startingCampaign(real, campaign)).toBe(real);
+    expect(startingCampaign(real, { ...real, title: "Newer bundle" })).toBe(real);
+  });
+
+  it("replaces a stored sample with the bundled campaign", () => {
+    expect(startingCampaign(campaign, real)).toBe(real);
+  });
+
+  it("uses the bundled campaign when nothing is stored", () => {
+    expect(startingCampaign(null, real)).toBe(real);
+    expect(startingCampaign(null, campaign)).toBe(campaign);
+  });
+});
 
 describe("storage", () => {
   it("prefers the validated bundled campaign over the fixture", async () => {

@@ -10,11 +10,13 @@ import {
 } from "@/lib/schema";
 import {
   announceEscalation,
+  isSampleCampaign,
   loadBundledCampaign,
   loadCampaign,
   loadProgress,
   saveCampaign,
   saveProgress,
+  startingCampaign,
   subscribeCampaign,
   subscribeProgress,
 } from "@/lib/storage";
@@ -47,6 +49,18 @@ export function usePlay() {
         setPlay(withProgress(latest ?? campaign));
       })
       .catch(() => active && setError("Could not load a campaign. Connect once, then reload."));
+    // A stored sample is only a stand-in. It is shown at once, so a dead connection never holds the
+    // map back; if a lecturer's campaign has since been bundled with the site, that replaces it.
+    if (stored && isSampleCampaign(stored)) {
+      loadBundledCampaign()
+        .then((bundled) => {
+          const chosen = startingCampaign(loadCampaign(), bundled);
+          if (!active || chosen !== bundled || isSampleCampaign(bundled)) return;
+          saveCampaign(bundled);
+          setPlay(withProgress(bundled));
+        })
+        .catch(() => undefined);
+    }
     const unsubscribe = subscribeCampaign((campaign) => {
       active = false;
       setPlay(withProgress(campaign));
