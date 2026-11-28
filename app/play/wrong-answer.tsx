@@ -7,6 +7,7 @@ import type { Speaker } from "./use-speaker";
 type Props = {
   option: Option;
   speaker: Speaker;
+  sourcePage: number;
   conceptTitle: string;
   replay: boolean;
   onConfirm: (matched: boolean, note: string) => void;
@@ -15,7 +16,7 @@ type Props = {
 };
 
 /** Shows only why the chosen option fails. It never names, marks or hints at the right option. */
-export function WrongAnswer({ option, speaker, conceptTitle, replay, onConfirm, onAnother, onClose }: Props) {
+export function WrongAnswer({ option, speaker, sourcePage, conceptTitle, replay, onConfirm, onAnother, onClose }: Props) {
   const result = useFocusOnMount<HTMLParagraphElement>();
   return (
     <div className="space-y-5">
@@ -43,6 +44,8 @@ export function WrongAnswer({ option, speaker, conceptTitle, replay, onConfirm, 
             ? `${conceptTitle} stays cleared.`
             : `${conceptTitle} is contested. A different question on the same concept clears it.`}
         </p>
+        {/* The page only: the quote supports the right option and would give it away. */}
+        <p className="text-ink-soft">{`Where to look: page ${sourcePage} of the lecture.`}</p>
       </div>
       <ThinkingCheck onConfirm={onConfirm} onAnother={onAnother} onClose={onClose} />
     </div>

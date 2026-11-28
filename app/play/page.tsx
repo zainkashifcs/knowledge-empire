@@ -7,6 +7,7 @@ import { cacheCampaignClips } from "./audio-cache";
 import { ConceptList } from "./concept-list";
 import { ConnectionChip } from "./connection-chip";
 import { EscalationExport } from "./escalation-export";
+import { Guidance } from "./guidance";
 import { YourRecord } from "./your-record";
 import { HexMap } from "./hex-map";
 import { ImportCampaign } from "./import-campaign";
@@ -18,6 +19,8 @@ import { useQuestion } from "./use-question";
 import { ViewToggle } from "./view-toggle";
 
 const NO_CLIPS: readonly string[] = [];
+// The bundled fixture campaign names itself this way.
+const SAMPLE_PUBLISHER = "Sample data";
 
 function registerWorker() {
   if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
@@ -48,7 +51,6 @@ export default function PlayPage() {
   }, [clips]);
 
   const states = play ? hexStates(play.campaign, attempts) : {};
-  const View = listView ? ConceptList : HexMap;
   const source = play?.campaign.source;
 
   return (
@@ -82,10 +84,20 @@ export default function PlayPage() {
         )}
         {play && (
           <section className="space-y-6" aria-label="Concepts">
+            {play.campaign.publishedBy === SAMPLE_PUBLISHER && (
+              <p className="panel border-l-4 border-l-sepia px-4 py-3 font-bold sm:px-6">
+                Sample campaign with placeholder questions. Import your lecturer&apos;s campaign at the bottom of this page.
+              </p>
+            )}
+            <Guidance campaign={play.campaign} attempts={attempts} onOpen={question.open} />
             <div className="sheet panel grid gap-6 p-3 sm:p-6 lg:grid-cols-[1fr_15rem]">
               <div className="space-y-4">
                 <ViewToggle listView={listView} onChange={setListView} />
-                <View campaign={play.campaign} states={states} onOpen={question.open} />
+                {listView ? (
+                  <ConceptList campaign={play.campaign} attempts={attempts} states={states} onOpen={question.open} />
+                ) : (
+                  <HexMap campaign={play.campaign} states={states} onOpen={question.open} />
+                )}
               </div>
               <MapKey />
             </div>
@@ -97,14 +109,20 @@ export default function PlayPage() {
       <footer className="mt-8 border-t border-rule">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-6 sm:px-8">
           <ImportCampaign onImport={importCampaign} />
-          {/* No prefetch: the home page is not cached for offline play, so prefetching it would fail. */}
-          <Link href="/" prefetch={false} className="btn-link text-sm">
-            Knowledge Empire home
-          </Link>
+          {/* No prefetch: neither page is cached for offline play, so prefetching would fail. */}
+          <nav aria-label="More" className="flex flex-wrap gap-4">
+            <Link href="/play/print" prefetch={false} className="btn-link text-sm">
+              Field sheet
+            </Link>
+            <Link href="/" prefetch={false} className="btn-link text-sm">
+              Knowledge Empire home
+            </Link>
+          </nav>
         </div>
       </footer>
       <QuestionDialog
         session={question.session}
+        sourceTitle={source?.title ?? ""}
         clips={clips}
         onAnswer={question.answer}
         onConfirm={question.confirm}
