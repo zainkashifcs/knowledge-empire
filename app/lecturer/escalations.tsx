@@ -1,25 +1,12 @@
 "use client";
 
 import { useState, type ChangeEvent } from "react";
-import type { Draft, Escalation } from "@/lib/schema";
+import { escalationRollup } from "@/lib/evidence";
+import type { Draft } from "@/lib/schema";
+import { EscalationGroups } from "./escalation-groups";
 import { useEscalations } from "./use-escalations";
 
 type Props = { draft: Draft; announce: (message: string) => void };
-
-function Item({ escalation, draft }: { escalation: Escalation; draft: Draft }) {
-  const question = draft.candidates.find((c) => c.id === escalation.questionId);
-  const chosen = question?.options.find((o) => o.id === escalation.optionId);
-  return (
-    <li className="space-y-1 rounded-md border border-l-4 border-rule border-l-dispute bg-[#fbfbf8] p-3">
-      <p className="font-bold">{question?.prompt ?? `Unknown question ${escalation.questionId}`}</p>
-      <p>Student chose: {chosen?.text ?? escalation.optionId}</p>
-      <p>Student&apos;s note: {escalation.note?.trim() || "none"}</p>
-      <p className="text-sm">
-        <time dateTime={escalation.at}>{new Date(escalation.at).toLocaleString()}</time>
-      </p>
-    </li>
-  );
-}
 
 /** Wrong-answer explanations that did not match a student's thinking. */
 export function Escalations({ draft, announce }: Props) {
@@ -55,11 +42,7 @@ export function Escalations({ draft, announce }: Props) {
         {items.length === 0 ? (
           <p>None yet.</p>
         ) : (
-          <ul className="space-y-2">
-            {items.map((escalation) => (
-              <Item key={JSON.stringify(escalation)} escalation={escalation} draft={draft} />
-            ))}
-          </ul>
+          <EscalationGroups rollup={escalationRollup(draft, items)} />
         )}
       </section>
     </details>

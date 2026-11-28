@@ -2,6 +2,7 @@
 
 import { DraftTransfer } from "./draft-transfer";
 import { Escalations } from "./escalations";
+import { Evidence } from "./evidence";
 import { GenerateForm } from "./generate-form";
 import { useLecturerName } from "./lecturer-name";
 import { PublishBar } from "./publish-panel";
@@ -21,6 +22,7 @@ export default function LecturerPage() {
         {run && (
           <RunView run={run} busy={busy} hasFile={hasFile} onMore={generateMore} reviewer={{ lecturer, draft: run.draft, review }} />
         )}
+        {run && run.draft.concepts.length > 0 && <Evidence draft={run.draft} />}
         {run && run.draft.concepts.length > 0 && <ReadAloud draft={run.draft} code={code} announce={announce} />}
         <div className="space-y-3 border-t border-rule pt-6">
           <h2 className="text-lg text-ink-soft">Files and student feedback</h2>
