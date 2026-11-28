@@ -5,10 +5,10 @@ import { StateIcon, StateSwatch } from "./state-icon";
 export function MapKey() {
   return (
     <div>
-      <h2 id="map-key" className="mb-2 text-lg">
+      <h2 id="map-key" className="mb-2 text-lg lg:mb-1">
         Key
       </h2>
-      <ul aria-labelledby="map-key" className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-1">
+      <ul aria-labelledby="map-key" className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-1 lg:gap-y-1.5">
         {STATE_ORDER.map((state) => (
           <li key={state} className="flex items-center gap-2">
             <StateSwatch state={state} />

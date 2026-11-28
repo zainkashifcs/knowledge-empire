@@ -113,7 +113,7 @@ export function seedOf(text: string): number {
 }
 
 /** mulberry32: a small deterministic generator of numbers in [-1, 1). */
-function jitter(seed: number): () => number {
+export function jitter(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;

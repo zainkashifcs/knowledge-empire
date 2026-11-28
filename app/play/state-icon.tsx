@@ -31,12 +31,22 @@ export function StateIcon({ state, className = "size-5" }: { state: HexState; cl
   );
 }
 
+// A mark per state as on the map: a cloud, a pennant, crossed markers, a crack. Open is the plain ground.
+const MARKS: Partial<Record<HexState, { d: string; fill: string; stroke?: string }>> = {
+  fogged: { d: "M-8 3-6-2-2-5 3-4 7-1 8 3Z", fill: "#FBFAF2", stroke: "#6a7480" },
+  cleared: { d: "M-3 6V-7H-1.5L6-4-1.5-1V6Z", fill: "#E8B634" }, // the gold pennant, as on the map
+  contested: { d: "M-5 6 5-6M5 6-5-6", fill: "none", stroke: "#A81E34" },
+  unavailable: { d: "M-6-4-2-1-1 3 4 5", fill: "none", stroke: "#4a5766" },
+};
+
 /** A small hexagon in the state's fill and border, as on the map. */
 export function StateSwatch({ state, className = "size-7" }: { state: HexState; className?: string }) {
   const style = HEX_STYLE[state];
+  const mark = MARKS[state];
   return (
     <svg viewBox="-13 -13 26 26" aria-hidden="true" className={`inline-block shrink-0 ${className}`}>
-      <polygon points={SWATCH}fill={style.fill} stroke={style.stroke} strokeWidth={2} strokeDasharray={style.dash ? "3 2" : undefined} />
+      <polygon points={SWATCH} fill={style.fill} stroke={style.stroke} strokeWidth={2} strokeDasharray={style.dash ? "3 2" : undefined} />
+      {mark && <path d={mark.d} fill={mark.fill} stroke={mark.stroke} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />}
     </svg>
   );
 }

@@ -10,24 +10,24 @@ type HexStyle = {
 };
 
 export const HEX_STYLE: Record<HexState, HexStyle> = {
-  open: { word: "Open", fill: "#fbfbf8", stroke: "#1b2836", text: "#1b2836", meaning: "ready to answer" },
+  open: { word: "Open", fill: "#F1E2BC", stroke: "#1b2836", text: "#1b2836", meaning: "ready to answer" },
   contested: {
     word: "Contested",
     fill: "url(#contested-hatch)",
-    stroke: "#a3301c",
+    stroke: "#A81E34",
     text: "#1b2836",
     dash: "10 4 2.5 4",
     meaning: "answered wrong; another question clears it",
   },
-  cleared: { word: "Cleared", fill: "#2d5b48", stroke: "#1e4033", text: "#f2f3ee", meaning: "surveyed: answered right" },
-  fogged: { word: "Fogged", fill: "url(#fog-hatch)", stroke: "#4a5766", text: "#1b2836", meaning: "clear what it builds on first" },
+  cleared: { word: "Cleared", fill: "#1F2F66", stroke: "#1F2F66", text: "#F4F0E2", meaning: "answered right; your banner flies here" },
+  fogged: { word: "Fogged", fill: "#ECE9F0", stroke: "#4a5766", text: "#1b2836", meaning: "under cloud: clear what it builds on first" },
   unavailable: {
     word: "Unavailable",
-    fill: "#e4e7de",
-    stroke: "#6a7480",
-    text: "#4a5766",
+    fill: "#CFC8B8", // BARE in low-poly.ts: a flat parchment grey that no terrain uses
+    stroke: "#3d4656",
+    text: "#1b2836",
     dash: "2 5",
-    meaning: "not enough approved questions yet",
+    meaning: "bare rock: not enough approved questions yet",
   },
 };
 

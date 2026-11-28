@@ -13,7 +13,7 @@ export function Guidance({ campaign, attempts, onOpen }: Props) {
   const survey = surveyProgress(campaign, attempts);
   const complete = isSurveyComplete(campaign, attempts);
   return (
-    <section aria-label="Where you are" aria-live="polite" className="panel space-y-3 px-4 py-3 sm:px-6">
+    <section aria-label="Where you are" aria-live="polite" className="panel space-y-3 px-4 py-3 sm:px-6 lg:space-y-2 lg:px-4 lg:py-2">
       {complete && <h2 className="text-xl">Map surveyed</h2>}
       <Count survey={survey} />
       {complete ? <Surveyed campaign={campaign} attempts={attempts} /> : <NextStep campaign={campaign} attempts={attempts} onOpen={onOpen} />}
@@ -28,7 +28,7 @@ function Count({ survey }: { survey: Survey }) {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <span aria-hidden="true" className="flex gap-1">
         {Array.from({ length: survey.playable }, (_, i) => (
-          <span key={i} className={`h-3 w-6 rounded-sm border-2 border-survey ${i < survey.cleared ? "bg-survey" : "bg-paper"}`} />
+          <span key={i} className={`h-3 w-6 rounded-sm border-2 border-territory ${i < survey.cleared ? "bg-territory" : "bg-paper"}`} />
         ))}
       </span>
       <p className="font-bold">

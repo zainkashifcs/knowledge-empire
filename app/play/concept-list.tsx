@@ -13,7 +13,7 @@ type Props = {
 const ROW: Record<HexState, string> = {
   open: "border-ink bg-[#fbfbf8]",
   contested: "border-dispute border-dashed bg-dispute-soft",
-  cleared: "border-survey bg-survey text-paper",
+  cleared: "border-territory bg-territory text-paper",
   fogged: "border-ink-soft bg-paper-deep",
   unavailable: "border-muted border-dotted bg-paper-deep text-ink-soft",
 };

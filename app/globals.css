@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Never scan the Unity project for class names: it is large and its editor locks files while open. */
+@source not "../unity";
 
 /* A surveyor's field sheet: cool drafting paper, blue-black ink, contour sepia. Light mode only. */
 @theme {
@@ -12,6 +14,7 @@
   --color-sepia: #7a4a28;
   --color-survey: #2d5b48;
   --color-survey-soft: #dce8df;
+  --color-territory: #1f2f66; /* cleared hexes: border, ground and banner (app/play/low-poly.ts TERRITORY) */
   --color-dispute: #a3301c;
   --color-dispute-soft: #f6ddd4;
   --color-focus: #1f5bb5;
@@ -181,14 +184,16 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeDiffuseLighting lighting-color='%23fff' surfaceScale='1.4'%3E%3CfeDistantLight azimuth='45' elevation='60'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .24 0 0 0 0 .16 -.55 0 0 0 .5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
 }
 
-/* The map's drawn frame: a double rule with graticule ticks between the rules. */
+/* The map's drawn frame: a double rule with graticule ticks between the rules, over a world that fills it.
+   The SVG's viewBox holds only the mainland; its terrain overflows to the frame, which clips it. */
 .map-frame {
   position: relative;
   overflow: hidden;
-  padding: 0.75rem;
+  padding: 0.25rem;
   border: 1.5px solid var(--color-ink-soft);
   outline: 1px solid var(--color-ink-soft);
   outline-offset: -8px;
+  /* background: the deep sea colour, set inline from app/play/low-poly.ts */
 }
 .map-frame::before {
   --ticks: repeating-linear-gradient(90deg, var(--color-ink-soft) 0 1px, transparent 1px 2rem);
@@ -196,6 +201,7 @@
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
   background:
     var(--ticks) top left / 100% 7px no-repeat,
@@ -203,31 +209,51 @@
     var(--ticks-v) top left / 7px 100% no-repeat,
     var(--ticks-v) top right / 7px 100% no-repeat;
 }
-.map-contours {
-  position: absolute;
-  inset: 0;
+.map-svg {
+  position: relative;
+  display: block;
   width: 100%;
-  height: 100%;
+  margin-inline: auto;
+  overflow: visible;
+  max-height: max(20rem, calc(100dvh - 17rem));
+}
+.map-svg .terrain {
+  pointer-events: none;
 }
 .map-compass {
   display: none;
   position: absolute;
+  z-index: 2;
   top: 1.1rem;
   right: 1.1rem;
   width: 3.25rem;
 }
 .map-scale {
   position: relative;
+  z-index: 2;
   display: flex;
+  width: fit-content;
   align-items: center;
-  justify-content: center;
   gap: 0.5rem;
-  margin-top: 0.5rem;
+  margin: 0.5rem auto 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.25rem;
+  background: #f4f0e2;
   font-size: var(--text-xs);
   font-weight: 700;
-  color: var(--color-ink-soft);
+  color: var(--color-ink);
 }
 @media (width >= 64rem) {
+  /* Tied to the viewport so the whole mainland fits a 1280 by 720 screen with no scrolling. 6.5rem is
+     main's top padding (1rem), the fixed two-row header (3.75rem), the gap under it (1rem) and 12px spare. */
+  .map-frame {
+    height: clamp(26rem, calc(100dvh - 6.5rem), 50rem);
+    padding: 0.75rem;
+  }
+  .map-svg {
+    height: 100%;
+    max-height: none;
+  }
   .map-compass {
     display: block;
   }
@@ -239,7 +265,9 @@
   }
 }
 
-/* Hexes. Fog, ink, stamp and routes stay mounted; a change of state is a transition, so nothing replays on load. */
+/* Hexes. Fog, cleared ground, banner and roads stay mounted; a change of state is a transition, so
+   nothing replays on load. Nothing inside a hex ever changes size or position in a loop: the browser
+   checks wait for a hex to stop moving before they click it. */
 .hex {
   --spring: linear(0, 0.034 2%, 0.13 4.2%, 0.474 10.6%, 0.751 16.6%, 0.95 22.5%, 1.056 28%, 1.098 32.8%, 1.104 36.2%, 1.085 41.4%, 1.034 49.3%, 0.99 58%, 0.983 63.6%, 0.996 76.1%, 1);
 }
@@ -261,18 +289,32 @@
 .hex[role="button"]:focus-visible .hex-shape {
   stroke-width: 4.5;
 }
-.hex .hex-lift {
+/* Every playable hex lights its gold ring on hover and keyboard focus: a one-off fade, no movement. */
+.hex[role="button"]:is(:hover, :focus-visible) .hex-pulse {
+  opacity: 1;
+}
+.hex .hex-title,
+.hex .hex-plate {
+  transition: fill 320ms ease-out 200ms, color 320ms ease-out 200ms;
+}
+/* Open ground: a gold ring outside the border breathes to cream. Colour only, never size; gold and
+   still with motion off. */
+.hex .hex-pulse {
   opacity: 0;
   transition: opacity 120ms ease-out;
 }
-.hex[role="button"]:hover .hex-lift {
-  opacity: 0.2;
+.hex[data-state="open"] .hex-pulse {
+  opacity: 1;
+  animation: hex-pulse 1.6s ease-in-out infinite alternate;
 }
-.hex .hex-title {
-  transition: fill 320ms ease-out 200ms, color 320ms ease-out 200ms;
+@keyframes hex-pulse {
+  to {
+    stroke: #fff8e4;
+  }
 }
 /* A clear is shown when the question dialog closes (app/play/page.tsx), so each step waits out the
-   dialog's 260ms fade: ink floods the hex, the stamp lands, routes draw, then fog lifts further on. */
+   dialog's 260ms fade: the territory colour floods the hex, the banner is planted, roads draw, then
+   cloud lifts off what builds on it further on. */
 .hex .hex-fog {
   opacity: 0;
   transition: opacity 900ms ease-out 700ms;
@@ -287,48 +329,61 @@
 .hex[data-state="cleared"] .hex-ink {
   opacity: 1;
 }
-.hex .hex-stamp {
+.hex .hex-banner {
   opacity: 0;
-  scale: 2.2;
-  rotate: -28deg;
-  transform-box: fill-box;
-  transform-origin: center;
+  translate: 0 -14px;
   transition:
     opacity 100ms linear 420ms,
-    scale 560ms var(--spring) 420ms,
-    rotate 560ms var(--spring) 420ms;
+    translate 560ms var(--spring) 420ms;
 }
-.hex[data-state="cleared"] .hex-stamp {
+.hex[data-state="cleared"] .hex-banner {
   opacity: 1;
-  scale: 1;
-  rotate: -10deg;
+  translate: 0 0;
 }
 
+/* Routes: a dashed trail between every pair, built as a road (sand between ink edges) once its start
+   is cleared. They sit above the hexes, so clicks must pass through to the hex underneath. */
+.map-routes {
+  pointer-events: none;
+}
 .map-link {
   fill: none;
   stroke-linecap: round;
 }
 .map-link .link-pencil {
-  stroke: #6a7480;
-  stroke-width: 1.5;
+  stroke: #fbfaf2;
+  stroke-width: 3;
+  stroke-dasharray: 6 5;
+  stroke-linecap: butt;
 }
-.map-link .link-ink {
-  stroke: var(--color-ink);
-  stroke-width: 2.6;
+.map-link .link-ink,
+.map-link .link-bed {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   transition: stroke-dashoffset 650ms cubic-bezier(0.65, 0, 0.35, 1) 550ms;
 }
-.map-link[data-inked="true"] .link-ink {
+.map-link .link-ink {
+  stroke: var(--color-ink);
+  stroke-width: 6;
+}
+.map-link .link-bed {
+  stroke: #e8d6a8;
+  stroke-width: 3;
+}
+.map-link[data-inked="true"] :is(.link-ink, .link-bed) {
   stroke-dashoffset: 0;
 }
+/* A trail's arrowhead: ink with a pale edge, legible on grass and on cloud. A built road needs none. */
 .map-link .link-head {
-  fill: #6a7480;
-  stroke: none;
-  transition: fill 200ms ease-out 1100ms;
+  fill: var(--color-ink);
+  stroke: #fbfaf2;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  transition: opacity 200ms ease-out 1100ms;
 }
 .map-link[data-inked="true"] .link-head {
-  fill: var(--color-ink);
+  opacity: 0;
 }
 
 /* The question dialog fades and rises in, and back out; its backdrop fades with it. */

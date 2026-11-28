@@ -106,4 +106,4 @@ These replace the usual coverage, E2E and review-agent requirements for the leng
 
 ## Demo
 
-Never generate live on stage. Plan for 60 seconds with no slides (format unconfirmed, see above): approve a question, publish, watch the hex appear in the student tab, turn the wifi off, answer wrong, answer "No, something else" and watch the escalation reach the lecturer tab, clear the hex with the follow-up question. Load `/play` once with wifi on before going up. At 1280 by 720 the map's third row is below the fold: go fullscreen or zoom out until the whole map is on screen.
+Never generate live on stage. Plan for 60 seconds with no slides (format unconfirmed, see above): approve a question, publish, watch the hex appear in the student tab, turn the wifi off, answer wrong, answer "No, something else" and watch the escalation reach the lecturer tab, clear the hex with the follow-up question. Load `/play` once with wifi on before going up. At 1280 by 720 the whole map fits on screen with no scrolling.
