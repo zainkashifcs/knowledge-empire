@@ -39,5 +39,8 @@ export const isPlayable = (state: HexState) => state !== "fogged" && state !== "
 export const hexTitle = (concept: Concept, state: HexState) =>
   state === "fogged" ? "?" : concept.title;
 
-export const hexLabel = (concept: Concept, state: HexState) =>
-  `${state === "fogged" ? "Hidden concept" : concept.title}, ${state}`;
+/** The title in words, for labels and printed text. */
+export const shownTitle = (concept: Concept, state: HexState) =>
+  state === "fogged" ? "Hidden concept" : concept.title;
+
+export const hexLabel = (concept: Concept, state: HexState) => `${shownTitle(concept, state)}, ${state}`;

@@ -1,31 +1,36 @@
 // Offline support for the map and field sheet (registered with scope /play, production builds only).
 // Handles the student pages and campaign files. Everything else, including /api/* and
 // /lecturer, go straight to the network uncached.
-const CACHE = "ke-play-v4";
-const PAGES = ["/play", "/play/print"];
+const CACHE = "ke-play-v5";
+const PLAY = "/play";
+const PRINT = "/play/print";
+const PAGES = [PLAY, PRINT];
 const CAMPAIGN = "/campaign.json";
 const FIXTURE = "/fixture-campaign.json";
 const FAVICON = "/favicon.ico";
 const INSTALL_ASSETS = ["/manifest.webmanifest", "/field-map.svg"];
 const STATIC = "/_next/static/";
 
-// Discover each page's JS, CSS and fonts from its HTML before taking control.
+// Writes a page only after every JS, CSS and font file its HTML names is cached, so an offline
+// load never gets HTML without its assets. If any asset fails, the old cached page stays.
+async function store(cache, key, response) {
+  const html = await response.clone().text();
+  const assets = html.match(/\/_next\/static\/[^"'\\\s)<>]+/g) ?? [];
+  await Promise.all(assets.map(async (url) => (await cache.match(url)) ?? cache.add(url)));
+  await cache.put(key, response);
+}
+
 async function precachePage(cache, path) {
   const page = await fetch(path, { cache: "no-store" });
   if (!page.ok) throw new Error(`precache ${path} failed with ${page.status}`);
-  const html = await page.clone().text();
-  await cache.put(path, page);
-  return html.match(/\/_next\/static\/[^"'\\\s)<>]+/g) ?? [];
+  await store(cache, path, page);
 }
 
 async function precache() {
   const cache = await caches.open(CACHE);
-  const assets = new Set((await Promise.all(PAGES.map((path) => precachePage(cache, path)))).flat());
-  await cache.add(FIXTURE);
-  await cache.add(FAVICON);
-  await cache.addAll(INSTALL_ASSETS);
-  // The campaign is optional, and a stray asset match must not abort the install.
-  await Promise.allSettled([CAMPAIGN, ...assets].map((url) => cache.add(url)));
+  // Offline play needs only the map, its assets and the fixture, so only they can fail the install.
+  await Promise.all([precachePage(cache, PLAY), cache.add(FIXTURE)]);
+  await Promise.allSettled([precachePage(cache, PRINT), ...[CAMPAIGN, FAVICON, ...INSTALL_ASSETS].map((url) => cache.add(url))]);
 }
 
 self.addEventListener("install", (event) => {
@@ -52,7 +57,7 @@ async function networkFirst(request, key) {
   const cached = await cache.match(key, { ignoreVary: true });
   if (cached && !self.navigator.onLine) return cached;
   const fresh = fetch(request).then(async (response) => {
-    if (response.ok) await cache.put(key, response.clone());
+    if (response.ok) await store(cache, key, response.clone()).catch(() => undefined);
     return response;
   });
   if (!cached) return fresh;

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { isSurveyComplete, nextStepMessage, surveyProgress, type Survey } from "@/lib/guidance";
 import { matchedFollowUps } from "@/lib/progress";
 import type { Attempt, Campaign } from "@/lib/schema";
@@ -67,10 +66,10 @@ function Surveyed({ campaign, attempts }: Pick<Props, "campaign" | "attempts">) 
         <p>{`When an explanation matched your thinking, you answered right on your next try ${fixed} of ${counted} times.`}</p>
       )}
       <p>Cleared hexes stay open: choose any of them to review it.</p>
-      {/* No prefetch: a prefetch fails offline. */}
-      <Link href="/play/print" prefetch={false} className="btn-link inline-block">
+      {/* A plain link: the worker serves this document offline, but not the RSC request a Link would make. */}
+      <a href="/play/print" className="btn-link inline-block">
         Print the field sheet
-      </Link>
+      </a>
     </>
   );
 }

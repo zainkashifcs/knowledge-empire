@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { hexStates } from "@/lib/progress";
 import type { Attempt, Campaign } from "@/lib/schema";
 import { loadCampaign, loadProgress } from "@/lib/storage";
-import { HEX_STYLE } from "../hex-style";
+import { HEX_STYLE, shownTitle } from "../hex-style";
 import { FieldMap } from "./field-map";
 import { Questions } from "./questions";
 import "./sheet.module.css";
@@ -14,7 +14,7 @@ type Snapshot = { campaign: Campaign; attempts: readonly Attempt[] };
 
 function FieldSheet({ campaign, attempts }: Snapshot) {
   const states = hexStates(campaign, attempts);
-  const titles = new Map(campaign.concepts.map(({ id, title }) => [id, title]));
+  const titles = new Map(campaign.concepts.map((concept) => [concept.id, shownTitle(concept, states[concept.id])]));
   const { source } = campaign;
   const cell = "border-b border-rule px-1.5 py-2 align-top sm:px-3";
 
@@ -43,9 +43,9 @@ function FieldSheet({ campaign, attempts }: Snapshot) {
             </tr>
           </thead>
           <tbody>
-            {campaign.concepts.map(({ id, title, buildsOn }, i) => (
+            {campaign.concepts.map(({ id, buildsOn }, i) => (
               <tr key={id} className="print:break-inside-avoid">
-                <th scope="row" className={cell}>{i + 1}. {title}</th>
+                <th scope="row" className={cell}>{i + 1}. {titles.get(id)}</th>
                 <td className={cell}>{buildsOn.map((prerequisite) => titles.get(prerequisite)).join(", ") || "None"}</td>
                 <td className={cell}>{HEX_STYLE[states[id]].word}</td>
               </tr>

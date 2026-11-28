@@ -24,9 +24,9 @@ export function nextSteps(campaign: Campaign, attempts: readonly Attempt[]): Con
 export type LockReason = { kind: "needs"; titles: string[] } | { kind: "waiting" };
 
 // Fogged concepts keep their title hidden everywhere, including in another hex's reason.
-const HIDDEN = "a hidden concept";
+const hidden = (count: number) => (count === 1 ? "a hidden concept" : `${count} hidden concepts`);
 
-/** Why a hex cannot be played yet, or null when it can. */
+/** Why a hex cannot be played yet, or null when it can. One entry per missing prerequisite. */
 export function lockReason(campaign: Campaign, attempts: readonly Attempt[], conceptId: string): LockReason | null {
   const states = hexStates(campaign, attempts);
   const concept = campaign.concepts.find((c) => c.id === conceptId);
@@ -35,10 +35,12 @@ export function lockReason(campaign: Campaign, attempts: readonly Attempt[], con
   if (states[conceptId] !== "fogged") return null;
   // Same rule as hexStates: a prerequisite counts once it was ever answered right.
   const solved = new Set(attempts.filter((a) => a.correct).map((a) => a.conceptId));
-  const titles = campaign.concepts
-    .filter((c) => concept.buildsOn.includes(c.id) && !solved.has(c.id))
-    .map((c) => (states[c.id] === "fogged" ? HIDDEN : c.title));
-  return { kind: "needs", titles: [...new Set(titles)] };
+  const missing = campaign.concepts.filter((c) => concept.buildsOn.includes(c.id) && !solved.has(c.id));
+  const fogged = missing.filter((c) => states[c.id] === "fogged").length;
+  const titles = missing
+    .filter((c) => states[c.id] !== "fogged")
+    .map((c) => (states[c.id] === "unavailable" ? `${c.title} (waiting for your lecturer)` : c.title));
+  return { kind: "needs", titles: fogged > 0 ? [...titles, hidden(fogged)] : titles };
 }
 
 /** Every playable hex is cleared, and there is at least one. */

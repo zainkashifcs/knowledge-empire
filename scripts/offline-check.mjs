@@ -575,6 +575,24 @@ async function checkPrintedQuestions(page, questions) {
   say(`field sheet showed ${questions.length} questions with every option, varied key positions and no answer markings or explanations`);
 }
 
+/** No fogged concept's title or question may appear in the sheet's text or any attribute. */
+async function checkFoggedHidden(page, fogged) {
+  const exposed = await page.evaluate(() => [
+    document.documentElement.textContent,
+    ...[...document.querySelectorAll("*")].flatMap((element) => [...element.attributes].map(({ value }) => value)),
+  ].join("\n"));
+  for (const id of fogged) {
+    const { title } = fixture.concepts.find((concept) => concept.id === id);
+    check(!exposed.includes(title), `The field sheet names fogged concept "${title}"`);
+    for (const { prompt } of fixture.questions.filter((question) => question.conceptId === id)) {
+      check(!exposed.includes(prompt), `The field sheet prints a question on fogged concept "${id}"`);
+    }
+  }
+  const hiddenRows = await page.getByRole("rowheader", { name: /^\d+\. Hidden concept$/ }).count();
+  check(hiddenRows === fogged.length, `Expected ${fogged.length} hidden rows on the field sheet, found ${hiddenRows}`);
+  say(`field sheet hides all ${fogged.length} fogged concepts in rows, "Builds on", the map and attributes`);
+}
+
 async function checkOfflineFieldSheet(server, base) {
   await waitForServer(`${base}/play`, server);
   const browser = await launchBrowser();
@@ -592,6 +610,10 @@ async function checkOfflineFieldSheet(server, base) {
     await dialog.getByRole("button", { name: key.text, exact: true }).click();
     await dialog.getByRole("button", { name: "Continue" }).click();
     await waitForLabel(page, cleared, ", cleared", "Expected a clear before printing");
+    const fogged = await page
+      .locator('svg [role="img"][aria-label$=", fogged"]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-concept-id")));
+    check(fogged.length > 0, "Expected some fogged hexes before printing");
 
     const cdp = await context.newCDPSession(page);
     await cdp.send("Network.clearBrowserCache");
@@ -599,9 +621,14 @@ async function checkOfflineFieldSheet(server, base) {
     await context.setOffline(true);
     const failed = [];
     page.on("requestfailed", (request) => failed.push(`${request.url()} (${request.failure()?.errorText})`));
-    const response = await page.goto(`${base}/play/print`);
-    check(response?.ok() && response.fromServiceWorker(), "The worker did not serve the field sheet offline");
+    const navigation = page.waitForResponse((r) => r.request().isNavigationRequest() && new URL(r.url()).pathname === "/play/print");
+    await page.getByRole("link", { name: "Field sheet", exact: true }).click();
+    const response = await navigation;
+    check(response.ok() && response.fromServiceWorker(), "The worker did not serve the field sheet offline");
     await page.getByRole("heading", { name: fixture.title, level: 1 }).waitFor({ timeout: 10_000 });
+    check(failed.length === 0, `Opening the field sheet offline failed requests:\n${failed.join("\n")}`);
+    say("offline, the map's Field sheet link opened the sheet from the worker with no failed request");
+    await checkFoggedHidden(page, fogged);
     const clearedTitle = fixture.concepts.find(({ id }) => id === cleared).title;
     const row = page.getByRole("row", { name: new RegExp(clearedTitle) });
     check(await row.getByRole("cell", { name: "Cleared", exact: true }).count() === 1, "The field sheet lost the saved clear");

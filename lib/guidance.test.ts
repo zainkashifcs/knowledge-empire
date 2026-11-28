@@ -79,6 +79,27 @@ describe("lockReason", () => {
     expect(lockReason(campaign, [], "deep")).toEqual({ kind: "needs", titles: ["a hidden concept"] });
   });
 
+  it("counts each hidden prerequisite instead of collapsing them into one", () => {
+    const wide: Campaign = {
+      ...campaign,
+      concepts: [...campaign.concepts, concept("top", ["both", "deep"])],
+      questions: [...campaign.questions, question("top1", "top"), question("top2", "top")],
+    };
+    expect(lockReason(wide, [], "top")).toEqual({ kind: "needs", titles: ["2 hidden concepts"] });
+  });
+
+  it("reports an unavailable prerequisite as waiting for the lecturer, not as one to clear", () => {
+    const blocked: Campaign = {
+      ...campaign,
+      concepts: [...campaign.concepts, concept("after", ["a", "thin"])],
+      questions: [...campaign.questions, question("after1", "after"), question("after2", "after")],
+    };
+    expect(lockReason(blocked, [], "after")).toEqual({
+      kind: "needs",
+      titles: ["T-a", "T-thin (waiting for your lecturer)"],
+    });
+  });
+
   it("says an unavailable hex is waiting for the lecturer", () => {
     expect(lockReason(campaign, [], "thin")).toEqual({ kind: "waiting" });
   });

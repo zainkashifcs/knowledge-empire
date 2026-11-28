@@ -109,11 +109,12 @@ export default function PlayPage() {
       <footer className="mt-8 border-t border-rule">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-6 sm:px-8">
           <ImportCampaign onImport={importCampaign} />
-          {/* No prefetch: neither page is cached for offline play, so prefetching would fail. */}
+          {/* The field sheet is a plain link: the worker serves its document offline, but not the RSC request
+              a Link would make. Home is not cached at all, so no prefetch. */}
           <nav aria-label="More" className="flex flex-wrap gap-4">
-            <Link href="/play/print" prefetch={false} className="btn-link text-sm">
+            <a href="/play/print" className="btn-link text-sm">
               Field sheet
-            </Link>
+            </a>
             <Link href="/" prefetch={false} className="btn-link text-sm">
               Knowledge Empire home
             </Link>
