@@ -1,0 +1,297 @@
+{
+  "version": 1,
+  "id": "sample-adt-interfaces",
+  "title": "Sample: data structure interfaces",
+  "source": {
+    "title": "Sample campaign (placeholder questions)",
+    "attribution": "Placeholder questions written for testing the map. They are not taken from any source text."
+  },
+  "publishedBy": "Sample data",
+  "publishedAt": "2026-11-28T12:00:00Z",
+  "concepts": [
+    {
+      "id": "interface",
+      "title": "Interfaces",
+      "summary": "An interface says what operations a data structure supports, not how they are carried out.",
+      "buildsOn": []
+    },
+    {
+      "id": "queue",
+      "title": "Queue",
+      "summary": "add(x) and remove(), with a queueing discipline such as FIFO deciding what leaves.",
+      "buildsOn": ["interface"]
+    },
+    {
+      "id": "stack",
+      "title": "Stack",
+      "summary": "Last in, first out: the most recently added element is removed first.",
+      "buildsOn": ["interface"]
+    },
+    {
+      "id": "deque",
+      "title": "Deque",
+      "summary": "A sequence that can be added to and removed from at both ends.",
+      "buildsOn": ["queue", "stack"]
+    },
+    {
+      "id": "list",
+      "title": "List",
+      "summary": "A sequence with get, set, add and remove at any index.",
+      "buildsOn": ["deque"]
+    },
+    {
+      "id": "uset",
+      "title": "USet",
+      "summary": "An unordered set of distinct elements with add, remove and find.",
+      "buildsOn": ["interface"]
+    },
+    {
+      "id": "sset",
+      "title": "SSet",
+      "summary": "A sorted set whose find(x) returns the smallest element at least x.",
+      "buildsOn": ["uset"]
+    }
+  ],
+  "questions": [
+    {
+      "id": "interface-1",
+      "conceptId": "interface",
+      "prompt": "What does an interface (abstract data type) describe?",
+      "options": [
+        { "id": "a", "text": "The operations a data structure supports and what each one does" },
+        { "id": "b", "text": "How the data is laid out in memory", "whyWrong": "Memory layout is chosen by whoever writes an implementation, and two implementations of the same interface can lay their data out in completely different ways." },
+        { "id": "c", "text": "The exact running time of every operation", "whyWrong": "Running time depends on how the operations are carried out, so two implementations of one interface can have very different costs." },
+        { "id": "d", "text": "The programming language the structure must be written in", "whyWrong": "An interface is language-neutral: the same abstract operations can be written in any language." }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "interface-2",
+      "conceptId": "interface",
+      "prompt": "Two different classes both implement the same Queue interface. What can you rely on?",
+      "options": [
+        { "id": "a", "text": "Both use the same amount of memory", "whyWrong": "Memory use depends on the internal representation, which an interface leaves open." },
+        { "id": "b", "text": "Both run each operation in the same time", "whyWrong": "An interface says nothing about cost; one implementation may be far slower than another." },
+        { "id": "c", "text": "Both support the same operations with the same meaning" },
+        { "id": "d", "text": "Both store their elements in an array", "whyWrong": "An interface does not fix a representation; an implementation could use an array, linked nodes or something else." }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "interface-3",
+      "conceptId": "interface",
+      "prompt": "Why is it useful to separate an interface from its implementation?",
+      "options": [
+        { "id": "a", "text": "It makes every operation run in constant time", "whyWrong": "Separating the two does not change how fast any operation runs; cost still depends on the implementation chosen." },
+        { "id": "b", "text": "Code written against the interface keeps working if the implementation is swapped" },
+        { "id": "c", "text": "It means the data never needs to be stored anywhere", "whyWrong": "Every implementation still has to store its elements somewhere; the separation only changes who needs to know where." },
+        { "id": "d", "text": "It stops two programs from using the same data structure", "whyWrong": "Interfaces encourage sharing: many programs can use one data structure through the same set of operations." }
+      ],
+      "correctOptionId": "b",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "queue-1",
+      "conceptId": "queue",
+      "prompt": "A FIFO queue receives add(a), then add(b), then add(c). What does the next remove() return?",
+      "options": [
+        { "id": "a", "text": "c", "whyWrong": "c is the most recently added element, and a FIFO queue does not hand back its newest element first." },
+        { "id": "b", "text": "b", "whyWrong": "b is in the middle of the queue, and remove() never takes an element from the middle." },
+        { "id": "c", "text": "a" },
+        { "id": "d", "text": "Nothing, because remove() needs an argument", "whyWrong": "In the Queue interface remove() takes no argument; the queue itself decides which element leaves." }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "queue-2",
+      "conceptId": "queue",
+      "prompt": "In the Queue interface, what decides which element remove() returns?",
+      "options": [
+        { "id": "a", "text": "The index passed to remove()", "whyWrong": "remove() in the Queue interface takes no index, so the caller cannot pick a position." },
+        { "id": "b", "text": "The queueing discipline, such as FIFO or priority order" },
+        { "id": "c", "text": "The element passed to remove()", "whyWrong": "remove() takes no argument, so the caller cannot name the element to take out." },
+        { "id": "d", "text": "A random choice made on each call", "whyWrong": "Queue operations are deterministic: the same sequence of add and remove calls always produces the same results." }
+      ],
+      "correctOptionId": "b",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "stack-1",
+      "conceptId": "stack",
+      "prompt": "A stack receives push(1), then push(2), then push(3). What does the next pop() return?",
+      "options": [
+        { "id": "a", "text": "1", "whyWrong": "1 was added first, and a stack does not hand back its oldest element first." },
+        { "id": "b", "text": "2", "whyWrong": "2 is in the middle of the stack, and pop() never reaches past other elements to take one." },
+        { "id": "c", "text": "An error, because the stack is full", "whyWrong": "The Stack interface sets no capacity limit; three pushes cannot fill it." },
+        { "id": "d", "text": "3" }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "stack-2",
+      "conceptId": "stack",
+      "prompt": "Which everyday situation behaves most like a stack?",
+      "options": [
+        { "id": "a", "text": "Customers served at a shop counter in order of arrival", "whyWrong": "That serves the earliest arrival first, which is first-in-first-out rather than last-in-first-out." },
+        { "id": "b", "text": "Undoing edits in a text editor, most recent edit first" },
+        { "id": "c", "text": "Patients in an emergency department seen by urgency", "whyWrong": "That orders people by priority rather than by when they arrived, which is a priority queue." },
+        { "id": "d", "text": "Looking up a word in a dictionary", "whyWrong": "That is a search for a key, not adding and removing items according to when they arrived." }
+      ],
+      "correctOptionId": "b",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "deque-1",
+      "conceptId": "deque",
+      "prompt": "Which set of operations makes up the Deque interface?",
+      "options": [
+        { "id": "a", "text": "add(i, x) and remove(i) at any index", "whyWrong": "Inserting or removing at an arbitrary index is not part of a Deque; that belongs to the List interface." },
+        { "id": "b", "text": "push(x) and pop() only", "whyWrong": "With only these two, elements are added and removed at one end only, which is a stack rather than a deque." },
+        { "id": "c", "text": "addFirst(x), removeFirst(), addLast(x) and removeLast()" },
+        { "id": "d", "text": "add(x), remove(x) and find(x) with no duplicates", "whyWrong": "That describes a USet: a collection of distinct elements, not a sequence." }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "deque-2",
+      "conceptId": "deque",
+      "prompt": "How can a Deque be used as a FIFO queue?",
+      "options": [
+        { "id": "a", "text": "Add with addLast(x) and remove with removeLast()", "whyWrong": "Adding and removing at the same end returns the newest element first, which is stack behaviour." },
+        { "id": "b", "text": "Add with addFirst(x) and remove with removeFirst()", "whyWrong": "Working at a single end gives last-in-first-out behaviour, not first-in-first-out." },
+        { "id": "c", "text": "It cannot: a Deque can never behave like a queue", "whyWrong": "A Deque can add and remove at either end, so it is flexible enough to imitate other sequence interfaces." },
+        { "id": "d", "text": "Add with addLast(x) and remove with removeFirst()" }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "list-1",
+      "conceptId": "list",
+      "prompt": "A List holds [a, b, c], indexed from 0. What does it hold after add(1, x)?",
+      "options": [
+        { "id": "a", "text": "[x, a, b, c]", "whyWrong": "That inserts x at index 0, but the call asked for index 1." },
+        { "id": "b", "text": "[a, x, b, c]" },
+        { "id": "c", "text": "[a, x, c]", "whyWrong": "That overwrites b. add(i, x) inserts without overwriting, so the list grows by one; overwriting is what set(i, x) does." },
+        { "id": "d", "text": "[a, b, x, c]", "whyWrong": "That inserts x at index 2, but the call asked for index 1." }
+      ],
+      "correctOptionId": "b",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "list-2",
+      "conceptId": "list",
+      "prompt": "Which operation does a List provide that a Deque does not?",
+      "options": [
+        { "id": "a", "text": "addFirst(x): add an element at the front", "whyWrong": "A Deque already supports adding at the front." },
+        { "id": "b", "text": "removeLast(): remove the element at the back", "whyWrong": "A Deque already supports removing from the back." },
+        { "id": "c", "text": "removeFirst(): remove the element at the front", "whyWrong": "A Deque already supports removing from the front." },
+        { "id": "d", "text": "get(i): read the element at any index i" }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "uset-1",
+      "conceptId": "uset",
+      "prompt": "A USet holds {3, 7}. What does add(7) do?",
+      "options": [
+        { "id": "a", "text": "Stores a second copy of 7", "whyWrong": "A USet holds distinct elements only, so it never keeps two equal copies." },
+        { "id": "b", "text": "Removes 7 from the set", "whyWrong": "add(x) never takes elements away; removing is a separate operation." },
+        { "id": "c", "text": "Returns false and leaves the set unchanged" },
+        { "id": "d", "text": "Replaces 3 with 7", "whyWrong": "add(x) never discards a different element to make room." }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "uset-2",
+      "conceptId": "uset",
+      "prompt": "What does find(x) return in the USet interface?",
+      "options": [
+        { "id": "a", "text": "An element of the set equal to x, or null if there is none" },
+        { "id": "b", "text": "The index of x in the set", "whyWrong": "A USet has no positions, so there is no index to report." },
+        { "id": "c", "text": "The smallest element greater than or equal to x", "whyWrong": "That is successor search, which belongs to the sorted-set interface, not the unordered one." },
+        { "id": "d", "text": "Always true, because find(x) adds x if it is missing", "whyWrong": "find(x) only looks; it never changes the set." }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "sset-1",
+      "conceptId": "sset",
+      "prompt": "An SSet holds {2, 5, 9}. What does find(6) return?",
+      "options": [
+        { "id": "a", "text": "5", "whyWrong": "find(x) in an SSet does not round down to the closest smaller element." },
+        { "id": "b", "text": "9" },
+        { "id": "c", "text": "null", "whyWrong": "find(x) in an SSet does not need an exact match, so 6 being absent does not by itself mean null." },
+        { "id": "d", "text": "6", "whyWrong": "6 is not in the set, and find(x) only ever returns elements that are stored." }
+      ],
+      "correctOptionId": "b",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    },
+    {
+      "id": "sset-2",
+      "conceptId": "sset",
+      "prompt": "What does an SSet add compared with a USet?",
+      "options": [
+        { "id": "a", "text": "It allows duplicate elements", "whyWrong": "An SSet, like a USet, stores each distinct element at most once." },
+        { "id": "b", "text": "It lets you read the element at index i", "whyWrong": "Index-based access is part of the List interface, not the set interfaces." },
+        { "id": "c", "text": "It makes every operation run in constant time", "whyWrong": "Interfaces do not fix running times, and searching a sorted set typically takes more than constant time." },
+        { "id": "d", "text": "Its elements are ordered, so find(x) can return the smallest element at least x" }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "SAMPLE QUESTION - not taken from a source text",
+      "sourcePage": 1,
+      "approvedBy": "Sample data",
+      "approvedAt": "2026-11-28T12:00:00Z"
+    }
+  ]
+}

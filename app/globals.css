@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Never scan the Unity project for class names: it is large and its editor locks files while open. */
+@source not "../unity";
 
 /* A surveyor's field sheet: cool drafting paper, blue-black ink, contour sepia. Light mode only. */
 @theme {

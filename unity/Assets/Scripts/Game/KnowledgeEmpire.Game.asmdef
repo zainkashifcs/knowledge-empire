@@ -1,0 +1,16 @@
+{
+    "name": "KnowledgeEmpire.Game",
+    "rootNamespace": "KnowledgeEmpire.Game",
+    "references": [
+        "KnowledgeEmpire.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
