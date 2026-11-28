@@ -1,0 +1,1075 @@
+{
+  "id": "ods-interfaces-v1",
+  "title": "Interfaces",
+  "source": {
+    "title": "Open Data Structures (in pseudocode), section 1.2",
+    "attribution": "Pat Morin, opendatastructures.org, Creative Commons Attribution licence",
+    "url": "https://opendatastructures.org/"
+  },
+  "concepts": [
+    {
+      "id": "interfaces-vs-implementations",
+      "title": "Interfaces vs. Implementations",
+      "summary": "An interface defines the supported operations and semantics of a data structure, while an implementation specifies its internal representation and underlying algorithms.",
+      "buildsOn": []
+    },
+    {
+      "id": "queue-stack-and-deque-interfaces",
+      "title": "Queue, Stack, and Deque Interfaces",
+      "summary": "These interfaces represent collections for adding and removing elements according to disciplines like first-in-first-out (Queue), last-in-first-out (Stack), or double-ended access (Deque).",
+      "buildsOn": [
+        "interfaces-vs-implementations"
+      ]
+    },
+    {
+      "id": "the-list-interface",
+      "title": "The List Interface",
+      "summary": "The List interface represents an indexed sequence of elements supporting positional operations, which can be used to easily emulate Queue, Stack, and Deque behaviors.",
+      "buildsOn": [
+        "interfaces-vs-implementations",
+        "queue-stack-and-deque-interfaces"
+      ]
+    },
+    {
+      "id": "the-uset-interface",
+      "title": "The USet Interface",
+      "summary": "The USet interface models an unordered set of unique elements supporting addition, removal, and exact-match lookup operations.",
+      "buildsOn": [
+        "interfaces-vs-implementations"
+      ]
+    },
+    {
+      "id": "the-sset-interface",
+      "title": "The SSet Interface",
+      "summary": "The SSet interface maintains elements in a total order to support successor searches, which return the smallest element greater than or equal to a target value.",
+      "buildsOn": [
+        "interfaces-vs-implementations",
+        "the-uset-interface"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "id": "interfaces-vs-implementations-1",
+      "conceptId": "interfaces-vs-implementations",
+      "prompt": "What is the primary difference between a data structure's interface and its implementation?",
+      "options": [
+        {
+          "id": "a",
+          "text": "An interface describes what a data structure does, while an implementation describes how it does it."
+        },
+        {
+          "id": "b",
+          "text": "An interface manages internal data storage, while an implementation defines public operation names.",
+          "whyWrong": "Internal storage relates to execution structure rather than public definitions, and operation names belong to public definitions."
+        },
+        {
+          "id": "c",
+          "text": "An interface depends on specific programming languages, while an implementation is language-independent.",
+          "whyWrong": "Language dependency is not the criterion used to distinguish these two concepts."
+        },
+        {
+          "id": "d",
+          "text": "An interface specifies runtime guarantees, while an implementation provides type annotations.",
+          "whyWrong": "Type annotations deal with argument and return signatures rather than execution details."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "An interface describes what a data structure does, while an implementation describes how the data structure does it.",
+      "sourcePage": 1,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "interfaces-vs-implementations-2",
+      "conceptId": "interfaces-vs-implementations",
+      "prompt": "Which alternative term is sometimes used to refer to an interface?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Abstract data type"
+        },
+        {
+          "id": "b",
+          "text": "Concrete data structure",
+          "whyWrong": "A concrete data structure refers to a specific realization rather than a general specification."
+        },
+        {
+          "id": "c",
+          "text": "Internal representation",
+          "whyWrong": "Internal representation refers to data organization within code, not a formal name for an interface."
+        },
+        {
+          "id": "d",
+          "text": "Algorithmic specification",
+          "whyWrong": "An algorithmic specification details step-by-step execution procedures."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "An interface, sometimes also called an abstract data type, defines the set of operations supported by a data structure and the semantics, or meaning, of those operations.",
+      "sourcePage": 1,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "interfaces-vs-implementations-3",
+      "conceptId": "interfaces-vs-implementations",
+      "prompt": "What components are included in a data structure's implementation?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The internal representation of the data structure and the algorithms implementing its supported operations."
+        },
+        {
+          "id": "b",
+          "text": "Only the names of supported operations and their argument types.",
+          "whyWrong": "Operation names and argument types belong to high-level specifications."
+        },
+        {
+          "id": "c",
+          "text": "Only formal mathematical proofs of performance bounds.",
+          "whyWrong": "Formal mathematical proofs are theoretical evaluations rather than structural components of software."
+        },
+        {
+          "id": "d",
+          "text": "User documentation and high-level behavioral semantics.",
+          "whyWrong": "High-level behavioral semantics govern the specification of behavior rather than internal code execution."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "A data structure implementation, on the other hand, includes the internal representation of the data structure as well as the definitions of the algorithms that implement the operations supported by the data structure.",
+      "sourcePage": 1,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "interfaces-vs-implementations-4",
+      "conceptId": "interfaces-vs-implementations",
+      "prompt": "Why can a single data structure interface have multiple distinct implementations?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Because an interface only defines operations and semantics, allowing different internal representations and algorithms to achieve them."
+        },
+        {
+          "id": "b",
+          "text": "Because an interface dynamically alters its method signatures based on user input.",
+          "whyWrong": "Public method signatures remain fixed in a specification regardless of input."
+        },
+        {
+          "id": "c",
+          "text": "Because each implementation alters the underlying semantics of the operations.",
+          "whyWrong": "Implementations must preserve defined behavioral semantics rather than changing them."
+        },
+        {
+          "id": "d",
+          "text": "Because an interface contains contradictory algorithmic instructions that must be separated.",
+          "whyWrong": "A specification provides no algorithmic instructions at all."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Thus, there can be many implementations of a single interface.",
+      "sourcePage": 1,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "interfaces-vs-implementations-5",
+      "conceptId": "interfaces-vs-implementations",
+      "prompt": "What information does an interface provide regarding the operations of a data structure?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A list of supported operations along with specifications for argument types and return values."
+        },
+        {
+          "id": "b",
+          "text": "The step-by-step algorithmic logic used to perform each operation.",
+          "whyWrong": "Step-by-step logic defines internal execution steps."
+        },
+        {
+          "id": "c",
+          "text": "The precise memory addresses and pointer links used to store data.",
+          "whyWrong": "Memory layout and pointer links are structural choices within internal code."
+        },
+        {
+          "id": "d",
+          "text": "The exact execution time of operations on specific hardware.",
+          "whyWrong": "Hardware performance depends on execution details rather than functional specifications."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "An interface tells us nothing about how the data structure implements these operations; it only provides a list of supported operations along with specifications about what types of arguments each operation accepts and the value returned by each operation.",
+      "sourcePage": 1,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "interfaces-vs-implementations-6",
+      "conceptId": "interfaces-vs-implementations",
+      "prompt": "How do array-based and pointer-based versions of a List relate to the List interface?",
+      "options": [
+        {
+          "id": "a",
+          "text": "They are different implementations that realize the same List interface in distinct ways."
+        },
+        {
+          "id": "b",
+          "text": "They represent two distinct interfaces with incompatible operation sets.",
+          "whyWrong": "Array-based and pointer-based designs are ways of building data structures, not distinct specification sets."
+        },
+        {
+          "id": "c",
+          "text": "They eliminate the need for an interface by providing direct machine instructions.",
+          "whyWrong": "Implementation techniques fulfill specifications rather than eliminating them."
+        },
+        {
+          "id": "d",
+          "text": "They modify the List interface so that operations accept different argument types.",
+          "whyWrong": "Different implementations of a given specification maintain identical argument type requirements."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Each implements the same interface, List, but in different ways.",
+      "sourcePage": 1,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "queue-stack-and-deque-interfaces-1",
+      "conceptId": "queue-stack-and-deque-interfaces",
+      "prompt": "How does a Queue determine which element is selected and removed during a call to remove()?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It is governed by the queueing discipline defined for that Queue."
+        },
+        {
+          "id": "b",
+          "text": "It is specified by an integer parameter supplied to remove().",
+          "whyWrong": "The remove() operation is designed to take no input arguments."
+        },
+        {
+          "id": "c",
+          "text": "It is dictated by the total capacity remaining in the collection.",
+          "whyWrong": "The removal choice relies on ordering rules rather than available storage space."
+        },
+        {
+          "id": "d",
+          "text": "It is selected based on the memory address of the stored data.",
+          "whyWrong": "Selection depends on abstract sequence rules rather than physical memory locations."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Notice that the remove() operation takes no argument. The Queue’s queueing discipline decides which element should be removed.",
+      "sourcePage": 2,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "queue-stack-and-deque-interfaces-2",
+      "conceptId": "queue-stack-and-deque-interfaces",
+      "prompt": "Why are the add(x) and remove() methods renamed to push(x) and pop() when describing a Stack?",
+      "options": [
+        {
+          "id": "a",
+          "text": "To avoid confusion between the LIFO and FIFO queueing disciplines."
+        },
+        {
+          "id": "b",
+          "text": "To indicate that a Stack does not support element removal.",
+          "whyWrong": "A Stack fully supports removing elements from the collection."
+        },
+        {
+          "id": "c",
+          "text": "To signal that the data structure is built using a linked representation.",
+          "whyWrong": "Method names in an interface describe functionality regardless of whether memory is array-based or pointer-based."
+        },
+        {
+          "id": "d",
+          "text": "To allow the operations to accept index values as arguments.",
+          "whyWrong": "Neither operation uses positional indices as parameters."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Often, when discussing a Stack, the names of add(x) and remove() are changed to push(x) and pop(); this is to avoid confusing the LIFO and FIFO queueing disciplines.",
+      "sourcePage": 3,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "queue-stack-and-deque-interfaces-3",
+      "conceptId": "queue-stack-and-deque-interfaces",
+      "prompt": "Which element is removed next from a priority Queue when calling its removal method?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The smallest element contained in the Queue."
+        },
+        {
+          "id": "b",
+          "text": "The element that has been stored in the Queue for the longest time.",
+          "whyWrong": "Removing the oldest item describes a first-in-first-out policy."
+        },
+        {
+          "id": "c",
+          "text": "The element that was most recently added to the Queue.",
+          "whyWrong": "Removing the most recently added item describes a last-in-first-out policy."
+        },
+        {
+          "id": "d",
+          "text": "The element located at the exact middle index of the Queue.",
+          "whyWrong": "Elements are not selected based on middle position in this structure."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "A priority Queue, illustrated in Figure 1.2, always removes the smallest element from the Queue, breaking ties arbitrarily.",
+      "sourcePage": 2,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "queue-stack-and-deque-interfaces-4",
+      "conceptId": "queue-stack-and-deque-interfaces",
+      "prompt": "How can a Deque interface be used to implement a FIFO Queue?",
+      "options": [
+        {
+          "id": "a",
+          "text": "By invoking add_last(x) to add elements and remove_first() to remove elements."
+        },
+        {
+          "id": "b",
+          "text": "By invoking add_first(x) to add elements and remove_first() to remove elements.",
+          "whyWrong": "Using add_first(x) together with remove_first() results in LIFO behavior."
+        },
+        {
+          "id": "c",
+          "text": "By invoking add_last(x) to add elements and remove_last() to remove elements.",
+          "whyWrong": "Operating only on the end of the sequence produces LIFO behavior."
+        },
+        {
+          "id": "d",
+          "text": "By invoking add_first(x) to add elements and add_last(x) to remove elements.",
+          "whyWrong": "The method add_last(x) adds elements and cannot perform removals."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "It is worth noting that a Stack can be implemented using only add_first(x) and remove_first() while a FIFO Queue can be implemented using add_last(x) and remove_first().",
+      "sourcePage": 3,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "queue-stack-and-deque-interfaces-5",
+      "conceptId": "queue-stack-and-deque-interfaces",
+      "prompt": "How does a LIFO Queue determine the order in which items are removed?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The item that was added most recently is the next one removed."
+        },
+        {
+          "id": "b",
+          "text": "The item that has spent the longest duration in the queue is removed first.",
+          "whyWrong": "Removing the item present for the longest duration follows a first-in-first-out rule."
+        },
+        {
+          "id": "c",
+          "text": "The item with the smallest numerical value is removed first.",
+          "whyWrong": "Removing the smallest numerical value corresponds to a priority queue rule."
+        },
+        {
+          "id": "d",
+          "text": "Items are selected for removal entirely at random.",
+          "whyWrong": "Selection follows a strict temporal order rather than a random choice."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "In a LIFO Queue, the most recently added element is the next one removed.",
+      "sourcePage": 2,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "queue-stack-and-deque-interfaces-6",
+      "conceptId": "queue-stack-and-deque-interfaces",
+      "prompt": "What characterizes the operations provided by the Deque interface compared to basic Queue or Stack interfaces?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It allows elements to be added and removed at both the front and the back of the sequence."
+        },
+        {
+          "id": "b",
+          "text": "It requires all stored elements to be maintained in strictly sorted numerical order.",
+          "whyWrong": "Sorted ordering is a feature of set interfaces like SSet, not double-ended queues."
+        },
+        {
+          "id": "c",
+          "text": "It only permits adding elements at the front and removing them from the middle.",
+          "whyWrong": "Operations are defined for both ends of the sequence, not for middle positions."
+        },
+        {
+          "id": "d",
+          "text": "It restricts element removal exclusively to the element with the highest priority.",
+          "whyWrong": "Priority-based removal belongs to priority queues rather than double-ended access structures."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "A Deque represents a sequence of elements, with a front and a back. Elements can be added at the front of the sequence or the back of the sequence.",
+      "sourcePage": 3,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-list-interface-1",
+      "conceptId": "the-list-interface",
+      "prompt": "Why does the book focus on the List interface rather than providing separate detailed chapters for the FIFO Queue, Stack, and Deque interfaces?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The List interface subsumes the functionalities of the FIFO Queue, Stack, and Deque interfaces."
+        },
+        {
+          "id": "b",
+          "text": "The FIFO Queue, Stack, and Deque interfaces are deprecated concepts in modern computer science.",
+          "whyWrong": "These interfaces remain important concepts and are frequently referenced when describing efficient data structures."
+        },
+        {
+          "id": "c",
+          "text": "Implementing FIFO Queue, Stack, or Deque interfaces requires specialized hardware instructions.",
+          "whyWrong": "These data structures are high-level software abstractions that operate on standard computing models."
+        },
+        {
+          "id": "d",
+          "text": "The List interface eliminates the need to store data in sequential order.",
+          "whyWrong": "The List interface specifically represents indexed, linear sequences of values."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "This book will talk very little about the FIFO Queue, Stack, or Deque interfaces. This is because these interfaces are subsumed by the List interface.",
+      "sourcePage": 3,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-list-interface-2",
+      "conceptId": "the-list-interface",
+      "prompt": "According to the text, how is the sequence of elements represented within a List structure?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It is represented as a sequence of values indexed from 0 to n - 1."
+        },
+        {
+          "id": "b",
+          "text": "It is stored as an unordered collection of elements with no defined indices.",
+          "whyWrong": "Unordered collections without indices define the USet interface rather than a List."
+        },
+        {
+          "id": "c",
+          "text": "It is structured strictly as a set of key-value pairs sorted by total order.",
+          "whyWrong": "Key-value mapping and total order sorting describe map and SSet interfaces."
+        },
+        {
+          "id": "d",
+          "text": "It is represented as a tree structure where elements are accessed via root paths.",
+          "whyWrong": "Tree-based paths pertain to tree data structures rather than linear sequence abstractions."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "A List, illustrated in Figure 1.4, represents a sequence, x0,...,xn−1, of values.",
+      "sourcePage": 3,
+      "verdict": {
+        "quoteFound": false,
+        "blindAnswerMatched": null
+      },
+      "status": "rejected",
+      "reason": "the source quote is not in the document"
+    },
+    {
+      "id": "the-list-interface-3",
+      "conceptId": "the-list-interface",
+      "prompt": "What does it indicate when a data structure implementing the List interface includes \"Stack\" or \"Deque\" in its name?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It highlights that the structure can be used to implement the Stack or Deque interface very efficiently."
+        },
+        {
+          "id": "b",
+          "text": "It indicates that positional access methods like get(i) are strictly forbidden in that structure.",
+          "whyWrong": "Implementing List requires supporting full positional access operations across all valid indices."
+        },
+        {
+          "id": "c",
+          "text": "It signals that elements within the data structure are automatically stored in sorted order.",
+          "whyWrong": "Automatic sorted order is a characteristic of sorted sets (SSet) rather than linear lists."
+        },
+        {
+          "id": "d",
+          "text": "It means that the structure can only store a fixed maximum of two elements at any time.",
+          "whyWrong": "Data structure interfaces like Deque and Stack support arbitrary numbers of elements."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "When this happens, it highlights the fact that these data structures can be used to implement the Stack or Deque interface very efficiently.",
+      "sourcePage": 4,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-list-interface-4",
+      "conceptId": "the-list-interface",
+      "prompt": "What efficiency benchmark does the ArrayDeque class achieve as an implementation of the List interface?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It implements all Deque operations in constant time per operation."
+        },
+        {
+          "id": "b",
+          "text": "It implements successor searches in logarithmic time per operation.",
+          "whyWrong": "Successor searches are defined on sorted sets (SSet) rather than Deque operations in ArrayDeque."
+        },
+        {
+          "id": "c",
+          "text": "It requires quadratic time relative to list size for adding elements at the ends.",
+          "whyWrong": "ArrayDeque avoids slow quadratic performance for end operations."
+        },
+        {
+          "id": "d",
+          "text": "It executes element lookup operations in logarithmic expected time using hashing.",
+          "whyWrong": "Logarithmic expected time via hashing describes dictionary structures rather than ArrayDeque performance."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "For example, the ArrayDeque class is an implementation of the List interface that implements all the Deque operations in constant time per operation.",
+      "sourcePage": 4,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-list-interface-5",
+      "conceptId": "the-list-interface",
+      "prompt": "Why might subsequent chapters use names containing \"Stack\" or \"Deque\" even though these interfaces are not formally discussed as standalone entities?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The terms highlight that specific List implementations provide very efficient versions of those interfaces."
+        },
+        {
+          "id": "b",
+          "text": "The terms are required by programming language standards to enable array allocation.",
+          "whyWrong": "Naming conventions reflect implementation efficiency rather than language syntax rules for memory allocation."
+        },
+        {
+          "id": "c",
+          "text": "The terms notify developers that the underlying data structure stores unsorted set elements.",
+          "whyWrong": "Stack and Deque names refer to sequence behaviors, whereas USet represents unsorted sets."
+        },
+        {
+          "id": "d",
+          "text": "The terms indicate that the data structure only accepts integer data types.",
+          "whyWrong": "Data structure interfaces are generic and do not restrict stored values to integer types."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Although we will normally not discuss the Stack, Deque and FIFO Queue interfaces in subsequent chapters, the terms Stack and Deque are sometimes used in the names of data structures that implement the List interface.",
+      "sourcePage": 4,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-list-interface-6",
+      "conceptId": "the-list-interface",
+      "prompt": "What primary reason explains why a List interface can subsume the functionality of a Deque interface?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The List interface provides positional operations that directly enable adding and removing elements at both ends."
+        },
+        {
+          "id": "b",
+          "text": "The List interface automatically sorts elements after every insertion operation.",
+          "whyWrong": "Sorting elements automatically is a feature of sorted sets (SSet) rather than general List sequences."
+        },
+        {
+          "id": "c",
+          "text": "The List interface uses hash functions to randomize element positions for fast retrieval.",
+          "whyWrong": "Randomizing element positions via hashing pertains to USet implementations like ChainedHashTable."
+        },
+        {
+          "id": "d",
+          "text": "The List interface enforces a strict constraint allowing elements to be read only once.",
+          "whyWrong": "List elements can be read repeatedly using get(i) without being destroyed or removed."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "This is because these interfaces are subsumed by the List interface.",
+      "sourcePage": 3,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-uset-interface-1",
+      "conceptId": "the-uset-interface",
+      "prompt": "What is returned when calling add(x) on a USet if an element equal to x is already present in the set?",
+      "options": [
+        {
+          "id": "a",
+          "text": "false"
+        },
+        {
+          "id": "b",
+          "text": "nil",
+          "whyWrong": "The nil value is used by lookup or removal operations to indicate that an element was not found, not by insertion."
+        },
+        {
+          "id": "c",
+          "text": "true",
+          "whyWrong": "The value true is returned only when an element is successfully inserted into the set."
+        },
+        {
+          "id": "d",
+          "text": "The existing element y",
+          "whyWrong": "The add operation returns a boolean status code rather than returning an existing element object."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Return true if x was added to the set and false otherwise.",
+      "sourcePage": 5,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-uset-interface-2",
+      "conceptId": "the-uset-interface",
+      "prompt": "Why do the definitions of find(x) and remove(x) in a USet distinguish between the query element x and the stored element y?",
+      "options": [
+        {
+          "id": "a",
+          "text": "To allow distinct objects treated as equal to be used for implementing dictionaries or maps."
+        },
+        {
+          "id": "b",
+          "text": "To maintain elements in the exact order they were inserted into the set.",
+          "whyWrong": "A USet stores elements in no specific order, so insertion order is not preserved."
+        },
+        {
+          "id": "c",
+          "text": "To prevent duplicate keys from existing in different memory locations.",
+          "whyWrong": "Two distinct objects can exist in memory as long as their keys evaluate to equal within the structure."
+        },
+        {
+          "id": "d",
+          "text": "To ensure that the find operation returns a boolean value instead of an object.",
+          "whyWrong": "Returning the actual stored object allows retrieving associated data rather than just a true or false flag."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Such a distinction is useful because it allows for the creation of dictionaries or maps that map keys onto values.",
+      "sourcePage": 5,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-uset-interface-3",
+      "conceptId": "the-uset-interface",
+      "prompt": "How can a dictionary or map be implemented using a USet?",
+      "options": [
+        {
+          "id": "a",
+          "text": "By storing Pairs of keys and values, where two Pairs are treated as equal if their keys are equal."
+        },
+        {
+          "id": "b",
+          "text": "By storing elements in a sorted order based on their assigned integer index.",
+          "whyWrong": "USet is an unordered collection and does not order elements by indices."
+        },
+        {
+          "id": "c",
+          "text": "By requiring all stored objects to have unique values while allowing duplicate keys.",
+          "whyWrong": "Map equality depends on comparing keys rather than verifying value uniqueness."
+        },
+        {
+          "id": "d",
+          "text": "By pairing each added element with a unique timestamp generated during insertion.",
+          "whyWrong": "Timestamps are not used to establish element equality in standard dictionary implementations."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "To create a dictionary/map, one forms compound objects called Pairs, each of which contains a key and a value. Two Pairs are treated as equal if their keys are equal.",
+      "sourcePage": 5,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-uset-interface-4",
+      "conceptId": "the-uset-interface",
+      "prompt": "In a USet-based map storing pair (k, v), what argument x is passed to find(x) to retrieve (k, v)?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A pair x = (k, nil)"
+        },
+        {
+          "id": "b",
+          "text": "A pair x = (nil, v)",
+          "whyWrong": "Pair equality relies on matching the key component, so the key cannot be missing."
+        },
+        {
+          "id": "c",
+          "text": "Only the single value v",
+          "whyWrong": "Searching requires a key-based query pair rather than just the associated value."
+        },
+        {
+          "id": "d",
+          "text": "A pair x = (v, k)",
+          "whyWrong": "Swapping positions places the value where the key is expected, preventing a key match."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "If we store some pair (k,v) in a USet and then later call the find(x) method using the pair x = (k,nil) the result will be y = (k,v).",
+      "sourcePage": 5,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-uset-interface-5",
+      "conceptId": "the-uset-interface",
+      "prompt": "What does find(x) return when executed on a USet that contains no element matching x?",
+      "options": [
+        {
+          "id": "a",
+          "text": "nil"
+        },
+        {
+          "id": "b",
+          "text": "false",
+          "whyWrong": "The value false is returned by insertion operations when an element already exists."
+        },
+        {
+          "id": "c",
+          "text": "0",
+          "whyWrong": "The number 0 is an integer value rather than an indicator of missing elements."
+        },
+        {
+          "id": "d",
+          "text": "x",
+          "whyWrong": "The variable x is the input parameter passed to the method."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Find an element y in the set such that y equals x. Return y, or nil if no such element exists.",
+      "sourcePage": 5,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-uset-interface-6",
+      "conceptId": "the-uset-interface",
+      "prompt": "Why is a USet generally preferred over an SSet when sorted ordering is not required?",
+      "options": [
+        {
+          "id": "a",
+          "text": "USet operations like find(x) can be implemented with faster expected running times and lower complexity."
+        },
+        {
+          "id": "b",
+          "text": "USet allows duplicate elements whereas an SSet strictly forbids them.",
+          "whyWrong": "Both interfaces maintain sets of distinct elements with no duplicates."
+        },
+        {
+          "id": "c",
+          "text": "USet maintains elements indexed sequentially from 0 to n - 1 like a list.",
+          "whyWrong": "Sequential integer indexing belongs to linear sequence data structures."
+        },
+        {
+          "id": "d",
+          "text": "USet automatically orders elements based on their insertion timestamps.",
+          "whyWrong": "A USet does not maintain elements in any ordered sequence."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "When choosing which of these structures to use, one should always use a USet unless the extra functionality offered by an SSet is truly needed.",
+      "sourcePage": 6,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-sset-interface-1",
+      "conceptId": "the-sset-interface",
+      "prompt": "What is the defining behavior of the find(x) method in an SSet interface compared to an unordered set (USet)?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It finds and returns the smallest element y in the set such that y ≥ x, returning nil if no such element exists."
+        },
+        {
+          "id": "b",
+          "text": "It requires an exact match for x and returns nil whenever x is not present in the set.",
+          "whyWrong": "Requiring an exact match is the behavior of the find(x) method in a USet rather than an SSet."
+        },
+        {
+          "id": "c",
+          "text": "It retrieves the largest element y in the set such that y ≤ x.",
+          "whyWrong": "Searching for an element less than or equal to x describes a predecessor operation rather than the SSet find method."
+        },
+        {
+          "id": "d",
+          "text": "It removes and returns the smallest element y in the set that satisfies y > x.",
+          "whyWrong": "The find(x) method is a non-destructive read operation that does not remove elements from the set."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Find the smallest element y in the set such that y ≥ x. Return y or nil if no such element exists.",
+      "sourcePage": 6,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-sset-interface-2",
+      "conceptId": "the-sset-interface",
+      "prompt": "Why is the find(x) operation in an SSet referred to as a successor search?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It returns a meaningful result even when there is no element equal to x present in the set."
+        },
+        {
+          "id": "b",
+          "text": "It updates the element immediately following x to maintain the total order of the collection.",
+          "whyWrong": "The search operation is strictly a query method and does not modify existing values in the set."
+        },
+        {
+          "id": "c",
+          "text": "It sequentially iterates through every element in the set until it reaches the final element.",
+          "whyWrong": "The term does not refer to a linear scan mechanism, but rather to the capability of finding relative elements."
+        },
+        {
+          "id": "d",
+          "text": "It automatically inserts x into its correct sorted location if x is not already found.",
+          "whyWrong": "The search method only queries existing elements and never inserts new items into the data structure."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "This version of the find(x) operation is sometimes referred to as a successor search. It differs in a fundamental way from USet.find(x) since it returns a meaningful result even when there is no element equal to x in the set.",
+      "sourcePage": 6,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-sset-interface-3",
+      "conceptId": "the-sset-interface",
+      "prompt": "What allows elements to be stored in an SSet implementation?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The elements come from a total order so that any two elements x and y can be compared."
+        },
+        {
+          "id": "b",
+          "text": "The elements are restricted strictly to non-negative integer primitives.",
+          "whyWrong": "SSet is not limited to non-negative integers; any data type belonging to a total order can be stored."
+        },
+        {
+          "id": "c",
+          "text": "The elements implement a hash code function that assigns a unique index to each item.",
+          "whyWrong": "Hash functions are characteristic of unordered set (USet) implementations like ChainedHashTable."
+        },
+        {
+          "id": "d",
+          "text": "The elements are assigned sequential index positions from 0 to n - 1 upon insertion.",
+          "whyWrong": "Sequential integer indexing is a feature of linear sequence structures such as the List interface."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "The SSet interface represents a sorted set of elements. An SSet stores elements from some total order, so that any two elements x and y can be compared.",
+      "sourcePage": 5,
+      "verdict": {
+        "quoteFound": false,
+        "blindAnswerMatched": null
+      },
+      "status": "rejected",
+      "reason": "the source quote is not in the document"
+    },
+    {
+      "id": "the-sset-interface-4",
+      "conceptId": "the-sset-interface",
+      "prompt": "What trade-off is typically associated with choosing an SSet over a USet?",
+      "options": [
+        {
+          "id": "a",
+          "text": "SSet implementations generally have higher implementation complexity and larger running times for operations like find(x)."
+        },
+        {
+          "id": "b",
+          "text": "SSet implementations do not support removing elements, whereas USet supports full deletion operations.",
+          "whyWrong": "The SSet interface fully supports element deletion through its remove(x) method."
+        },
+        {
+          "id": "c",
+          "text": "SSet operations are restricted to constant expected time, whereas USet operations achieve logarithmic performance.",
+          "whyWrong": "Constant expected time is associated with USet structures like hash tables, whereas SSet structures typically exhibit logarithmic performance."
+        },
+        {
+          "id": "d",
+          "text": "SSet interfaces can only store numerical values, whereas USet interfaces can store arbitrary data types.",
+          "whyWrong": "SSet can store any object types as long as a total order comparison is defined between them."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "The extra functionality provided by an SSet usually comes with a price that includes both a larger running time and a higher implementation complexity.",
+      "sourcePage": 6,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-sset-interface-5",
+      "conceptId": "the-sset-interface",
+      "prompt": "What advice is given regarding when to select a USet versus an SSet?",
+      "options": [
+        {
+          "id": "a",
+          "text": "One should always use a USet unless the extra functionality offered by an SSet is truly needed."
+        },
+        {
+          "id": "b",
+          "text": "One should always prefer an SSet because maintaining sorted order improves overall lookup performance across all use cases.",
+          "whyWrong": "Maintaining sorted order adds overhead, making lookups in SSet structures generally slower than USet hash-based implementations."
+        },
+        {
+          "id": "c",
+          "text": "SSet should be used exclusively for storing pairs of keys and values, while USet should be used for simple scalar values.",
+          "whyWrong": "Key-value pairs can be represented and stored effectively in USet structures using compound objects."
+        },
+        {
+          "id": "d",
+          "text": "USet should only be used when memory is severely limited, as SSet has lower space requirements.",
+          "whyWrong": "The selection criteria between USet and SSet is based on operation features and efficiency trade-offs, not lower space usage in SSet."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "When choosing which of these structures to use, one should always use a USet unless the extra functionality offered by an SSet is truly needed.",
+      "sourcePage": 6,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "the-sset-interface-6",
+      "conceptId": "the-sset-interface",
+      "prompt": "How do the size(), add(x), and remove(x) methods of the SSet interface compare to those of the USet interface?",
+      "options": [
+        {
+          "id": "a",
+          "text": "They support the exact same semantics in both SSet and USet interfaces."
+        },
+        {
+          "id": "b",
+          "text": "SSet requires add(x) to return an integer index indicating where x was inserted.",
+          "whyWrong": "The add(x) method in SSet returns a boolean value indicating success, not an insertion index."
+        },
+        {
+          "id": "c",
+          "text": "remove(x) in an SSet removes the successor of x rather than an element equal to x.",
+          "whyWrong": "The deletion operation targets an element equal to x, not a different relative element."
+        },
+        {
+          "id": "d",
+          "text": "size() in an SSet returns the maximum capacity allocated rather than the current number of elements.",
+          "whyWrong": "The size() operation reports the count of elements currently stored in the set."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "An SSet supports the size(), add(x), and remove(x) methods with exactly the same semantics as in the USet interface.",
+      "sourcePage": 6,
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    }
+  ]
+}

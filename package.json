@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run --passWithNoTests",
+    "build:draft": "node scripts/build-draft.mjs",
     "check:demo": "node scripts/demo-check.mjs",
     "check:offline": "node scripts/offline-check.mjs",
     "check:pipeline": "node scripts/pipeline-check.mjs"
