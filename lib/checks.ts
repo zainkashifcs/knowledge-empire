@@ -1,0 +1,39 @@
+// Deterministic rejections for a generated question, run before any model verification.
+import { normalise } from "@/lib/quote";
+import { questionProblem } from "@/lib/schema";
+
+export type QuestionDraft = {
+  prompt: string;
+  sourceQuote: string;
+  correctOptionId: string;
+  options: { id: string; text: string; whyWrong?: string }[];
+};
+
+const key = (text: string) => normalise(text).toLowerCase();
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** True if `needle` appears in `text` as whole words, ignoring case and spacing. */
+function mentions(text: string, needle: string): boolean {
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${escape(key(needle))}($|[^\\p{L}\\p{N}])`, "u").test(key(text));
+}
+
+/** A human-readable reason to reject the question, or null if it passes. */
+export function questionRejection(question: QuestionDraft): string | null {
+  const fields = [
+    question.prompt,
+    question.sourceQuote,
+    ...question.options.flatMap((option) => [option.text, option.whyWrong ?? "x"]),
+  ];
+  if (fields.some((field) => field.trim() === "")) return "a field is empty";
+  if (question.options.length !== 4) return `needs exactly 4 options, got ${question.options.length}`;
+  if (new Set(question.options.map((option) => key(option.text))).size !== 4) {
+    return "options are not distinct";
+  }
+  const problem = questionProblem({ ...question, id: "draft" });
+  if (problem) return problem;
+  const correct = question.options.find((option) => option.id === question.correctOptionId);
+  const reveals = question.options.some(
+    (option) => option.whyWrong !== undefined && correct !== undefined && mentions(option.whyWrong, correct.text),
+  );
+  return reveals ? "an explanation reveals the correct option" : null;
+}

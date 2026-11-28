@@ -158,6 +158,8 @@ export const CandidateSchema = z.object({
   ...questionFields,
   verdict: VerdictSchema,
   status: z.enum(["pending", "approved", "rejected"]),
+  // Why a guardrail or the lecturer rejected it. Shown in the queue, never published.
+  reason: text.optional(),
   approvedBy: text.optional(),
   approvedAt: text.optional(),
 });
