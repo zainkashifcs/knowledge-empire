@@ -41,10 +41,32 @@ export function ThinkingCheck({ onConfirm, onAnother, onClose }: Props) {
     onConfirm(true, "");
     setStep("yes");
   };
+  // Tapping "No" is the escalation; the note is optional and can follow.
+  const no = () => {
+    onConfirm(false, "");
+    setStep("note");
+  };
   const send = (note: string) => {
-    onConfirm(false, note);
+    if (note.trim()) onConfirm(false, note);
     setStep("sent");
   };
+
+  if (step === "note") {
+    return (
+      <div className="space-y-4">
+        <p role="status">Your lecturer will see that this explanation did not match your thinking.</p>
+        <NoteForm onSend={send} />
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="button" onClick={onAnother} className={BUTTON}>
+            Try another question
+          </button>
+          <button type="button" onClick={onClose} className={LINK}>
+            Close
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <fieldset className="space-y-3">
@@ -53,16 +75,10 @@ export function ThinkingCheck({ onConfirm, onAnother, onClose }: Props) {
         <button type="button" onClick={yes} className={BUTTON}>
           Yes, that was my thinking
         </button>
-        <button
-          type="button"
-          aria-expanded={step === "note"}
-          onClick={() => setStep("note")}
-          className={`${BUTTON} aria-expanded:bg-gray-900 aria-expanded:text-white`}
-        >
+        <button type="button" onClick={no} className={BUTTON}>
           No, something else
         </button>
       </div>
-      {step === "note" && <NoteForm onSend={send} />}
       <button type="button" onClick={onClose} className={LINK}>
         Close
       </button>
@@ -91,7 +107,7 @@ function NoteForm({ onSend }: { onSend: (note: string) => void }) {
         className="block w-full rounded border-2 border-gray-900 px-3 py-2 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
       />
       <button type="submit" className={PRIMARY}>
-        Send to lecturer
+        Add note for lecturer
       </button>
     </form>
   );

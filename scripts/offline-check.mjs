@@ -152,7 +152,8 @@ async function explain(dialog, question, matched) {
   } else {
     await dialog.getByRole("button", { name: "No, something else" }).click();
     await dialog.getByLabel(/What were you thinking\?/).fill(NOTE);
-    await dialog.getByRole("button", { name: "Send to lecturer" }).click();
+    await dialog.getByRole("button", { name: "Add note for lecturer" }).click();
+    await dialog.getByText("Saved for your lecturer").waitFor({ timeout: 5000 });
   }
   await dialog.getByRole("button", { name: "Try another question" }).waitFor({ timeout: 5000 });
   await checkNoReveal(dialog, question, "Explanation step");
@@ -194,8 +195,11 @@ async function checkEscalation(page, { question, wrong }) {
   check(escalation.note === NOTE, "Escalation note was not stored");
   check(stored.attempts[0].explanationMatched === false, "The wrong attempt did not store explanationMatched: false");
   const heard = await page.evaluate(() => window.__heard);
-  check(heard.length === 1 && heard[0].campaignId === fixture.id, "No escalation report on the same-device channel");
-  check(heard[0].escalations[0].note === NOTE, "Channel report lacks the note");
+  // One report when "No" is tapped, a second when the note is added.
+  check(heard.length === 2 && heard[0].campaignId === fixture.id, `Expected two channel reports, heard ${heard.length}`);
+  check(heard[0].escalations[0].note === undefined, "The first report should be the tap, before any note");
+  check(heard[1].escalations[0].note === NOTE, "The second channel report lacks the note");
+  check(heard[0].escalations[0].at === heard[1].escalations[0].at, "The note was sent as a different escalation");
 
   await page.getByText("Escalations waiting: 1").waitFor({ timeout: 5000 });
   const [download] = await Promise.all([

@@ -76,8 +76,14 @@ export function markExplanation(progress: Progress, index: number, matched: bool
   return { ...progress, attempts };
 }
 
+/** Adds an escalation, or replaces the one already logged for that moment (the student added a note). */
 export function addEscalation(progress: Progress, escalation: Escalation): Progress {
-  return { ...progress, escalations: [...progress.escalations, escalation] };
+  const same = (e: Escalation) =>
+    e.at === escalation.at && e.questionId === escalation.questionId && e.optionId === escalation.optionId;
+  const escalations = progress.escalations.some(same)
+    ? progress.escalations.map((e) => (same(e) ? escalation : e))
+    : [...progress.escalations, escalation];
+  return { ...progress, escalations };
 }
 
 export type ConceptRecord = { conceptId: string; attempts: number; wrong: number };

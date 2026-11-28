@@ -11,6 +11,7 @@ export type Session = {
   chosen: Option | null;
   attemptIndex: number | null; // where the answer landed in the attempt log
   replay: boolean; // the hex was already cleared when this question opened
+  escalatedAt?: string; // set once "No, something else" is tapped, so a later note updates the same escalation
 };
 
 const NOTE_LIMIT = 280;
@@ -62,19 +63,16 @@ export function useQuestion(
     setSession({ ...session, chosen: option, attemptIndex: attempts.length });
   }
 
-  /** "Was that your thinking?" A "no" carries an optional note to the lecturer. */
+  /** "Was that your thinking?" A "no" is escalated at once; calling again with a note updates that escalation. */
   function confirm(matched: boolean, note: string) {
     if (!session?.chosen || session.attemptIndex === null) return;
     const trimmed = note.trim().slice(0, NOTE_LIMIT);
+    const at = session.escalatedAt ?? new Date().toISOString();
     const escalation: Escalation | null = matched
       ? null
-      : {
-          questionId: session.question.id,
-          optionId: session.chosen.id,
-          ...(trimmed ? { note: trimmed } : {}),
-          at: new Date().toISOString(),
-        };
+      : { questionId: session.question.id, optionId: session.chosen.id, ...(trimmed ? { note: trimmed } : {}), at };
     explain(session.attemptIndex, matched, escalation);
+    if (!matched) setSession({ ...session, escalatedAt: at });
   }
 
   const another = () => session && open(session.concept.id);

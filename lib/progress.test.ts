@@ -188,6 +188,13 @@ describe("addEscalation", () => {
     expect(after.escalations).toEqual([escalation]);
     expect(before.escalations).toEqual([]);
   });
+
+  it("replaces the same escalation when a note is added later, instead of adding a second", () => {
+    const logged: Escalation = { questionId: "r1", optionId: "b", at: "t" };
+    const noted = { ...logged, note: "I mixed them up" };
+    const after = addEscalation(addEscalation(progressOf([]), logged), noted);
+    expect(after.escalations).toEqual([noted]);
+  });
 });
 
 describe("conceptRecords", () => {

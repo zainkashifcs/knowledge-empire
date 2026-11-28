@@ -198,6 +198,10 @@ async function main(base, draft) {
     const republished = await publish(lecturer);
     await waitForHex(play, second.id, ", fogged");
     say(`approved ${approvedSecond.join(", ")} and republished: ${second.id} is now fogged, not unavailable`);
+    if (process.env.SHOTS) {
+      await lecturer.screenshot({ path: `${process.env.SHOTS}/lecturer.png`, fullPage: true });
+      await play.screenshot({ path: `${process.env.SHOTS}/play.png`, fullPage: true });
+    }
     checkCampaign(republished, draft, [...approvedFirst, ...approvedSecond]);
   } finally {
     await browser.close();

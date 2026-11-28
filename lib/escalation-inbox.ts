@@ -2,19 +2,18 @@
 import { EscalationReportSchema, type Escalation, type EscalationReport } from "@/lib/schema";
 
 const INBOX_KEY = "ke.lecturer-escalations";
-const keyOf = (e: Escalation) => JSON.stringify([e.questionId, e.optionId, e.at, e.note ?? ""]);
+const keyOf = (e: Escalation) => JSON.stringify([e.questionId, e.optionId, e.at]);
 
 /** Adds a report's new escalations; a report for another campaign changes nothing. */
 export function mergeReport(inbox: Escalation[], report: EscalationReport, campaignId: string): Escalation[] {
   if (report.campaignId !== campaignId) return inbox;
-  const seen = new Set(inbox.map(keyOf));
-  const fresh = report.escalations.filter((e) => {
-    const key = keyOf(e);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  return fresh.length === 0 ? inbox : [...inbox, ...fresh];
+  // An escalation is logged the moment the student taps "No"; a note can follow in a later report.
+  const merged = report.escalations.reduce((byKey, e) => {
+    const known = byKey.get(keyOf(e));
+    return known && (known.note || !e.note) ? byKey : new Map(byKey).set(keyOf(e), e);
+  }, new Map(inbox.map((e) => [keyOf(e), e])));
+  const next = [...merged.values()];
+  return next.length === inbox.length && next.every((e, i) => e === inbox[i]) ? inbox : next;
 }
 
 /** The inbox for this campaign; empty when missing, corrupt or for another campaign. */

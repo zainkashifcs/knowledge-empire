@@ -10,7 +10,7 @@ A fog-of-war map of one module's syllabus. A student clears a hex by proving und
 
 - **Lecturer mode (online):** upload one lecture PDF. Candidate questions stream into a queue one at a time, each showing its guardrail verdict. The lecturer approves, edits or rejects each question and each "builds on" link, then publishes one campaign file.
 - **Student mode (offline):** load the campaign once, then play with no connection. Progress stays on the device.
-- **The only interface between them is the `Campaign` type in `lib/schema.ts`.** Publish writes it to IndexedDB, announces it on a `BroadcastChannel` (two tabs on one laptop in the demo), and offers a JSON download. The student page can also import the JSON file.
+- **The only interface between them is the `Campaign` type in `lib/schema.ts`.** Publish writes it to `localStorage`, announces it on a `BroadcastChannel` (two tabs on one laptop in the demo), and offers a JSON download. The student page can also import the JSON file.
 
 Do not call it a "4X", an "empire game" or an "AI Dungeon Master" in any user-facing text.
 
@@ -18,7 +18,9 @@ Do not call it a "4X", an "empire game" or an "AI Dungeon Master" in any user-fa
 
 - At most seven concepts, in lecture order, shown as hexes in fixed 2-3-2 slots with their links drawn.
 - A hex is `unavailable` until it has two approved questions, `fogged` until every concept it builds on is cleared, then `open`.
-- A correct answer clears the hex. A wrong answer makes it `contested`: the student sees why the option they chose fails, answers "Was that your thinking?" (Yes / No, something else, with an optional note), and "No" queues an escalation. A different question on the same concept then clears it.
+- A correct answer clears the hex. A wrong answer makes it `contested`: the student sees why the option they chose fails, answers "Was that your thinking?" (Yes / No, something else). Tapping "No" logs an escalation at once; an optional note can be added to it afterwards. A different question on the same concept then clears it.
+- Cleared is permanent. A wrong answer while replaying a cleared hex never un-clears it or re-fogs anything.
+- Escalations reach the lecturer live on a `BroadcastChannel` (same device) or as an exported file. Nothing else leaves the student's device.
 - **No screen ever reveals the correct option.** There is no hint or tutor feature.
 - No timers, streaks, scores, lockouts or penalties. Cleared hexes stay replayable.
 - Hex state is derived from the attempt log every time. Do not store it.
@@ -29,8 +31,8 @@ Do not call it a "4X", an "empire game" or an "AI Dungeon Master" in any user-fa
 | Layer | Choice |
 | --- | --- |
 | Framework | Next.js 16 App Router, TypeScript strict, Tailwind 4, npm |
-| Model | Gemini free tier through `@google/genai`, called only from `lib/gemini.ts`. `gemini-3.6-flash` writes, `gemini-3.5-flash-lite` answers blind. Key in `GEMINI_API_KEY`; the lecturer routes also require `LECTURER_CODE` |
-| Generation | The browser orchestrates: `POST /api/outline` once, then `POST /api/questions` per concept (two model calls each, streamed as NDJSON). `gemini-4-hydrogen` is 20 requests a day: never use it. A full run is about 15 requests; do not spend one without being asked |
+| Model | Gemini (pay-as-you-go billing is on) through `@google/genai`, called only from `lib/gemini.ts`. `gemini-3.6-flash` writes, `gemini-3.5-flash-lite` answers blind. Key in `GEMINI_API_KEY`; the lecturer routes also require `LECTURER_CODE` |
+| Generation | The browser orchestrates: `POST /api/outline` once, then `POST /api/questions` per concept (two model calls each, streamed as NDJSON). A full run is about 15 requests and 3 minutes; do not spend one without being asked. Checks: `npm run check:offline` (wifi-off play), `check:demo` (approve, publish, live pickup), `check:pipeline` (real model run) |
 | Map | Hand-rolled SVG hexes. No library |
 | Storage | IndexedDB or localStorage in the browser. There is no server-side store |
 | Validation | Zod schemas in `lib/schema.ts` |

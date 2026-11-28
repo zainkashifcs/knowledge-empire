@@ -13,6 +13,13 @@ describe("mergeReport", () => {
     expect(inbox).toEqual([one]);
   });
 
+  it("lets a later report add a note, and never lets one remove it", () => {
+    const noted = { ...two, note: "I thought it was sorted" };
+    const withNote = mergeReport([two], { campaignId: "c1", escalations: [noted] }, "c1");
+    expect(withNote).toEqual([noted]);
+    expect(mergeReport(withNote, { campaignId: "c1", escalations: [two] }, "c1")).toBe(withNote);
+  });
+
   it("ignores reports for another campaign", () => {
     const inbox = [one];
     expect(mergeReport(inbox, { campaignId: "other", escalations: [two] }, "c1")).toBe(inbox);
