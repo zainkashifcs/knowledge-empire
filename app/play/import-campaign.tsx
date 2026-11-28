@@ -44,18 +44,22 @@ export function ImportCampaign({ onImport }: Props) {
 
   return (
     <div className="space-y-1">
-      <label className="block font-bold" htmlFor="import-campaign">
+      <label className="block text-sm font-bold" htmlFor="import-campaign">
         Import campaign (.json)
       </label>
+      <p id="import-campaign-help" className="text-sm text-ink-soft">
+        For a campaign file your lecturer gave you. It replaces the map on this device.
+      </p>
       <input
         id="import-campaign"
         type="file"
         accept=".json,application/json"
+        aria-describedby="import-campaign-help"
         onChange={handleChange}
-        className="block text-sm file:mr-3 file:cursor-pointer file:rounded file:border-2 file:border-current file:bg-transparent file:px-3 file:py-1 file:font-bold"
+        className="file-field block"
       />
       {error && (
-        <p role="alert" className="font-bold text-red-700 dark:text-red-400">
+        <p role="alert" className="alert">
           {error}
         </p>
       )}

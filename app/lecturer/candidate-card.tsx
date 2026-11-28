@@ -6,7 +6,7 @@ type Props = { candidate: Candidate; checking: boolean; children?: ReactNode };
 
 function Badge({ icon, children }: { icon: string; children: string }) {
   return (
-    <li className="inline-flex items-center gap-1 rounded border-2 border-current px-2 py-0.5 text-sm font-bold">
+    <li className="inline-flex items-center gap-1 rounded border border-ink-soft bg-paper px-2 py-0.5 text-xs font-bold">
       <span aria-hidden="true">{icon}</span>
       {children}
     </li>
@@ -20,48 +20,78 @@ function blindBadge(matched: boolean | null, status: Candidate["status"], checki
   return checking ? ["…", "Blind check: checking…"] : ["–", "Blind check: not run"];
 }
 
+const LOOK: Record<Candidate["status"], { card: string; pill: string }> = {
+  approved: { card: "border-survey bg-survey-soft", pill: "bg-survey text-paper" },
+  pending: { card: "border-ink-soft bg-[#fbfbf8]", pill: "border border-ink-soft text-ink" },
+  rejected: { card: "border-dashed border-muted bg-paper-deep", pill: "border border-dashed border-muted text-ink-soft" },
+};
+
+function StatusPill({ candidate, byChecks }: { candidate: Candidate; byChecks: boolean }) {
+  const [icon, text] =
+    candidate.status === "approved"
+      ? ["★", `Approved by ${candidate.approvedBy ?? "?"}`]
+      : candidate.status === "pending"
+        ? ["○", "Waiting for review"]
+        : ["⛔", byChecks ? "Rejected" : "Rejected by the lecturer"];
+  return (
+    <p className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-bold ${LOOK[candidate.status].pill}`}>
+      <span aria-hidden="true">{icon}</span>
+      {text}
+    </p>
+  );
+}
+
+function Details({ candidate }: { candidate: Candidate }) {
+  const wrong = candidate.options.filter((o) => o.id !== candidate.correctOptionId);
+  return (
+    <details className="disclosure text-sm">
+      <summary className="font-bold">Wrong options and source quote</summary>
+      <div className="space-y-3 pb-1">
+        <ul className="space-y-2">
+          {wrong.map((option) => (
+            <li key={option.id}>
+              <span className="font-bold">{option.text}</span>
+              {option.whyWrong && <span className="block text-ink-soft">Why wrong: {option.whyWrong}</span>}
+            </li>
+          ))}
+        </ul>
+        <blockquote className="border-l-4 border-contour pl-3 italic">
+          “{candidate.sourceQuote}” (p.{candidate.sourcePage})
+        </blockquote>
+      </div>
+    </details>
+  );
+}
+
 export function CandidateCard({ candidate, checking, children }: Props) {
   const { verdict } = candidate;
   const blind = blindBadge(verdict.blindAnswerMatched, candidate.status, checking);
   const rejected = candidate.status === "rejected";
   const byChecks = rejectedByChecks(candidate);
+  const correct = candidate.options.find((o) => o.id === candidate.correctOptionId);
   return (
     <article
       data-candidate-id={candidate.id}
       data-status={candidate.status}
-      className={`space-y-2 rounded border-2 p-4 ${rejected ? "border-dashed opacity-80" : "border-current"}`}
+      className={`space-y-2 rounded-md border-2 p-3 sm:p-4 ${LOOK[candidate.status].card}`}
     >
-      <h4 className="font-bold">{candidate.prompt}</h4>
-      <ol className="list-[upper-alpha] space-y-1 pl-6">
-        {candidate.options.map((option) => (
-          <li key={option.id}>
-            {option.id === candidate.correctOptionId ? (
-              <strong>
-                <span aria-hidden="true">✓ </span>
-                {option.text} (correct)
-              </strong>
-            ) : (
-              <>
-                {option.text}
-                {option.whyWrong && <span className="block text-sm">Why wrong: {option.whyWrong}</span>}
-              </>
-            )}
-          </li>
-        ))}
-      </ol>
-      <blockquote className="border-l-4 border-current pl-3 text-sm italic">
-        “{candidate.sourceQuote}” (p.{candidate.sourcePage})
-      </blockquote>
-      <ul className="flex flex-wrap gap-2" aria-label="Checks">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h4 className="min-w-0 flex-1 basis-72 font-bold leading-snug">{candidate.prompt}</h4>
+        <StatusPill candidate={candidate} byChecks={byChecks} />
+      </div>
+      {correct && (
+        <p className="text-sm">
+          <span aria-hidden="true">✓ </span>
+          Answer: <strong>{correct.text}</strong>
+        </p>
+      )}
+      <ul className="flex flex-wrap gap-1.5" aria-label="Checks">
         {verdict.quoteFound ? (
           <Badge icon="✓">{`Quote found on p.${candidate.sourcePage}`}</Badge>
         ) : (
           <Badge icon="✗">Quote not in document</Badge>
         )}
         {blind && <Badge icon={blind[0]}>{blind[1]}</Badge>}
-        {byChecks && <Badge icon="⛔">Rejected</Badge>}
-        {rejected && !byChecks && <Badge icon="⛔">Rejected by the lecturer</Badge>}
-        {candidate.status === "approved" && <Badge icon="★">{`Approved by ${candidate.approvedBy ?? "?"}`}</Badge>}
       </ul>
       {candidate.editedBy && (
         <p className="text-sm font-bold">
@@ -71,6 +101,7 @@ export function CandidateCard({ candidate, checking, children }: Props) {
       {byChecks && <p className="text-sm font-bold">Reason: {candidate.reason ?? "not recorded"}</p>}
       {rejected && !byChecks && candidate.reason && <p className="text-sm font-bold">Reason: {candidate.reason}</p>}
       {children}
+      <Details candidate={candidate} />
     </article>
   );
 }

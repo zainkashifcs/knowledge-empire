@@ -17,8 +17,8 @@ const LIMIT = conceptLimit(process.argv.slice(2));
 
 const META = {
   title: "Interfaces",
-  sourceTitle: "Open Data Structures (Java Edition), section 1.2",
-  attribution: "Pat Morin, CC BY 2.5",
+  sourceTitle: "Open Data Structures (in pseudocode), section 1.2",
+  attribution: "Pat Morin, opendatastructures.org, Creative Commons Attribution licence",
 };
 const PROBE_CONCEPT = { id: "probe", title: "Probe", summary: "Probe." };
 

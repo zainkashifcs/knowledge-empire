@@ -1,9 +1,10 @@
 "use client";
 
 import type { FormEvent } from "react";
+import type { Draft } from "@/lib/schema";
 import type { GenerateInput } from "./use-generate";
 
-type Props = { busy: boolean; onSubmit: (input: GenerateInput) => void };
+type Props = { busy: boolean; draft: Draft | null; onSubmit: (input: GenerateInput) => void };
 
 const FIELDS = [
   { name: "code", label: "Lecturer access code", type: "password", autoComplete: "current-password" },
@@ -12,10 +13,18 @@ const FIELDS = [
   { name: "attribution", label: "Attribution (author and licence)", type: "text", autoComplete: "off" },
 ] as const;
 
-const control =
-  "block w-full max-w-xl rounded border-2 border-current bg-transparent px-3 py-2 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
+function Summary({ draft }: { draft: Draft | null }) {
+  if (!draft) return <span>Generate questions from a lecture PDF</span>;
+  return (
+    <span>
+      {draft.title}: {draft.concepts.length} concepts, {draft.candidates.length} candidate questions.{" "}
+      <span className="font-normal text-ink-soft underline">Generate from a new PDF</span>
+    </span>
+  );
+}
 
-export function GenerateForm({ busy, onSubmit }: Props) {
+/** Opens by itself only while there is no draft; afterwards it is one line that can be reopened. */
+export function GenerateForm({ busy, draft, onSubmit }: Props) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -26,35 +35,34 @@ export function GenerateForm({ busy, onSubmit }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" aria-label="Generate questions">
-      {FIELDS.map((field) => (
-        <div key={field.name} className="space-y-1">
-          <label htmlFor={field.name} className="block font-bold">
-            {field.label}
+    <details open={!draft} className="disclosure panel px-4 py-2 sm:px-6">
+      <summary className="font-bold">
+        <Summary draft={draft} />
+      </summary>
+      <form onSubmit={handleSubmit} className="grid gap-4 pt-3 pb-4 sm:grid-cols-2" aria-label="Generate questions">
+        <p className="text-sm text-ink-soft sm:col-span-2">
+          Upload one lecture PDF. Each concept gets its own request; its questions arrive first, then their blind check.
+        </p>
+        {FIELDS.map((field) => (
+          <div key={field.name} className="space-y-1">
+            <label htmlFor={field.name} className="block text-sm font-bold">
+              {field.label}
+            </label>
+            <input id={field.name} name={field.name} type={field.type} autoComplete={field.autoComplete} required maxLength={300} className="field" />
+          </div>
+        ))}
+        <div className="space-y-1 sm:col-span-2">
+          <label htmlFor="file" className="block text-sm font-bold">
+            Lecture PDF (up to 10 MB, 20 pages)
           </label>
-          <input id={field.name} name={field.name} type={field.type} autoComplete={field.autoComplete} required maxLength={300} className={control} />
+          <input id="file" name="file" type="file" accept="application/pdf,.pdf" required className="file-field block" />
         </div>
-      ))}
-      <div className="space-y-1">
-        <label htmlFor="file" className="block font-bold">
-          Lecture PDF (up to 10 MB, 20 pages)
-        </label>
-        <input
-          id="file"
-          name="file"
-          type="file"
-          accept="application/pdf,.pdf"
-          required
-          className="block text-sm file:mr-3 file:cursor-pointer file:rounded file:border-2 file:border-current file:bg-transparent file:px-3 file:py-1 file:font-bold"
-        />
-      </div>
-      <button
-        type="submit"
-        disabled={busy}
-        className="cursor-pointer rounded border-2 border-current px-4 py-2 font-bold disabled:cursor-wait disabled:opacity-60 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-      >
-        {busy ? "Generating…" : "Generate questions"}
-      </button>
-    </form>
+        <div className="sm:col-span-2">
+          <button type="submit" disabled={busy} className="btn btn-primary disabled:cursor-wait">
+            {busy ? "Generating…" : "Generate questions"}
+          </button>
+        </div>
+      </form>
+    </details>
   );
 }

@@ -35,7 +35,7 @@ async function draftFromLog() {
   return {
     id: randomUUID(),
     title: "Interfaces",
-    source: { title: "Open Data Structures (Java Edition), section 1.2", attribution: "Pat Morin, CC BY 2.5" },
+    source: { title: "Open Data Structures (in pseudocode), section 1.2", attribution: "Pat Morin, opendatastructures.org, Creative Commons Attribution licence" },
     concepts: outline.concepts,
     candidates: [...byId.values()],
   };
@@ -160,6 +160,47 @@ async function waitForHex(play, conceptId, suffix) {
     });
 }
 
+const shoot = (page, name, fullPage = true) => page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage });
+
+/** Picks the right or a wrong option of the question on screen, using the published key. */
+async function answer(dialog, campaign, right) {
+  const prompt = (await dialog.locator("legend").innerText()).trim();
+  const question = campaign.questions.find((q) => q.prompt === prompt);
+  check(question, `Question on screen is not in the published campaign: ${prompt}`);
+  const option = question.options.find((o) => (o.id === question.correctOptionId) === right);
+  await dialog.getByRole("button", { name: option.text, exact: true }).click();
+}
+
+/** SHOTS only: the student screens of the stage demo, on the published campaign. */
+async function studentShots(play, campaign, first, second) {
+  const dialog = play.locator("dialog[open]");
+  await play.locator(`svg [data-concept-id="${first.id}"]`).click();
+  await dialog.waitFor({ timeout: 5000 });
+  await shoot(play, "dialog-question", false);
+  await answer(dialog, campaign, false);
+  await dialog.getByText("Was that your thinking?").waitFor({ timeout: 5000 });
+  await shoot(play, "dialog-wrong", false);
+  await dialog.getByRole("button", { name: "Yes, that was my thinking" }).click();
+  await dialog.getByRole("button", { name: "Try another question" }).click();
+  await answer(dialog, campaign, true);
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  await waitForHex(play, second.id, ", open");
+  await play.locator(`svg [data-concept-id="${second.id}"]`).click();
+  await answer(dialog, campaign, false);
+  await dialog.getByText("Was that your thinking?").waitFor({ timeout: 5000 });
+  await play.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached", timeout: 5000 });
+  await waitForHex(play, first.id, ", cleared");
+  await waitForHex(play, second.id, ", contested");
+  await shoot(play, "map-contested-cleared");
+  await play.getByRole("button", { name: "List view" }).click();
+  await shoot(play, "list-view");
+  await play.getByRole("button", { name: "Map view" }).click();
+  await play.setViewportSize({ width: 375, height: 812 });
+  await shoot(play, "play-375");
+  say(`screenshots written to ${process.env.SHOTS}`);
+}
+
 async function main(base, draft) {
   const [first, second] = draft.concepts;
   check(second.buildsOn.includes(first.id), `${second.id} does not build on ${first.id} in the log`);
@@ -181,6 +222,12 @@ async function main(base, draft) {
     await play.goto(`${base}/play`);
     await play.getByRole("heading", { level: 1, name: fixture.title }).waitFor({ timeout: 10_000 });
     say("opened /play in a second tab; it shows the sample campaign");
+    if (process.env.SHOTS) {
+      await play.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 30_000 });
+      await play.getByText("Ready offline").waitFor({ timeout: 5000 });
+      await shoot(play, "play-sample");
+      await shoot(lecturer, "lecturer-imported", false);
+    }
 
     await lecturer.getByLabel("Your name").fill(LECTURER);
     const approvedFirst = await approveTwo(lecturer, first);
@@ -199,10 +246,12 @@ async function main(base, draft) {
     await waitForHex(play, second.id, ", fogged");
     say(`approved ${approvedSecond.join(", ")} and republished: ${second.id} is now fogged, not unavailable`);
     if (process.env.SHOTS) {
-      await lecturer.screenshot({ path: `${process.env.SHOTS}/lecturer.png`, fullPage: true });
-      await play.screenshot({ path: `${process.env.SHOTS}/play.png`, fullPage: true });
+      await shoot(lecturer, "lecturer");
+      await shoot(lecturer, "lecturer-top", false);
+      await shoot(play, "play");
     }
     checkCampaign(republished, draft, [...approvedFirst, ...approvedSecond]);
+    if (process.env.SHOTS) await studentShots(play, republished, first, second);
   } finally {
     await browser.close();
   }

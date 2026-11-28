@@ -1,5 +1,6 @@
 import type { Campaign, HexState } from "@/lib/schema";
 import { HEX_STYLE, hexLabel, hexTitle, isPlayable } from "./hex-style";
+import { StateIcon, StateSwatch } from "./state-icon";
 
 type Props = {
   campaign: Campaign;
@@ -7,29 +8,37 @@ type Props = {
   onOpen: (conceptId: string) => void;
 };
 
+const ROW: Record<HexState, string> = {
+  open: "border-ink bg-[#fbfbf8]",
+  contested: "border-dispute border-dashed bg-dispute-soft",
+  cleared: "border-survey bg-survey text-paper",
+  fogged: "border-ink-soft bg-paper-deep",
+  unavailable: "border-muted border-dotted bg-paper-deep text-ink-soft",
+};
+
 /** The same map as a plain list, for screen readers and small screens. */
 export function ConceptList({ campaign, states, onOpen }: Props) {
   return (
-    <ul className="w-full max-w-xl space-y-2">
+    <ul className="mx-auto w-full max-w-[44rem] space-y-2">
       {campaign.concepts.map((concept) => {
         const state = states[concept.id];
-        const style = HEX_STYLE[state];
+        const playable = isPlayable(state);
         return (
           <li key={concept.id}>
             <button
               type="button"
-              disabled={!isPlayable(state)}
+              disabled={!playable}
               aria-label={hexLabel(concept, state)}
               data-concept-id={concept.id}
               onClick={() => onOpen(concept.id)}
-              style={{ background: style.fill, color: style.text, borderColor: style.stroke }}
-              className={`flex w-full items-center gap-3 rounded border-2 px-4 py-3 text-left text-base transition-colors duration-500 motion-reduce:transition-none focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-600 enabled:cursor-pointer ${style.dashed ? "border-dashed" : ""}`}
+              className={`flex min-h-14 w-full items-center gap-3 rounded-md border-2 px-3 py-2 text-left transition-colors duration-300 enabled:cursor-pointer enabled:hover:shadow-[inset_0_0_0_2px_currentColor] ${ROW[state]}`}
             >
-              <span aria-hidden="true" className="w-5 text-center text-lg font-bold">
-                {style.glyph}
+              <StateSwatch state={state} className="size-8" />
+              <span className="flex-1 font-display text-lg font-bold leading-tight">{hexTitle(concept, state)}</span>
+              <span className="flex items-center gap-1.5 text-sm font-bold">
+                <StateIcon state={state} className="size-4" />
+                {HEX_STYLE[state].word}
               </span>
-              <span className="flex-1 font-bold">{hexTitle(concept, state)}</span>
-              <span>{state}</span>
             </button>
           </li>
         );

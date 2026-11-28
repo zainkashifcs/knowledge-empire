@@ -1,11 +1,9 @@
-import type { KeyboardEvent } from "react";
-import { hexPoints, mapSize, slotCentre } from "@/lib/hex";
-import type { Campaign, Concept, HexState } from "@/lib/schema";
-import { HEX_STYLE, hexLabel, hexTitle, isPlayable } from "./hex-style";
+import { layoutMap, routeLink, type Link, type Point } from "@/lib/hex";
+import type { Campaign, HexState } from "@/lib/schema";
+import { DRAWN, Hex } from "./hex";
 
-const SIZE = 60;
-// Drawn a little smaller than the slot so links show in the gaps between hexes.
-const DRAWN = SIZE * 0.86;
+const SIZE = 60; // lattice radius; hexes are drawn at DRAWN so links show in the gaps
+const MARGIN = 8;
 
 type Props = {
   campaign: Campaign;
@@ -13,78 +11,59 @@ type Props = {
   onOpen: (conceptId: string) => void;
 };
 
+/** The point halfway along a link's curve, its furthest reach from the straight line. */
+const middle = ({ start, control, end }: Link): Point => ({
+  x: (start.x + 2 * control.x + end.x) / 4,
+  y: (start.y + 2 * control.y + end.y) / 4,
+});
+
+function viewBox(width: number, height: number, links: Link[]): string {
+  const mids = links.map(middle);
+  const minX = Math.min(0, ...mids.map((p) => p.x)) - MARGIN;
+  const minY = Math.min(0, ...mids.map((p) => p.y)) - MARGIN;
+  const maxX = Math.max(width, ...mids.map((p) => p.x)) + MARGIN;
+  const maxY = Math.max(height, ...mids.map((p) => p.y)) + MARGIN;
+  return `${minX.toFixed(1)} ${minY.toFixed(1)} ${(maxX - minX).toFixed(1)} ${(maxY - minY).toFixed(1)}`;
+}
+
 export function HexMap({ campaign, states, onOpen }: Props) {
-  const { width, height } = mapSize(SIZE);
-  const centreOf = new Map(campaign.concepts.map((c, i) => [c.id, slotCentre(i, SIZE)]));
+  const { centres, width, height } = layoutMap(campaign.concepts, SIZE);
   const links = campaign.concepts.flatMap((concept) =>
-    concept.buildsOn.map((from) => ({ from, to: concept.id })),
+    concept.buildsOn.flatMap((from) => {
+      const a = centres[from];
+      const b = centres[concept.id];
+      if (!a || !b) return [];
+      const others = Object.entries(centres).flatMap(([id, c]) => (id === from || id === concept.id ? [] : [c]));
+      return [{ key: `${from}-${concept.id}`, link: routeLink(a, b, others, DRAWN + 3) }];
+    }),
   );
 
   return (
     <svg
-      viewBox={`-4 -4 ${width + 8} ${height + 8}`}
+      viewBox={viewBox(width, height, links.map((l) => l.link))}
       role="group"
       aria-label="Concept map"
-      className="w-full max-w-xl"
+      // Capped by height too, so the whole map fits a laptop screen beside the header.
+      className="mx-auto block max-h-[max(22rem,calc(100dvh-15rem))] w-full max-w-[44rem]"
     >
-      <g aria-hidden="true" stroke="#6b7280" strokeWidth={5} strokeLinecap="round">
-        {links.map(({ from, to }) => {
-          const a = centreOf.get(from);
-          const b = centreOf.get(to);
-          return a && b ? <line key={`${from}-${to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} /> : null;
-        })}
+      <g aria-hidden="true" fill="none" stroke="#4a5766" strokeWidth={2.2} strokeLinecap="round">
+        {links.map(({ key, link }) => (
+          <g key={key}>
+            <path d={`M${link.start.x} ${link.start.y}Q${link.control.x} ${link.control.y} ${link.end.x} ${link.end.y}`} />
+            <polygon
+              points="1,0 -8,-4.5 -8,4.5"
+              fill="#4a5766"
+              stroke="none"
+              transform={`translate(${link.end.x} ${link.end.y}) rotate(${link.angle})`}
+            />
+          </g>
+        ))}
       </g>
-      {campaign.concepts.map((concept, index) => (
-        <Hex
-          key={concept.id}
-          concept={concept}
-          state={states[concept.id]}
-          centre={slotCentre(index, SIZE)}
-          onOpen={onOpen}
-        />
-      ))}
+      {campaign.concepts.map((concept) =>
+        centres[concept.id] ? (
+          <Hex key={concept.id} concept={concept} state={states[concept.id]} centre={centres[concept.id]} onOpen={onOpen} />
+        ) : null,
+      )}
     </svg>
-  );
-}
-
-type HexProps = {
-  concept: Concept;
-  state: HexState;
-  centre: { x: number; y: number };
-  onOpen: (conceptId: string) => void;
-};
-
-function Hex({ concept, state, centre, onOpen }: HexProps) {
-  const style = HEX_STYLE[state];
-  const playable = isPlayable(state);
-  const activate = () => onOpen(concept.id);
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    activate();
-  };
-  const interaction = playable
-    ? { role: "button", tabIndex: 0, onClick: activate, onKeyDown, className: "group cursor-pointer outline-none" }
-    : { role: "img" };
-
-  return (
-    <g {...interaction} aria-label={hexLabel(concept, state)} data-concept-id={concept.id}>
-      <polygon
-        points={hexPoints(centre, DRAWN)}
-        style={{ fill: style.fill }}
-        stroke={style.stroke}
-        strokeWidth={3}
-        strokeDasharray={style.dashed ? "8 5" : undefined}
-        className="transition-[fill] duration-500 motion-reduce:transition-none group-focus-visible:[stroke:#2563eb] group-focus-visible:[stroke-width:8]"
-      />
-      <g aria-hidden="true" fill={style.text} textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif">
-        <text x={centre.x} y={centre.y - 4} fontSize={state === "fogged" ? 26 : 15} fontWeight={700}>
-          {hexTitle(concept, state)}
-        </text>
-        <text x={centre.x} y={centre.y + 18} fontSize={12}>
-          {`${style.glyph} ${state}`}
-        </text>
-      </g>
-    </g>
   );
 }

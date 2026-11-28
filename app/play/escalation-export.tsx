@@ -19,7 +19,7 @@ function download(campaignId: string, escalations: Escalation[]) {
 export function EscalationExport({ campaignId, escalations }: Props) {
   if (escalations.length === 0) return null;
   return (
-    <section aria-label="Escalations" className="flex flex-wrap items-center gap-4">
+    <section aria-label="Escalations" className="panel flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-dispute px-4 py-3 sm:px-6">
       <p className="font-bold">Escalations waiting: {escalations.length}</p>
       <button type="button" onClick={() => download(campaignId, escalations)} className={PRIMARY}>
         Export for your lecturer

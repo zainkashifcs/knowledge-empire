@@ -56,7 +56,7 @@ export function ReviewControls({ candidate, reviewer }: { candidate: Candidate; 
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label="Review">
       {status === "pending" && (
-        <button type="button" className={button} disabled={!named} onClick={() => act((d) => approve(d, id, reviewer.lecturer, new Date().toISOString()), "Approved")}>
+        <button type="button" className={`${button} btn-primary`} disabled={!named} onClick={() => act((d) => approve(d, id, reviewer.lecturer, new Date().toISOString()), "Approved")}>
           Approve{label}
         </button>
       )}
