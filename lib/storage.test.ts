@@ -9,6 +9,7 @@ import {
   saveCampaign,
   saveProgress,
   subscribeCampaign,
+  subscribeProgress,
 } from "@/lib/storage";
 
 const campaign = CampaignSchema.parse(fixture);
@@ -71,6 +72,24 @@ describe("storage", () => {
     announceEscalation(report);
     await vi.waitFor(() => expect(received).toEqual([report]));
     listener.close();
+  });
+
+  it("calls back with this campaign's stored progress when another tab writes it", () => {
+    vi.stubGlobal("window", new EventTarget());
+    const storageEvent = (key: string | null) => Object.assign(new Event("storage"), { key });
+    const received: (Progress | null)[] = [];
+    const unsubscribe = subscribeProgress(campaign.id, (p) => received.push(p));
+    const progress: Progress = { campaignId: campaign.id, attempts: [], escalations: [] };
+    saveProgress(progress);
+    window.dispatchEvent(storageEvent("ke.progress.other"));
+    window.dispatchEvent(storageEvent("ke.campaign"));
+    expect(received).toEqual([]);
+    window.dispatchEvent(storageEvent(`ke.progress.${campaign.id}`));
+    window.dispatchEvent(storageEvent(null));
+    expect(received).toEqual([progress, progress]);
+    unsubscribe();
+    window.dispatchEvent(storageEvent(`ke.progress.${campaign.id}`));
+    expect(received).toHaveLength(2);
   });
 
   it("never throws when the channel is unavailable", () => {

@@ -92,6 +92,20 @@ async function shownQuestion(dialog) {
 const hexLabel = (page, conceptId) =>
   page.locator(`svg [data-concept-id="${conceptId}"]`).getAttribute("aria-label");
 
+const storedProgress = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), `ke.progress.${fixture.id}`);
+
+async function waitForLabel(page, conceptId, suffix, why) {
+  await page
+    .waitForFunction(
+      ([id, end]) => document.querySelector(`svg [data-concept-id="${id}"]`)?.getAttribute("aria-label")?.endsWith(end),
+      [conceptId, suffix],
+      { timeout: 5000 },
+    )
+    .catch(async () => {
+      throw new Error(`${why}: hex ${conceptId} is "${await hexLabel(page, conceptId)}"`);
+    });
+}
+
 const NOTE = "I thought the order of removal was the other way round.";
 
 /** What has keyboard focus right now. */
@@ -188,7 +202,7 @@ async function wrongThenRight(page, hex, matched) {
 }
 
 async function checkEscalation(page, { question, wrong }) {
-  const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), `ke.progress.${fixture.id}`);
+  const stored = await storedProgress(page);
   check(stored.escalations.length === 1, `Expected one stored escalation, found ${stored.escalations.length}`);
   const [escalation] = stored.escalations;
   check(escalation.questionId === question.id && escalation.optionId === wrong.id, "Escalation names the wrong question or option");
@@ -246,9 +260,50 @@ async function playOffline(page) {
   check(unfogged.length > 0, "No previously fogged hex became activatable");
   say(`"${first.conceptId}" cleared; now activatable: ${unfogged.join(", ")}`);
 
+  // A second tab opened now falls behind as soon as the first tab clears another hex.
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await other.getByRole("heading", { level: 1, name: fixture.title }).waitFor({ timeout: 10_000 });
+  await waitForLabel(other, first.conceptId, ", cleared", "The second tab does not show the first clear");
+  say("opened /play in a second tab, offline");
+
   const second = await wrongThenRight(page, openHex(), true);
   await checkRecord(page, [first.conceptId, second.conceptId]);
+  await wrongInSecondTab(other, page, [first.conceptId, second.conceptId]);
+  await other.close();
   return first.conceptId;
+}
+
+/** The second tab answers wrong on another open hex; nothing the first tab cleared may be lost. */
+async function wrongInSecondTab(other, page, cleared) {
+  await waitForLabel(other, cleared[1], ", cleared", "The second tab did not pick up the first tab's progress");
+  const open = await other
+    .locator('svg [role="button"][aria-label$=", open"]')
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-concept-id")));
+  const target = open.find((id) => !cleared.includes(id));
+  check(target, "The second tab has no other open hex to answer");
+  await other.locator(`svg [data-concept-id="${target}"]`).click();
+  const dialog = other.locator("dialog[open]");
+  await dialog.waitFor({ timeout: 5000 });
+  const question = await shownQuestion(dialog);
+  const wrong = question.options.find((o) => o.id !== question.correctOptionId);
+  await dialog.getByRole("button", { name: wrong.text, exact: true }).click();
+  await dialog.getByText(wrong.whyWrong, { exact: true }).waitFor({ timeout: 5000 });
+  await other.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached", timeout: 5000 });
+
+  const stored = await storedProgress(page);
+  for (const id of cleared) {
+    check(stored.attempts.some((a) => a.conceptId === id && a.correct), `The second tab erased the correct attempt on ${id}`);
+  }
+  check(stored.attempts.some((a) => a.conceptId === target && !a.correct), "The second tab's wrong answer was not stored");
+  await waitForLabel(page, target, ", contested", "The first tab did not pick up the second tab's answer");
+  for (const id of cleared) check((await hexLabel(page, id)).endsWith(", cleared"), `${id} is no longer cleared in the first tab`);
+  const dependents = fixture.concepts.filter((c) => c.buildsOn.some((id) => cleared.includes(id)) && c.buildsOn.every((id) => cleared.includes(id)));
+  for (const concept of dependents) {
+    check(!(await hexLabel(page, concept.id)).endsWith(", fogged"), `${concept.id} is fogged again after the second tab answered`);
+  }
+  say(`second tab answered "${target}" wrong; ${cleared.join(" and ")} stay cleared and ${dependents.map((c) => c.id).join(", ")} stay unfogged`);
 }
 
 /** Replays a cleared concept from the list view: no "contested" wording, state unchanged, focus returns. */
@@ -263,6 +318,28 @@ async function replayFromList(page, conceptId) {
   check((await focused(page)).conceptId === conceptId, "Escape did not return focus to the list button");
   check((await button.getAttribute("aria-label")).endsWith(", cleared"), "A wrong replay changed a cleared hex");
   say(`list view: wrong replay of "${conceptId}" kept it cleared; Escape returned focus`);
+}
+
+/** A campaign published while a question is open closes the question; nothing is recorded against it. */
+async function republishMidQuestion(page, conceptId) {
+  const before = (await storedProgress(page)).attempts.length;
+  await page.locator(`ul button[data-concept-id="${conceptId}"]`).click();
+  const dialog = page.locator("dialog[open]");
+  await dialog.waitFor({ timeout: 5000 });
+  await shownQuestion(dialog);
+  const republished = { ...fixture, publishedAt: new Date().toISOString() };
+  await page.evaluate((campaign) => {
+    const channel = new BroadcastChannel("ke-campaign");
+    channel.postMessage(campaign);
+    channel.close();
+  }, republished);
+  await dialog.waitFor({ state: "detached", timeout: 5000 }).catch(() => {
+    throw new Error("The question dialog stayed open after a new campaign was published");
+  });
+  await page.getByTestId("play-notice").getByText(/^Your lecturer updated the map at /).waitFor({ timeout: 5000 });
+  const after = (await storedProgress(page)).attempts.length;
+  check(after === before, `Publishing mid-question changed the attempt log from ${before} to ${after} attempts`);
+  say("a campaign published mid-question closed the dialog, recorded nothing and told the student");
 }
 
 async function resetProgress(page) {
@@ -314,6 +391,7 @@ async function main(server, base) {
     check((await hexLabel(page, conceptId)).endsWith(", cleared"), "Progress did not survive an offline reload");
     say("reloaded again offline; progress survived");
     await replayFromList(page, conceptId);
+    await republishMidQuestion(page, conceptId);
     await resetProgress(page);
 
     check(failed.length === 0, `Requests failed while offline:\n${failed.join("\n")}`);

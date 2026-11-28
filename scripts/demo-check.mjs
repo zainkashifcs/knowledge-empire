@@ -201,6 +201,27 @@ async function studentShots(play, campaign, first, second) {
   say(`screenshots written to ${process.env.SHOTS}`);
 }
 
+/** Exports the draft (which now holds approvals), imports that same file, and checks every approval was cleared. */
+async function reimportDraft(lecturer, approvedCount) {
+  const panel = lecturer.locator("details", { hasText: "Draft file: import or export" });
+  if (!(await panel.evaluate((details) => details.open))) await panel.locator("summary").click();
+  const [download] = await Promise.all([
+    lecturer.waitForEvent("download", { timeout: 5000 }),
+    panel.getByRole("button", { name: "Export draft" }).click(),
+  ]);
+  const exported = await readFile(await download.path());
+  const inFile = JSON.parse(exported).candidates.filter((c) => c.status === "approved").length;
+  check(inFile === approvedCount, `The exported draft holds ${inFile} approvals, expected ${approvedCount}`);
+  await lecturer.getByLabel("Import draft").setInputFiles({ name: "draft.json", mimeType: "application/json", buffer: exported });
+  const message = `Approvals are given on this device by a named person, so ${approvedCount} approvals in the file were cleared. Approve them again here.`;
+  await lecturer.getByRole("status").filter({ hasText: message }).waitFor({ timeout: 5000 });
+  const summary = await lecturer.getByTestId("readiness-summary").innerText();
+  check(/, 0 questions approved$/.test(summary), `Readiness after re-importing reads "${summary}"`);
+  const stillApproved = await lecturer.locator('article[data-status="approved"]').count();
+  check(stillApproved === 0, `${stillApproved} questions still show as approved after re-importing`);
+  say(`exported the draft with ${approvedCount} approvals and imported it again: all cleared, readiness shows 0 approved`);
+}
+
 async function main(base, draft) {
   const [first, second] = draft.concepts;
   check(second.buildsOn.includes(first.id), `${second.id} does not build on ${first.id} in the log`);
@@ -252,6 +273,7 @@ async function main(base, draft) {
     }
     checkCampaign(republished, draft, [...approvedFirst, ...approvedSecond]);
     if (process.env.SHOTS) await studentShots(play, republished, first, second);
+    await reimportDraft(lecturer, approvedFirst.length + approvedSecond.length);
   } finally {
     await browser.close();
   }

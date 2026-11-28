@@ -25,7 +25,8 @@ export function WrongAnswer({ option, conceptTitle, replay, onConfirm, onAnother
         </p>
         <div className="space-y-2 rounded-md border-l-4 border-dispute bg-dispute-soft px-4 py-3">
           <p>
-            You chose <strong>{option.text}</strong>.
+            You chose <strong>{option.text}</strong>
+            {/[.!?]$/.test(option.text.trim()) ? "" : "."}
           </p>
           <p data-testid="why-wrong">{option.whyWrong}</p>
         </div>

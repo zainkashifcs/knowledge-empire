@@ -7,7 +7,12 @@ import { ConceptSchema, type Concept } from "@/lib/schema";
 /** What every request needs; it lives only in memory, so a reload loses it. */
 export type Session = { code: string; file: File };
 
-const OutlineResponseSchema = z.object({ concepts: z.array(ConceptSchema).min(1) });
+const WarningSchema = z.object({ page: z.number().int().positive(), excerpt: z.string() });
+const OutlineResponseSchema = z.object({
+  concepts: z.array(ConceptSchema).min(1),
+  // Text in the PDF that looked aimed at an AI (lib/injection.ts); an older server sends none.
+  warnings: z.array(WarningSchema).default([]),
+});
 
 async function errorFrom(response: Response): Promise<string> {
   const body: unknown = await response.json().catch(() => null);
@@ -31,7 +36,7 @@ export async function fetchOutline(session: Session, title: string, source: { ti
   if (!response.ok) throw new Error(await errorFrom(response));
   const parsed = OutlineResponseSchema.safeParse(await response.json().catch(() => null));
   if (!parsed.success) throw new Error("The server sent an outline this page does not understand.");
-  return parsed.data.concepts;
+  return parsed.data;
 }
 
 export async function* streamConcept(

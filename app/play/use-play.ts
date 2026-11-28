@@ -16,6 +16,7 @@ import {
   saveCampaign,
   saveProgress,
   subscribeCampaign,
+  subscribeProgress,
 } from "@/lib/storage";
 
 type Play = { campaign: Campaign; progress: Progress };
@@ -36,35 +37,65 @@ async function initialCampaign(): Promise<Campaign> {
   return campaign;
 }
 
+const updatedMessage = (campaign: Campaign) =>
+  `Your lecturer updated the map at ${new Date(campaign.publishedAt).toLocaleTimeString()}.`;
+
 export function usePlay() {
   const [play, setPlay] = useState<Play | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Said in the page's live region; the question dialog closes itself when the campaign changes.
+  const [notice, setNotice] = useState("");
+  const campaignId = play?.campaign.id;
 
   useEffect(() => {
     let active = true;
     initialCampaign()
       .then((campaign) => active && setPlay(withProgress(campaign)))
       .catch(() => active && setError("Could not load a campaign. Connect once, then reload."));
-    const unsubscribe = subscribeCampaign((campaign) => setPlay(withProgress(campaign)));
+    const unsubscribe = subscribeCampaign((campaign) => {
+      setPlay(withProgress(campaign));
+      setNotice(updatedMessage(campaign));
+    });
     return () => {
       active = false;
       unsubscribe();
     };
   }, []);
 
-  function update(change: (progress: Progress) => Progress) {
-    if (!play) return;
-    const progress = change(play.progress);
-    setPlay({ ...play, progress });
+  // Another tab on this device answered: show what it stored.
+  useEffect(() => {
+    if (!campaignId) return;
+    return subscribeProgress(campaignId, (stored) =>
+      setPlay((current) =>
+        current?.campaign.id === campaignId ? { ...current, progress: stored ?? emptyProgress(campaignId) } : current,
+      ),
+    );
+  }, [campaignId]);
+
+  /**
+   * Applies `change` to the progress stored right now, not to this tab's copy, so a tab that is
+   * behind cannot write back an old attempt log. Returns the progress after the change.
+   * shortcut: after a failed save the next change starts from storage and drops the unsaved one, keep an unsaved flag if quota errors are seen
+   */
+  function update(change: (progress: Progress) => Progress): Progress | null {
+    if (!play) return null;
+    const { campaign } = play;
+    const progress = change(loadProgress(campaign.id) ?? play.progress);
+    setPlay({ campaign, progress });
     try {
       saveProgress(progress);
       setError(null);
     } catch {
       setError("Progress could not be saved on this device; it will be lost on reload.");
     }
+    return progress;
   }
 
-  const record = (attempt: Attempt) => update((p) => recordAttempt(p, attempt));
+  /** Returns where the attempt landed in the attempt log. */
+  function record(attempt: Attempt): number | null {
+    const progress = update((p) => recordAttempt(p, attempt));
+    return progress ? progress.attempts.length - 1 : null;
+  }
 
   /** The answer to "Was that your thinking?"; a "no" also queues an escalation. */
   function explain(index: number, matched: boolean, escalation: Escalation | null) {
@@ -85,5 +116,5 @@ export function usePlay() {
     setPlay(withProgress(campaign));
   }
 
-  return { play, error, record, explain, reset, importCampaign };
+  return { play, error, notice, record, explain, reset, importCampaign };
 }

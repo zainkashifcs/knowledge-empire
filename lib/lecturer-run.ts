@@ -1,4 +1,5 @@
 // The lecturer's view of a generation run: the draft plus where each concept's request stands.
+import type { InjectionHit } from "@/lib/injection";
 import type { PipelineEvent } from "@/lib/pipeline-events";
 import type { Candidate, Concept, Draft } from "@/lib/schema";
 
@@ -9,20 +10,21 @@ export type ConceptStatus =
   | { state: "done" }
   | { state: "failed"; message: string };
 
-/** Statuses are not saved; after a reload they are derived from the draft. */
-export type Run = { draft: Draft; statuses: Record<string, ConceptStatus> };
+/** Statuses and warnings are not saved; after a reload statuses are derived from the draft. */
+export type Run = { draft: Draft; statuses: Record<string, ConceptStatus>; warnings: InjectionHit[] };
 
 export function emptyRun(id: string, title: string, source: Draft["source"]): Run {
-  return { draft: { id, title, source, concepts: [], candidates: [] }, statuses: {} };
+  return { draft: { id, title, source, concepts: [], candidates: [] }, statuses: {}, warnings: [] };
 }
 
 export function fromDraft(draft: Draft): Run {
-  return { draft, statuses: {} };
+  return { draft, statuses: {}, warnings: [] };
 }
 
-export function withConcepts(run: Run, concepts: Concept[]): Run {
+/** The outline's concepts, and any text in the PDF that looked aimed at an AI. */
+export function withConcepts(run: Run, concepts: Concept[], warnings: InjectionHit[]): Run {
   const statuses = Object.fromEntries(concepts.map((c) => [c.id, { state: "waiting" } as const]));
-  return { draft: { ...run.draft, concepts, candidates: [] }, statuses };
+  return { draft: { ...run.draft, concepts, candidates: [] }, statuses, warnings };
 }
 
 export function withStatus(run: Run, conceptId: string, status: ConceptStatus): Run {

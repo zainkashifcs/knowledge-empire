@@ -5,6 +5,7 @@ import { hexStates, nextQuestion } from "@/lib/progress";
 import type { Attempt, Campaign, Concept, Escalation, Option, Question } from "@/lib/schema";
 
 export type Session = {
+  campaignKey: string; // the campaign the question came from; a republish ends the session
   concept: Concept;
   question: Question;
   options: Option[]; // shuffled once, when the question is shown
@@ -15,6 +16,8 @@ export type Session = {
 };
 
 const NOTE_LIMIT = 280;
+
+const keyOf = (campaign: Campaign) => `${campaign.id} ${campaign.publishedAt}`;
 
 function shuffle<T>(items: readonly T[]): T[] {
   const copy = [...items];
@@ -31,16 +34,20 @@ type Explain = (index: number, matched: boolean, escalation: Escalation | null) 
 export function useQuestion(
   campaign: Campaign | undefined,
   attempts: readonly Attempt[],
-  record: (attempt: Attempt) => void,
+  record: (attempt: Attempt) => number | null,
   explain: Explain,
 ) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [stored, setSession] = useState<Session | null>(null);
+  // A question from an earlier publish is gone the moment a new campaign renders: the dialog
+  // closes and nothing more can be recorded against it. The dialog's close event then clears it.
+  const session = stored && campaign && stored.campaignKey === keyOf(campaign) ? stored : null;
 
   function open(conceptId: string) {
     const concept = campaign?.concepts.find((c) => c.id === conceptId);
     const question = campaign && nextQuestion(campaign, conceptId, attempts);
     if (!campaign || !concept || !question) return;
     setSession({
+      campaignKey: keyOf(campaign),
       concept,
       question,
       options: shuffle(question.options),
@@ -52,7 +59,7 @@ export function useQuestion(
 
   function answer(option: Option) {
     if (!session || session.chosen) return;
-    record({
+    const attemptIndex = record({
       questionId: session.question.id,
       conceptId: session.concept.id,
       chosenOptionId: option.id,
@@ -60,7 +67,7 @@ export function useQuestion(
       at: new Date().toISOString(),
       explanationMatched: null,
     });
-    setSession({ ...session, chosen: option, attemptIndex: attempts.length });
+    setSession({ ...session, chosen: option, attemptIndex });
   }
 
   /** "Was that your thinking?" A "no" is escalated at once; calling again with a note updates that escalation. */

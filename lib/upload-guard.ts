@@ -1,8 +1,6 @@
 // Checks shared by the lecturer routes: configuration, access code and the uploaded PDF. Server-side only.
 import { createHash, timingSafeEqual } from "node:crypto";
-
-// Vercel rejects request bodies over 4.5 MB before this code runs.
-const MAX_BYTES = 4 * 1024 * 1024;
+import { MAX_UPLOAD_BYTES as MAX_BYTES, MAX_UPLOAD_LABEL } from "@/lib/upload-limit";
 
 export type Upload = { form: FormData; pdf: Uint8Array };
 
@@ -26,7 +24,7 @@ export async function readUpload(request: Request): Promise<Upload | Response> {
     return fail(401, "Missing or wrong lecturer access code.");
   }
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES + 64 * 1024) {
-    return fail(413, "The upload is larger than 4 MB.");
+    return fail(413, `The upload is larger than ${MAX_UPLOAD_LABEL}.`);
   }
   let form: FormData;
   try {
@@ -36,7 +34,7 @@ export async function readUpload(request: Request): Promise<Upload | Response> {
   }
   const file = form.get("file");
   if (!(file instanceof File)) return fail(400, "Attach the lecture PDF as `file`.");
-  if (file.size > MAX_BYTES) return fail(413, "The PDF is larger than 4 MB.");
+  if (file.size > MAX_BYTES) return fail(413, `The PDF is larger than ${MAX_UPLOAD_LABEL}.`);
   if (file.type !== "application/pdf") return fail(415, "The file must be a PDF.");
   const pdf = new Uint8Array(await file.arrayBuffer());
   if (!isPdf(pdf)) return fail(415, "The file does not look like a PDF.");

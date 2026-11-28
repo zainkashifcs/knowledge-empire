@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { loadDraft, saveDraft } from "@/lib/draft-storage";
+import type { InjectionHit } from "@/lib/injection";
 import { applyEvent, emptyRun, fromDraft, tally, nextStartIndex, statusOf, withConcepts, withStatus, type Run } from "@/lib/lecturer-run";
+import { importDraft } from "@/lib/review";
 import type { Draft } from "@/lib/schema";
 import { fetchOutline, streamConcept, type Session } from "./lecturer-api";
 
@@ -12,6 +14,20 @@ const FILE_GONE =
   "This page was reloaded, so it no longer holds the PDF. Choose the PDF and enter the access code in the form again, then press Generate questions.";
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : "the connection failed.");
+
+function outlineMessage(count: number, warnings: InjectionHit[]): string {
+  const ready = `Outline ready: ${count} concepts.`;
+  if (warnings.length === 0) return ready;
+  const pages = [...new Set(warnings.map((w) => w.page))].join(", ");
+  return `${ready} This PDF contains text aimed at an AI (page ${pages}). It was treated as lecture content and not followed.`;
+}
+
+function importMessage(title: string, cleared: number): string {
+  const imported = `Imported draft "${title}".`;
+  if (cleared === 0) return imported;
+  const approvals = cleared === 1 ? "1 approval in the file was" : `${cleared} approvals in the file were`;
+  return `${imported} Approvals are given on this device by a named person, so ${approvals} cleared. Approve them again here.`;
+}
 
 export function useGenerate() {
   const [run, setRun] = useState<Run | null>(null);
@@ -85,9 +101,9 @@ export function useGenerate() {
     latest.current = blank;
     setRun(blank);
     try {
-      const concepts = await fetchOutline(current, input.title, source);
-      let next = commit(withConcepts(blank, concepts));
-      setStatus(`Outline ready: ${concepts.length} concepts.`);
+      const { concepts, warnings } = await fetchOutline(current, input.title, source);
+      let next = commit(withConcepts(blank, concepts, warnings));
+      setStatus(outlineMessage(concepts.length, warnings));
       for (const concept of concepts) next = await runConcept(next, concept.id, current);
       const all = next.draft.candidates;
       const passing = concepts.reduce((sum, c) => sum + tally(next, c.id).passing, 0);
@@ -123,10 +139,11 @@ export function useGenerate() {
     setStatus(message);
   }
 
-  /** Replaces the run with an imported draft. */
-  function load(draft: Draft) {
-    commit(fromDraft(draft));
-    setStatus(`Imported draft "${draft.title}".`);
+  /** Replaces the run with a draft from a file. Its approvals are cleared: they must be given again here. */
+  function load(file: Draft) {
+    const cleared = file.candidates.filter((c) => c.status === "approved").length;
+    commit(fromDraft(importDraft(file)));
+    setStatus(importMessage(file.title, cleared));
   }
 
   return { run, status, busy, hasFile: session !== null, generate, generateMore, review, load, announce: setStatus };

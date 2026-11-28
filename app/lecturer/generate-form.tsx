@@ -1,7 +1,8 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import type { Draft } from "@/lib/schema";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/upload-limit";
 import type { GenerateInput } from "./use-generate";
 
 type Props = { busy: boolean; draft: Draft | null; onSubmit: (input: GenerateInput) => void };
@@ -25,12 +26,21 @@ function Summary({ draft }: { draft: Draft | null }) {
 
 /** Opens by itself only while there is no draft; afterwards it is one line that can be reopened. */
 export function GenerateForm({ busy, draft, onSubmit }: Props) {
+  const [fileError, setFileError] = useState<string | null>(null);
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "").trim();
     const file = form.get("file");
     if (!(file instanceof File)) return;
+    // The server refuses it anyway; saying so here saves the upload.
+    if (file.size > MAX_UPLOAD_BYTES) {
+      const size = (file.size / 1024 / 1024).toFixed(1);
+      setFileError(`${file.name} is ${size} MB. The limit is ${MAX_UPLOAD_LABEL}: choose a smaller PDF.`);
+      return;
+    }
+    setFileError(null);
     onSubmit({ code: text("code"), title: text("title"), sourceTitle: text("sourceTitle"), attribution: text("attribution"), file });
   }
 
@@ -53,9 +63,24 @@ export function GenerateForm({ busy, draft, onSubmit }: Props) {
         ))}
         <div className="space-y-1 sm:col-span-2">
           <label htmlFor="file" className="block text-sm font-bold">
-            Lecture PDF (up to 10 MB, 20 pages)
+            Lecture PDF (up to {MAX_UPLOAD_LABEL}, 20 pages)
           </label>
-          <input id="file" name="file" type="file" accept="application/pdf,.pdf" required className="file-field block" />
+          <input
+            id="file"
+            name="file"
+            type="file"
+            accept="application/pdf,.pdf"
+            required
+            aria-invalid={fileError !== null}
+            aria-describedby={fileError ? "file-error" : undefined}
+            className="file-field block"
+          />
+          {fileError && (
+            <p id="file-error" role="alert" className="alert">
+              <span aria-hidden="true">⚠ </span>
+              {fileError}
+            </p>
+          )}
         </div>
         <div className="sm:col-span-2">
           <button type="submit" disabled={busy} className="btn btn-primary disabled:cursor-wait">

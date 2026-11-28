@@ -4,6 +4,7 @@ import { useState } from "react";
 import { readiness } from "@/lib/review";
 import type { Run } from "@/lib/lecturer-run";
 import { ConceptSection, type SectionProps } from "./concept-section";
+import { InjectionNotice } from "./injection-notice";
 
 type Props = Omit<SectionProps, "concept" | "open" | "onToggle"> & { run: Run };
 
@@ -37,6 +38,7 @@ export function RunView(props: Props) {
           Source: {run.draft.source.title}. {run.draft.source.attribution}
         </p>
       </div>
+      <InjectionNotice warnings={run.warnings} />
       {run.draft.concepts.map((concept) => (
         <ConceptSection
           key={concept.id}

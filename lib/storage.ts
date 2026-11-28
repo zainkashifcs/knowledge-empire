@@ -72,3 +72,14 @@ export function loadProgress(campaignId: string): Progress | null {
 export function saveProgress(progress: Progress): void {
   localStorage.setItem(progressKey(progress.campaignId), JSON.stringify(progress));
 }
+
+/** Calls back with this campaign's stored progress whenever another tab on this device changes it. */
+export function subscribeProgress(campaignId: string, callback: (progress: Progress | null) => void): () => void {
+  const key = progressKey(campaignId);
+  const listener = (event: StorageEvent) => {
+    // A null key means another tab cleared all of this site's storage.
+    if (event.key === key || event.key === null) callback(loadProgress(campaignId));
+  };
+  window.addEventListener("storage", listener);
+  return () => window.removeEventListener("storage", listener);
+}

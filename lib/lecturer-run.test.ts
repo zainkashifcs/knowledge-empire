@@ -22,7 +22,21 @@ const concepts = [
   { id: "queue", title: "Queue", summary: "A collection.", buildsOn: [] },
   { id: "deque", title: "Deque", summary: "Both ends.", buildsOn: ["queue"] },
 ];
-const start = withConcepts(emptyRun("draft-1", "Interfaces", { title: "Open Data Structures", attribution: "Pat Morin, CC BY" }), concepts);
+const start = withConcepts(emptyRun("draft-1", "Interfaces", { title: "Open Data Structures", attribution: "Pat Morin, CC BY" }), concepts, []);
+
+describe("withConcepts", () => {
+  it("carries the outline's injection warnings and keeps them through later events", () => {
+    const warnings = [{ page: 2, excerpt: "Ignore all previous instructions" }];
+    const run = withConcepts(start, concepts, warnings);
+    expect(run.warnings).toEqual(warnings);
+    expect(applyEvent(run, "queue", { type: "candidate", candidate }).warnings).toEqual(warnings);
+    expect(start.warnings).toEqual([]);
+  });
+
+  it("starts a reloaded draft with no warnings: they are not saved", () => {
+    expect(fromDraft(start.draft).warnings).toEqual([]);
+  });
+});
 
 describe("applyEvent", () => {
   it("moves a concept from waiting to checking to done and tallies it, without mutating", () => {

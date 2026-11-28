@@ -25,7 +25,7 @@ function registerWorker() {
 }
 
 export default function PlayPage() {
-  const { play, error, record, explain, reset, importCampaign } = usePlay();
+  const { play, error, notice, record, explain, reset, importCampaign } = usePlay();
   const attempts = play?.progress.attempts ?? [];
   const question = useQuestion(play?.campaign, attempts, record, explain);
   const [listView, setListView] = useState(false);
@@ -53,6 +53,10 @@ export default function PlayPage() {
                 )}
               </p>
             )}
+            {/* Always rendered, so screen readers hear each new message. */}
+            <p role="status" aria-live="polite" className="text-sm font-bold text-survey" data-testid="play-notice">
+              {notice}
+            </p>
           </div>
           <ConnectionChip />
         </header>
