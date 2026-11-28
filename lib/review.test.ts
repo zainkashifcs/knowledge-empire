@@ -179,6 +179,17 @@ describe("readiness", () => {
 });
 
 describe("buildCampaign", () => {
+  it("leaves out a question marked approved that failed a check, as an imported draft could hold", () => {
+    const forged = candidate("forged", "queue", {
+      status: "approved",
+      approvedBy: "Dr Ada",
+      approvedAt: AT,
+      verdict: { quoteFound: false, blindAnswerMatched: true },
+    });
+    const d = { ...draft, candidates: [...draft.candidates, forged] };
+    expect(buildCampaign(d, "Dr Ada", AT).questions.map((q) => q.id)).not.toContain("forged");
+  });
+
   it("publishes only approved questions, without lecturer-only fields", () => {
     let d = approve(draft, "queue-1", "Dr Ada", AT);
     d = approve(d, "queue-2", "Dr Ada", AT);

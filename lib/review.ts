@@ -108,7 +108,9 @@ function toQuestion(c: Candidate): Question {
 
 /** The campaign to publish: approved questions only. Throws a readable error if it is not valid. */
 export function buildCampaign(draft: Draft, lecturer: string, at: string): Campaign {
-  const questions = draft.candidates.filter((c) => c.status === "approved").map(toQuestion);
+  // A draft can arrive as an imported file, so "approved" alone is not trusted:
+  // a question that failed a check is never published, whatever its status says.
+  const questions = draft.candidates.filter((c) => c.status === "approved" && passedChecks(c)).map(toQuestion);
   const parsed = CampaignSchema.safeParse({
     version: 1,
     id: draft.id,
