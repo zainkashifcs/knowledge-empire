@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Option } from "@/lib/schema";
+import type { Option, Question } from "@/lib/schema";
 import { LINK, PRIMARY } from "./buttons";
 import { ListenButton } from "./listen-button";
+import { SourceNote } from "./source-note";
 import { useFocusOnMount } from "./use-focus-on-mount";
 import type { Session } from "./use-question";
 import { useSpeaker, type Speaker } from "./use-speaker";
@@ -18,7 +19,15 @@ type Props = {
 };
 
 // Closing a modal dialog hands focus back to the hex or list button that opened it.
-export function QuestionDialog({ session, onClose, onAnswer, onAnother, onConfirm, clips }: Props & { clips: readonly string[] }) {
+export function QuestionDialog({
+  session,
+  sourceTitle,
+  onClose,
+  onAnswer,
+  onAnother,
+  onConfirm,
+  clips,
+}: Props & { sourceTitle: string; clips: readonly string[] }) {
   const ref = useRef<HTMLDialogElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const prompt = session?.chosen ? session.chosen.whyWrong : session?.question.prompt;
@@ -53,6 +62,7 @@ export function QuestionDialog({ session, onClose, onAnswer, onAnother, onConfir
             <Body
               key={session.question.id}
               session={session}
+              sourceTitle={sourceTitle}
               speaker={speaker}
               onClose={close}
               onAnswer={(option) => { speaker.stop(); onAnswer(option); }}
@@ -66,16 +76,19 @@ export function QuestionDialog({ session, onClose, onAnswer, onAnother, onConfir
   );
 }
 
-function Body({ session, onAnswer, onConfirm, onAnother, onClose, speaker }: Props & { session: Session; speaker: Speaker }) {
+type BodyProps = Props & { session: Session; sourceTitle: string; speaker: Speaker };
+
+function Body({ session, sourceTitle, onAnswer, onConfirm, onAnother, onClose, speaker }: BodyProps) {
   const { chosen, question } = session;
   if (chosen && chosen.id === question.correctOptionId) {
-    return <Cleared title={session.concept.title} onClose={onClose} />;
+    return <Cleared title={session.concept.title} question={question} sourceTitle={sourceTitle} onClose={onClose} />;
   }
   if (chosen) {
     return (
       <WrongAnswer
         option={chosen}
         speaker={speaker}
+        sourcePage={question.sourcePage}
         conceptTitle={session.concept.title}
         replay={session.replay}
         onConfirm={onConfirm}
@@ -112,14 +125,19 @@ function Body({ session, onAnswer, onConfirm, onAnother, onClose, speaker }: Pro
   );
 }
 
-function Cleared({ title, onClose }: { title: string; onClose: () => void }) {
+type ClearedProps = { title: string; question: Question; sourceTitle: string; onClose: () => void };
+
+function Cleared({ title, question, sourceTitle, onClose }: ClearedProps) {
   const result = useFocusOnMount<HTMLParagraphElement>();
   return (
-    <div className="space-y-5" role="status">
-      <p ref={result} tabIndex={-1} className="flex items-center gap-3 font-display text-2xl font-bold text-survey">
-        <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-survey text-xl text-paper">✓</span>
-        {` Correct. ${title} is cleared.`}
-      </p>
+    <div className="space-y-5">
+      <div role="status">
+        <p ref={result} tabIndex={-1} className="flex items-center gap-3 font-display text-2xl font-bold text-survey">
+          <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-survey text-xl text-paper">✓</span>
+          {` Correct. ${title} is cleared.`}
+        </p>
+      </div>
+      <SourceNote question={question} sourceTitle={sourceTitle} />
       <button type="button" onClick={onClose} className={PRIMARY}>
         Continue
       </button>
