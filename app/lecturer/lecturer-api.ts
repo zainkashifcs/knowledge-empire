@@ -1,4 +1,4 @@
-// The two requests the lecturer page makes. The PDF goes up with each one; nothing is kept on the server.
+// The requests the lecturer page makes. The PDF goes up with each generation request; nothing is kept on the server.
 import { z } from "zod";
 import { readNdjson } from "@/lib/ndjson";
 import { PipelineEventSchema, type PipelineEvent } from "@/lib/pipeline-events";
@@ -58,4 +58,26 @@ export async function* streamConcept(
     if (!parsed.success) throw new Error("The server sent an event this page does not understand.");
     yield parsed.data;
   }
+}
+
+const RemainingSchema = z.object({ remaining: z.number().nullable() });
+
+/** ElevenLabs characters left, or null when the server could not read them. Throws on a refused request. */
+export async function fetchRemaining(code: string): Promise<number | null> {
+  const response = await fetch("/api/narrate", { headers: { "x-lecturer-code": code }, cache: "no-store" });
+  if (!response.ok) throw new Error(await errorFrom(response));
+  const parsed = RemainingSchema.safeParse(await response.json().catch(() => null));
+  if (!parsed.success) throw new Error("The server sent a balance this page does not understand.");
+  return parsed.data.remaining;
+}
+
+/** The MP3 of one read-aloud clip. */
+export async function fetchClip(code: string, text: string): Promise<Blob> {
+  const response = await fetch("/api/narrate", {
+    method: "POST",
+    headers: { "x-lecturer-code": code, "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  if (!response.ok) throw new Error(await errorFrom(response));
+  return response.blob();
 }

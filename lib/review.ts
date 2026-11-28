@@ -1,6 +1,7 @@
 // The lecturer's review of a draft: approve, edit or reject each candidate and link, then build the campaign.
 import { z } from "zod";
 import { questionRejection } from "@/lib/checks";
+import { NARRATION_VOICE, clipKey, narrationTexts } from "@/lib/narration";
 import {
   CampaignSchema,
   MIN_QUESTIONS_PER_CONCEPT,
@@ -106,12 +107,23 @@ function toQuestion(c: Candidate): Question {
   return { id, conceptId, prompt, options, correctOptionId, sourceQuote, sourcePage, approvedBy: c.approvedBy ?? "", approvedAt: c.approvedAt ?? "" };
 }
 
-/** The campaign to publish: approved questions only. Throws a readable error if it is not valid. */
-export function buildCampaign(draft: Draft, lecturer: string, at: string): Campaign {
+/** The read-aloud clips of `questions` that are in `ready`, in reading order; no narration field when there are none. */
+async function narration(questions: Question[], ready: readonly string[]): Promise<Pick<Campaign, "narration">> {
+  const keys = await Promise.all(questions.flatMap(narrationTexts).map(clipKey));
+  const clips = [...new Set(keys)].filter((key) => ready.includes(key));
+  return clips.length === 0 ? {} : { narration: { provider: NARRATION_VOICE.provider, voice: NARRATION_VOICE.id, clips } };
+}
+
+/**
+ * The campaign to publish: approved questions only, plus the clip keys in `readyClips` that belong to them.
+ * Throws a readable error if it is not valid.
+ */
+export async function buildCampaign(draft: Draft, lecturer: string, at: string, readyClips: readonly string[]): Promise<Campaign> {
   // A draft can arrive as an imported file, so "approved" alone is not trusted:
   // a question that failed a check is never published, whatever its status says.
   const questions = draft.candidates.filter((c) => c.status === "approved" && passedChecks(c)).map(toQuestion);
   const parsed = CampaignSchema.safeParse({
+    ...(await narration(questions, readyClips)),
     version: 1,
     id: draft.id,
     title: draft.title,

@@ -146,5 +146,5 @@ export function useGenerate() {
     setStatus(importMessage(file.title, cleared));
   }
 
-  return { run, status, busy, hasFile: session !== null, generate, generateMore, review, load, announce: setStatus };
+  return { run, status, busy, hasFile: session !== null, code: session?.code ?? null, generate, generateMore, review, load, announce: setStatus };
 }

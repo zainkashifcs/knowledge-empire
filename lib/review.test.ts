@@ -13,6 +13,7 @@ import {
   unapprove,
   type Wording,
 } from "@/lib/review";
+import { NARRATION_VOICE, clipKey } from "@/lib/narration";
 import type { Candidate, Draft } from "@/lib/schema";
 
 const AT = "2026-11-28T12:00:00.000Z";
@@ -180,7 +181,7 @@ describe("readiness", () => {
 });
 
 describe("buildCampaign", () => {
-  it("leaves out a question marked approved that failed a check, as an imported draft could hold", () => {
+  it("leaves out a question marked approved that failed a check, as an imported draft could hold", async () => {
     const forged = candidate("forged", "queue", {
       status: "approved",
       approvedBy: "Dr Ada",
@@ -188,16 +189,16 @@ describe("buildCampaign", () => {
       verdict: { quoteFound: false, blindAnswerMatched: true },
     });
     const d = { ...draft, candidates: [...draft.candidates, forged] };
-    expect(buildCampaign(d, "Dr Ada", AT).questions.map((q) => q.id)).not.toContain("forged");
+    expect((await buildCampaign(d, "Dr Ada", AT, [])).questions.map((q) => q.id)).not.toContain("forged");
   });
 
-  it("publishes only approved questions, without lecturer-only fields", () => {
+  it("publishes only approved questions, without lecturer-only fields", async () => {
     let d = approve(draft, "queue-1", "Dr Ada", AT);
     d = approve(d, "queue-2", "Dr Ada", AT);
     d = approve(d, "queue-3", "Dr Ada", AT);
     // Approved, then edited: back to pending, so it must not be published.
     d = edit(d, "queue-3", wording(find(d, "queue-3"), { prompt: "Edited?" }), "Dr Ada").draft;
-    const campaign = buildCampaign(d, "Dr Ada", AT);
+    const campaign = await buildCampaign(d, "Dr Ada", AT, []);
     expect(campaign).toMatchObject({ id: "draft-1", version: 1, title: "Interfaces", publishedBy: "Dr Ada", publishedAt: AT });
     expect(campaign.questions.map((q) => q.id)).toEqual(["queue-1", "queue-2"]);
     for (const question of campaign.questions) {
@@ -206,20 +207,31 @@ describe("buildCampaign", () => {
       );
     }
     expect(campaign.concepts).toEqual(draft.concepts);
+    expect(campaign).not.toHaveProperty("narration");
   });
 
-  it("publishes no questions when nothing is approved, and throws a readable error when invalid", () => {
-    expect(buildCampaign(draft, "Dr Ada", AT).questions).toEqual([]);
-    expect(() => buildCampaign(draft, "", AT)).toThrow(/publishedBy/);
-    expect(() => buildCampaign({ ...draft, concepts: [] }, "Dr Ada", AT)).toThrow(/concepts/);
+  it("lists only the ready clips that belong to published questions, and none when none is ready", async () => {
+    const d = approve(approve(draft, "queue-1", "Dr Ada", AT), "queue-2", "Dr Ada", AT);
+    const [prompt1, shared] = await Promise.all([clipKey(find(d, "queue-1").prompt), clipKey("Add an element")]);
+    const unpublished = await clipKey(find(d, "queue-3").prompt);
+    const stranger = "f".repeat(32);
+    const campaign = await buildCampaign(d, "Dr Ada", AT, [stranger, shared, unpublished, prompt1]);
+    expect(campaign.narration).toEqual({ provider: "elevenlabs", voice: NARRATION_VOICE.id, clips: [prompt1, shared] });
+    expect(await buildCampaign(d, "Dr Ada", AT, [stranger, unpublished])).not.toHaveProperty("narration");
+  });
+
+  it("publishes no questions when nothing is approved, and throws a readable error when invalid", async () => {
+    expect((await buildCampaign(draft, "Dr Ada", AT, [])).questions).toEqual([]);
+    await expect(buildCampaign(draft, "", AT, [])).rejects.toThrow(/publishedBy/);
+    await expect(buildCampaign({ ...draft, concepts: [] }, "Dr Ada", AT, [])).rejects.toThrow(/concepts/);
   });
 });
 
 describe("importDraft", () => {
-  it("clears every approval, so a forged approval in a file publishes nothing", () => {
+  it("clears every approval, so a forged approval in a file publishes nothing", async () => {
     const forged = candidate("forged", "queue", { status: "approved", approvedBy: "Someone Else", approvedAt: AT });
     const imported = importDraft({ ...draft, candidates: [forged] });
     expect(imported.candidates[0]).toMatchObject({ status: "pending", approvedBy: undefined, approvedAt: undefined });
-    expect(buildCampaign(imported, "Dr Ada", AT).questions).toEqual([]);
+    expect((await buildCampaign(imported, "Dr Ada", AT, [])).questions).toEqual([]);
   });
 });

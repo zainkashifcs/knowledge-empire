@@ -1,19 +1,25 @@
 // The first half of the stage demo, automated: import a real draft on /lecturer, approve, publish,
 // and watch /play (a second tab in the same browser) pick the campaign up live.
-// Run `npm run build` first. Drives the installed Edge (or Chrome) via playwright-core. Makes no model requests.
+// Also checks read-aloud audio with fake clips placed straight into Cache Storage, and the /api/narrate guards.
+// Run `npm run build` first. Drives the installed Edge (or Chrome) via playwright-core. Makes no model or ElevenLabs requests.
 import { execFileSync, spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { VOICE_ID, clipKey, narrationTexts } from "./narration.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const fixture = JSON.parse(await readFile(`${root}/public/fixture-campaign.json`, "utf8"));
 const LECTURER = "Dr Demo Check";
 const QUESTION_KEYS = ["approvedAt", "approvedBy", "conceptId", "correctOptionId", "id", "options", "prompt", "sourcePage", "sourceQuote"];
 const CAMPAIGN_KEYS = ["concepts", "id", "publishedAt", "publishedBy", "questions", "source", "title", "version"];
+const NARRATED_KEYS = [...CAMPAIGN_KEYS, "narration"].sort();
+const CODE = randomBytes(12).toString("hex");
+const AUDIO_CACHE = "ke-audio-v1";
+const MAX_CLIP_CHARS = 600;
 
 const say = (message) => process.stdout.write(`- ${message}\n`);
 
@@ -56,6 +62,8 @@ function startServer(port) {
   const next = `${root}/node_modules/next/dist/bin/next`;
   const child = spawn(process.execPath, [next, "start", "-p", String(port), "-H", "127.0.0.1"], {
     cwd: root,
+    // The process environment wins over .env.local: a one-off code, and a key ElevenLabs would refuse, so nothing is spent.
+    env: { ...process.env, LECTURER_CODE: CODE, ELEVENLABS_API_KEY: "demo-check-not-a-key" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.log = "";
@@ -133,9 +141,9 @@ async function publish(lecturer) {
   return JSON.parse(await readFile(await download.path(), "utf8"));
 }
 
-function checkCampaign(campaign, draft, approvedIds) {
+function checkCampaign(campaign, draft, approvedIds, fields = CAMPAIGN_KEYS) {
   check(campaign.id === draft.id, `Campaign id ${campaign.id} is not the draft id ${draft.id}`);
-  check(JSON.stringify(Object.keys(campaign).sort()) === JSON.stringify(CAMPAIGN_KEYS), `Unexpected campaign fields: ${Object.keys(campaign)}`);
+  check(JSON.stringify(Object.keys(campaign).sort()) === JSON.stringify(fields), `Unexpected campaign fields: ${Object.keys(campaign)}`);
   const ids = campaign.questions.map((q) => q.id).sort();
   check(JSON.stringify(ids) === JSON.stringify([...approvedIds].sort()), `Published ${ids} but approved ${approvedIds}`);
   for (const question of campaign.questions) {
@@ -222,6 +230,66 @@ async function reimportDraft(lecturer, approvedCount) {
   say(`exported the draft with ${approvedCount} approvals and imported it again: all cleared, readiness shows 0 approved`);
 }
 
+/** The route refuses a request without the access code, and a text longer than one clip, before calling ElevenLabs. */
+async function checkNarrateRoute(base) {
+  const post = (headers, text) =>
+    fetch(`${base}/api/narrate`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify({ text }) });
+  const anonymous = await post({}, "Hello.");
+  check(anonymous.status === 401, `POST /api/narrate without the code answered ${anonymous.status}, expected 401`);
+  const balance = await fetch(`${base}/api/narrate`);
+  check(balance.status === 401, `GET /api/narrate without the code answered ${balance.status}, expected 401`);
+  const long = await post({ "x-lecturer-code": CODE }, "a".repeat(MAX_CLIP_CHARS + 1));
+  check(long.status === 400, `POST /api/narrate with ${MAX_CLIP_CHARS + 1} characters answered ${long.status}, expected 400`);
+  say("/api/narrate answers 401 without the access code and 400 for an over-long text");
+}
+
+const clipsOf = async (candidates) => Promise.all([...new Set(candidates.flatMap(narrationTexts))].map(clipKey));
+
+async function waitForAudio(lecturer, ready, total) {
+  const pattern = new RegExp(`(^|\\s)${ready} of ${total} clips ready$`);
+  await lecturer
+    .getByTestId("audio-readiness")
+    .filter({ hasText: pattern })
+    .waitFor({ timeout: 10_000 })
+    .catch(async () => {
+      throw new Error(`Read-aloud section reads "${await lecturer.getByTestId("audio-readiness").innerText()}", expected ${ready} of ${total}`);
+    });
+}
+
+/** Fake clips in the audio cache are reported ready and listed by Publish; an empty cache publishes no narration. */
+async function checkNarration(lecturer, draft, approvedIds) {
+  const approved = draft.candidates.filter((c) => approvedIds.includes(c.id));
+  const all = await clipsOf(approved);
+  await waitForAudio(lecturer, 0, all.length);
+  const firstQuestion = await clipsOf(approved.slice(0, 1));
+  const stranger = "0".repeat(32);
+  await lecturer.evaluate(
+    async ([name, keys]) => {
+      const cache = await caches.open(name);
+      const fake = () => new Response(new Uint8Array([0xff, 0xfb, 0x90, 0x00]), { headers: { "Content-Type": "audio/mpeg" } });
+      await Promise.all(keys.map((key) => cache.put(`/audio/${key}.mp3`, fake())));
+    },
+    [AUDIO_CACHE, [...firstQuestion, stranger]],
+  );
+  await lecturer.reload();
+  await waitForAudio(lecturer, firstQuestion.length, all.length);
+  say(`with ${firstQuestion.length} fake clips cached the read-aloud section reads ${firstQuestion.length} of ${all.length} clips ready`);
+  const narrated = await publish(lecturer);
+  checkCampaign(narrated, draft, approvedIds, NARRATED_KEYS);
+  const { provider, voice, clips } = narrated.narration;
+  check(provider === "elevenlabs" && voice === VOICE_ID, `narration names ${provider} ${voice}`);
+  check(JSON.stringify([...clips].sort()) === JSON.stringify([...firstQuestion].sort()), `narration.clips ${clips} are not the ready keys ${firstQuestion}`);
+  say(`campaign.json lists exactly the ${clips.length} ready clips of published questions, not the stray one`);
+
+  await lecturer.evaluate((name) => caches.delete(name), AUDIO_CACHE);
+  await lecturer.reload();
+  await waitForAudio(lecturer, 0, all.length);
+  const silent = await publish(lecturer);
+  check(!("narration" in silent), "A campaign published with an empty audio cache has a narration field");
+  checkCampaign(silent, draft, approvedIds);
+  say("with the audio cache emptied, the campaign has no narration field");
+}
+
 async function main(base, draft) {
   const [first, second] = draft.concepts;
   check(second.buildsOn.includes(first.id), `${second.id} does not build on ${first.id} in the log`);
@@ -273,6 +341,7 @@ async function main(base, draft) {
     }
     checkCampaign(republished, draft, [...approvedFirst, ...approvedSecond]);
     if (process.env.SHOTS) await studentShots(play, republished, first, second);
+    await checkNarration(lecturer, draft, [...approvedFirst, ...approvedSecond]);
     await reimportDraft(lecturer, approvedFirst.length + approvedSecond.length);
   } finally {
     await browser.close();
@@ -285,6 +354,7 @@ const server = startServer(port);
 try {
   const base = `http://127.0.0.1:${port}`;
   await waitForServer(`${base}/lecturer`, server);
+  await checkNarrateRoute(base);
   await main(base, draft);
   say("PASS: approve, publish and live pickup on /play");
 } catch (error) {
