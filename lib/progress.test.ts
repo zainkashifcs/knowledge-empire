@@ -1,0 +1,161 @@
+import { describe, expect, it } from "vitest";
+import { hexStates, nextQuestion, recordAttempt } from "@/lib/progress";
+import type { Attempt, Campaign, Progress, Question } from "@/lib/schema";
+
+const question = (id: string, conceptId: string): Question => ({
+  id,
+  conceptId,
+  prompt: `Prompt ${id}`,
+  options: [
+    { id: "a", text: "Right" },
+    { id: "b", text: "Wrong", whyWrong: "Because." },
+    { id: "c", text: "Also wrong", whyWrong: "Because." },
+  ],
+  correctOptionId: "a",
+  sourceQuote: "quote",
+  sourcePage: 1,
+  approvedBy: "Tester",
+  approvedAt: "2026-11-28T12:00:00Z",
+});
+
+const concept = (id: string, buildsOn: string[] = []) => ({
+  id,
+  title: id,
+  summary: id,
+  buildsOn,
+});
+
+// root -> mid -> leaf; thin has one question; afterThin builds on thin.
+const campaign: Campaign = {
+  version: 1,
+  id: "c1",
+  title: "Test",
+  source: { title: "Source", attribution: "Someone" },
+  publishedBy: "Tester",
+  publishedAt: "2026-11-28T12:00:00Z",
+  concepts: [
+    concept("root"),
+    concept("mid", ["root"]),
+    concept("leaf", ["mid"]),
+    concept("thin"),
+    concept("afterThin", ["thin"]),
+  ],
+  questions: [
+    question("r1", "root"),
+    question("r2", "root"),
+    question("r3", "root"),
+    question("m1", "mid"),
+    question("m2", "mid"),
+    question("l1", "leaf"),
+    question("l2", "leaf"),
+    question("t1", "thin"),
+    question("a1", "afterThin"),
+    question("a2", "afterThin"),
+  ],
+};
+
+const attempt = (questionId: string, conceptId: string, correct: boolean): Attempt => ({
+  questionId,
+  conceptId,
+  chosenOptionId: correct ? "a" : "b",
+  correct,
+  at: "2026-11-28T12:00:00Z",
+  explanationMatched: null,
+});
+
+describe("hexStates", () => {
+  it("opens roots, fogs dependents and marks thin concepts unavailable", () => {
+    expect(hexStates(campaign, [])).toEqual({
+      root: "open",
+      mid: "fogged",
+      leaf: "fogged",
+      thin: "unavailable",
+      afterThin: "fogged",
+    });
+  });
+
+  it("contests a concept with only wrong attempts", () => {
+    expect(hexStates(campaign, [attempt("r1", "root", false)]).root).toBe("contested");
+  });
+
+  it("clears on any correct attempt and unfogs only direct dependents", () => {
+    const states = hexStates(campaign, [attempt("r1", "root", false), attempt("r2", "root", true)]);
+    expect(states.root).toBe("cleared");
+    expect(states.mid).toBe("open");
+    expect(states.leaf).toBe("fogged");
+  });
+
+  it("keeps a cleared hex cleared after a later wrong answer", () => {
+    const states = hexStates(campaign, [attempt("r1", "root", true), attempt("r2", "root", false)]);
+    expect(states.root).toBe("cleared");
+    expect(states.mid).toBe("open");
+  });
+
+  it("checks unavailable before cleared", () => {
+    expect(hexStates(campaign, [attempt("t1", "thin", true)]).thin).toBe("unavailable");
+  });
+
+  it("ignores attempts on questions or concepts that no longer exist", () => {
+    const states = hexStates(campaign, [
+      attempt("gone", "root", true),
+      attempt("r1", "goneConcept", true),
+      attempt("m1", "root", true),
+    ]);
+    expect(states.root).toBe("open");
+  });
+
+  it("does not mutate its inputs", () => {
+    const attempts = Object.freeze([attempt("r1", "root", true)]);
+    expect(() => hexStates(Object.freeze(campaign), attempts as Attempt[])).not.toThrow();
+  });
+});
+
+describe("nextQuestion", () => {
+  it("returns null for a concept with no questions", () => {
+    expect(nextQuestion(campaign, "nope", [])).toBeNull();
+  });
+
+  it("starts with the first unattempted question", () => {
+    expect(nextQuestion(campaign, "root", [])?.id).toBe("r1");
+    expect(nextQuestion(campaign, "root", [attempt("r1", "root", false)])?.id).toBe("r2");
+  });
+
+  it("prefers never-attempted questions over attempted ones", () => {
+    const attempts = [attempt("r2", "root", false), attempt("r1", "root", false)];
+    expect(nextQuestion(campaign, "root", attempts)?.id).toBe("r3");
+  });
+
+  it("then picks the least recently attempted question", () => {
+    const attempts = [
+      attempt("r2", "root", false),
+      attempt("r1", "root", false),
+      attempt("r3", "root", false),
+      attempt("r2", "root", false),
+    ];
+    expect(nextQuestion(campaign, "root", attempts)?.id).toBe("r1");
+  });
+
+  it("never repeats the most recent question when there is another", () => {
+    const attempts = [attempt("m1", "mid", false), attempt("m2", "mid", false), attempt("m1", "mid", false)];
+    expect(nextQuestion(campaign, "mid", attempts)?.id).toBe("m2");
+  });
+
+  it("repeats the only question of a single-question concept", () => {
+    expect(nextQuestion(campaign, "thin", [attempt("t1", "thin", false)])?.id).toBe("t1");
+  });
+
+  it("ignores attempts on questions that no longer exist", () => {
+    const attempts = [attempt("r1", "root", false), attempt("gone", "root", false)];
+    expect(nextQuestion(campaign, "root", attempts)?.id).toBe("r2");
+  });
+});
+
+describe("recordAttempt", () => {
+  it("returns a new Progress with the attempt appended", () => {
+    const progress: Progress = Object.freeze({ campaignId: "c1", attempts: [], escalations: [] });
+    const next = recordAttempt(progress, attempt("r1", "root", true));
+    expect(next).not.toBe(progress);
+    expect(next.attempts).toEqual([attempt("r1", "root", true)]);
+    expect(progress.attempts).toEqual([]);
+  });
+});

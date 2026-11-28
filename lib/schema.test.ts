@@ -88,6 +88,13 @@ describe("CampaignSchema", () => {
     expect(firstMessage({ ...campaign, questions })).toMatch(/must not have whyWrong/);
   });
 
+  it("accepts an https source url and rejects a javascript: one", () => {
+    const campaign = valid();
+    const withUrl = (url: string) => ({ ...campaign, source: { ...campaign.source, url } });
+    expect(CampaignSchema.safeParse(withUrl("https://opendatastructures.org/")).success).toBe(true);
+    expect(CampaignSchema.safeParse(withUrl("javascript:alert(1)")).success).toBe(false);
+  });
+
   it("rejects more than seven concepts", () => {
     const campaign = valid();
     const concepts = Array.from({ length: 8 }, (_, index) => ({

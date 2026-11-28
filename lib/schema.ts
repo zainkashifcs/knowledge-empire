@@ -10,6 +10,15 @@ export const MIN_QUESTIONS_PER_CONCEPT = 2;
 const id = z.string().min(1);
 const text = z.string().min(1);
 
+// Credit for the openly licensed lecture a campaign was built from. The url is
+// rendered as a link and campaigns arrive as imported files, so only http(s)
+// is accepted: a javascript: url must never reach an href.
+const SourceSchema = z.object({
+  title: text,
+  attribution: text,
+  url: z.url({ protocol: /^https?$/ }).optional(),
+});
+
 export const OptionSchema = z.object({
   id,
   text,
@@ -79,8 +88,7 @@ export const CampaignSchema = z
     version: z.literal(1),
     id,
     title: text,
-    // Credit for the openly licensed lecture the campaign was built from.
-    source: z.object({ title: text, attribution: text, url: text.optional() }),
+    source: SourceSchema,
     publishedBy: text,
     publishedAt: text, // ISO 8601
     // In lecture order. Position in this list is the hex slot.
@@ -157,7 +165,7 @@ export const CandidateSchema = z.object({
 /** The lecturer's working state: concepts with proposed links, and every candidate. */
 export const DraftSchema = z.object({
   title: text,
-  source: z.object({ title: text, attribution: text, url: text.optional() }),
+  source: SourceSchema,
   concepts: z.array(ConceptSchema).max(MAX_CONCEPTS),
   candidates: z.array(CandidateSchema),
 });
@@ -193,9 +201,10 @@ export const ProgressSchema = z.object({
 /**
  * unavailable: fewer than MIN_QUESTIONS_PER_CONCEPT approved questions.
  * fogged: a concept it builds on is not cleared yet.
- * open: playable, not yet attempted or cleared.
- * contested: the latest attempt was wrong; a different question clears it.
- * cleared: the latest attempt was correct.
+ * open: playable, never attempted.
+ * contested: attempted, never answered correctly; a different question clears it.
+ * cleared: answered correctly at least once. Sticky: a later wrong answer in
+ *   review never un-clears a hex or re-fogs the hexes that build on it.
  */
 export type HexState = "unavailable" | "fogged" | "open" | "contested" | "cleared";
 
