@@ -11,11 +11,13 @@ export type QuestionDraft = {
 };
 
 const key = (text: string) => normalise(text).toLowerCase();
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Letters and digits only, so "First-in, first-out" and "first in, first out" compare equal.
+const words = (text: string) => key(text).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/** True if `needle` appears in `text` as whole words, ignoring case and spacing. */
+/** True if `needle` appears in `text` as whole words, ignoring case, spacing and punctuation. */
 function mentions(text: string, needle: string): boolean {
-  return new RegExp(`(^|[^\\p{L}\\p{N}])${escape(key(needle))}($|[^\\p{L}\\p{N}])`, "u").test(key(text));
+  const wanted = words(needle);
+  return wanted !== "" && ` ${words(text)} `.includes(` ${wanted} `);
 }
 
 /** A human-readable reason to reject the question, or null if it passes. */

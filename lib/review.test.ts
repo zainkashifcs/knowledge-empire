@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   approve,
   buildCampaign,
+  importDraft,
   edit,
   readiness,
   reject,
@@ -211,5 +212,14 @@ describe("buildCampaign", () => {
     expect(buildCampaign(draft, "Dr Ada", AT).questions).toEqual([]);
     expect(() => buildCampaign(draft, "", AT)).toThrow(/publishedBy/);
     expect(() => buildCampaign({ ...draft, concepts: [] }, "Dr Ada", AT)).toThrow(/concepts/);
+  });
+});
+
+describe("importDraft", () => {
+  it("clears every approval, so a forged approval in a file publishes nothing", () => {
+    const forged = candidate("forged", "queue", { status: "approved", approvedBy: "Someone Else", approvedAt: AT });
+    const imported = importDraft({ ...draft, candidates: [forged] });
+    expect(imported.candidates[0]).toMatchObject({ status: "pending", approvedBy: undefined, approvedAt: undefined });
+    expect(buildCampaign(imported, "Dr Ada", AT).questions).toEqual([]);
   });
 });

@@ -174,6 +174,19 @@ export const DraftSchema = z.object({
   source: SourceSchema,
   concepts: z.array(ConceptSchema).max(MAX_CONCEPTS),
   candidates: z.array(CandidateSchema),
+}).superRefine((draft, ctx) => {
+  // Same rule as a campaign: a draft can arrive as a file, and a forward link could never be unticked.
+  const seen = new Set<string>();
+  draft.concepts.forEach((concept, index) => {
+    if (seen.has(concept.id) || concept.buildsOn.some((prerequisite) => !seen.has(prerequisite))) {
+      ctx.addIssue({
+        code: "custom",
+        message: `concept ${concept.id} repeats an id or builds on a concept that is not earlier`,
+        path: ["concepts", index],
+      });
+    }
+    seen.add(concept.id);
+  });
 });
 
 // ---- Student side (never leaves the student's device) ----

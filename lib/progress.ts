@@ -9,10 +9,13 @@ import {
   type Question,
 } from "@/lib/schema";
 
-/** Attempts that still point at a question of the same concept in this campaign. */
+/**
+ * Attempts on concepts still in this campaign. An attempt keeps counting after its question is
+ * withdrawn in a republish: a clear is permanent.
+ */
 function liveAttempts(campaign: Campaign, attempts: readonly Attempt[]): Attempt[] {
-  const conceptOf = new Map(campaign.questions.map((q) => [q.id, q.conceptId]));
-  return attempts.filter((a) => conceptOf.get(a.questionId) === a.conceptId);
+  const concepts = new Set(campaign.concepts.map((c) => c.id));
+  return attempts.filter((a) => concepts.has(a.conceptId));
 }
 
 function questionsFor(campaign: Campaign, conceptId: string): Question[] {

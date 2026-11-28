@@ -66,3 +66,12 @@ describe("findQuote", () => {
     expect(findQuote(pages, "A hash table maps keys onto values in constant expected time.")).toBeNull();
   });
 });
+
+describe("findQuote word boundaries", () => {
+  it("does not accept a quote that starts or ends inside a word", () => {
+    const page = "Note that unrestricted access is allowed only after signing in to the service.";
+    expect(findQuote([page], "restricted access is allowed only after signing in to the service")).toBeNull();
+    expect(findQuote([page], "unrestricted access is allowed only after signing in to the serv")).toBeNull();
+    expect(findQuote([page], "unrestricted access is allowed only after signing in to the service")).toBe(1);
+  });
+});

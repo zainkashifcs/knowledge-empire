@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CampaignSchema, type Campaign } from "@/lib/schema";
+import { CampaignSchema, DraftSchema, type Campaign } from "@/lib/schema";
 
 const question = (id: string, conceptId: string) => ({
   id,
@@ -104,5 +104,21 @@ describe("CampaignSchema", () => {
       buildsOn: [],
     }));
     expect(CampaignSchema.safeParse({ ...campaign, concepts, questions: [] }).success).toBe(false);
+  });
+});
+
+describe("DraftSchema", () => {
+  const draft = (concepts: { id: string; buildsOn: string[] }[]) => ({
+    id: "d1",
+    title: "Interfaces",
+    source: { title: "Open Data Structures", attribution: "opendatastructures.org" },
+    concepts: concepts.map((concept) => ({ ...concept, title: "t", summary: "s" })),
+    candidates: [],
+  });
+
+  it("accepts links to earlier concepts and rejects a cycle or a forward link", () => {
+    expect(DraftSchema.safeParse(draft([{ id: "a", buildsOn: [] }, { id: "b", buildsOn: ["a"] }])).success).toBe(true);
+    expect(DraftSchema.safeParse(draft([{ id: "a", buildsOn: ["b"] }, { id: "b", buildsOn: ["a"] }])).success).toBe(false);
+    expect(DraftSchema.safeParse(draft([{ id: "a", buildsOn: ["a"] }])).success).toBe(false);
   });
 });

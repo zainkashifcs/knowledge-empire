@@ -124,3 +124,15 @@ export function buildCampaign(draft: Draft, lecturer: string, at: string): Campa
   if (!parsed.success) throw new Error(`The campaign could not be built:\n${z.prettifyError(parsed.error)}`);
   return parsed.data;
 }
+
+/**
+ * A draft that arrived as a file. Approval is an act by a named person on this device, so every
+ * approval in the file is cleared and must be given again here.
+ * shortcut: the file's check verdicts are still trusted, re-run the checks on import once the PDF travels with the draft
+ */
+export function importDraft(draft: Draft): Draft {
+  const candidates = draft.candidates.map((c) =>
+    c.status === "approved" ? { ...c, status: "pending" as const, approvedBy: undefined, approvedAt: undefined } : c,
+  );
+  return { ...draft, candidates };
+}

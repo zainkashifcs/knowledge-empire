@@ -24,16 +24,28 @@ const matchKey = (text: string) =>
     .replace(/ *([,()[\]]) */g, "$1")
     .replace(/ +/g, " ");
 
+const isWordChar = (char: string | undefined) => char !== undefined && /[\p{L}\p{N}]/u.test(char);
+
+/** True if needle occurs in haystack without starting or ending in the middle of a word. */
+function holds(haystack: string, needle: string): boolean {
+  for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + 1)) {
+    const cutsStart = isWordChar(needle[0]) && isWordChar(haystack[at - 1]);
+    const cutsEnd = isWordChar(needle.at(-1)) && isWordChar(haystack[at + needle.length]);
+    if (!cutsStart && !cutsEnd) return true;
+  }
+  return false;
+}
+
 /** The 1-based page the quote starts on, or null if it is absent or too short. */
 export function findQuote(pages: string[], quote: string): number | null {
   if (normalise(quote).length < MIN_QUOTE_LENGTH) return null;
   const needle = matchKey(quote);
   const keys = pages.map(matchKey);
   for (let i = 0; i < pages.length; i++) {
-    if (keys[i].includes(needle)) return i + 1;
+    if (holds(keys[i], needle)) return i + 1;
     const next = keys[i + 1];
     // Joined raw, so a word hyphenated across the page break is rejoined too.
-    if (next !== undefined && !next.includes(needle) && matchKey(`${pages[i]}\n${pages[i + 1]}`).includes(needle)) {
+    if (next !== undefined && !holds(next, needle) && holds(matchKey(`${pages[i]}\n${pages[i + 1]}`), needle)) {
       return i + 1;
     }
   }

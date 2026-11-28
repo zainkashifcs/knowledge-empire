@@ -61,3 +61,20 @@ describe("questionRejection", () => {
     expect(questionRejection(withOption(0, { whyWrong: "nope" }))).toMatch(/must not have whyWrong/);
   });
 });
+
+describe("questionRejection answer leaks", () => {
+  it("catches an explanation that states the answer with different punctuation", () => {
+    const question = {
+      prompt: "Which rule does a queue follow when it removes an item?",
+      sourceQuote: "A FIFO queue removes items in the same order they were added to it.",
+      correctOptionId: "a",
+      options: [
+        { id: "a", text: "First-in, first-out" },
+        { id: "b", text: "Last-in, first-out", whyWrong: "The correct rule is first in, first out." },
+        { id: "c", text: "Smallest item first", whyWrong: "That describes a priority queue." },
+        { id: "d", text: "Random order", whyWrong: "The removal order is defined." },
+      ],
+    };
+    expect(questionRejection(question)).toBe("an explanation reveals the correct option");
+  });
+});

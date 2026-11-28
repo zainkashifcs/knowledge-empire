@@ -103,13 +103,9 @@ describe("hexStates", () => {
     expect(hexStates(campaign, [attempt("t1", "thin", true)]).thin).toBe("unavailable");
   });
 
-  it("ignores attempts on questions or concepts that no longer exist", () => {
-    const states = hexStates(campaign, [
-      attempt("gone", "root", true),
-      attempt("r1", "goneConcept", true),
-      attempt("m1", "root", true),
-    ]);
-    expect(states.root).toBe("open");
+  it("keeps a clear when the solved question is later withdrawn, and ignores concepts that are gone", () => {
+    expect(hexStates(campaign, [attempt("gone", "root", true)]).root).toBe("cleared");
+    expect(hexStates(campaign, [attempt("r1", "goneConcept", true)]).root).toBe("open");
   });
 
   it("does not mutate its inputs", () => {
@@ -203,10 +199,10 @@ describe("conceptRecords", () => {
       attempt("r1", "root", false),
       attempt("r2", "root", true),
       attempt("m1", "mid", false),
-      attempt("gone", "root", false),
+      attempt("gone", "root", false), // its question was withdrawn; the attempt still happened
     ]);
     expect(records.map((r) => r.conceptId)).toEqual(["root", "mid", "leaf", "thin", "afterThin"]);
-    expect(records[0]).toEqual({ conceptId: "root", attempts: 2, wrong: 1 });
+    expect(records[0]).toEqual({ conceptId: "root", attempts: 3, wrong: 2 });
     expect(records[1]).toEqual({ conceptId: "mid", attempts: 1, wrong: 1 });
     expect(records[2]).toEqual({ conceptId: "leaf", attempts: 0, wrong: 0 });
   });
@@ -239,9 +235,11 @@ describe("matchedFollowUps", () => {
     expect(matchedFollowUps(campaign, attempts)).toEqual({ fixed: 0, counted: 0 });
   });
 
-  it("ignores attempts on questions that no longer exist", () => {
+  it("counts a follow-up on a question that was later withdrawn, and ignores concepts that are gone", () => {
     const attempts = [matched(attempt("r1", "root", false), true), attempt("gone", "root", true)];
-    expect(matchedFollowUps(campaign, attempts)).toEqual({ fixed: 0, counted: 0 });
+    expect(matchedFollowUps(campaign, attempts)).toEqual({ fixed: 1, counted: 1 });
+    const elsewhere = [matched(attempt("x1", "goneConcept", false), true), attempt("x2", "goneConcept", true)];
+    expect(matchedFollowUps(campaign, elsewhere)).toEqual({ fixed: 0, counted: 0 });
   });
 });
 
