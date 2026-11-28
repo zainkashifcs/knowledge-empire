@@ -1,6 +1,8 @@
 import { conceptRecords, matchedFollowUps } from "@/lib/progress";
 import type { Attempt, Campaign, HexState } from "@/lib/schema";
-import { HEX_STYLE, hexTitle } from "./hex-style";
+import { BUTTON } from "./buttons";
+import { hexTitle } from "./hex-style";
+import { StateIcon } from "./state-icon";
 
 type Props = {
   campaign: Campaign;
@@ -9,7 +11,7 @@ type Props = {
   onReset: () => void;
 };
 
-const CELL = "border-b border-gray-400 px-2 py-1";
+const CELL = "border-b border-rule px-3 py-2";
 
 /** Built only from this device's attempt log. */
 export function YourRecord({ campaign, attempts, states, onReset }: Props) {
@@ -19,44 +21,46 @@ export function YourRecord({ campaign, attempts, states, onReset }: Props) {
   };
 
   return (
-    <details className="space-y-4 rounded border-2 border-current p-4">
-      <summary className="cursor-pointer font-bold">Your record</summary>
-      <Headline campaign={campaign} attempts={attempts} />
-      <table className="w-full text-left">
-        <caption className="sr-only">Attempts per concept</caption>
-        <thead>
-          <tr>
-            <th className={CELL}>Concept</th>
-            <th className={CELL}>Attempts</th>
-            <th className={CELL}>Wrong</th>
-            <th className={CELL}>State</th>
-          </tr>
-        </thead>
-        <tbody>
-          {campaign.concepts.map((concept, i) => {
-            const state = states[concept.id];
-            return (
-              <tr key={concept.id} data-concept-id={concept.id}>
-                <th scope="row" className={`${CELL} font-normal`}>
-                  {hexTitle(concept, state)}
-                </th>
-                <td className={CELL}>{records[i].attempts}</td>
-                <td className={CELL}>{records[i].wrong}</td>
-                <td className={CELL}>
-                  <span aria-hidden="true">{HEX_STYLE[state].glyph}</span> {state}
-                </td>
+    <details className="disclosure panel px-4 py-2 sm:px-6">
+      <summary className="font-display text-xl font-bold">Your record</summary>
+      <div className="space-y-5 pt-2 pb-4">
+        <Headline campaign={campaign} attempts={attempts} />
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[28rem] text-left">
+            <caption className="sr-only">Attempts per concept</caption>
+            <thead className="text-sm text-ink-soft">
+              <tr>
+                <th className={CELL}>Concept</th>
+                <th className={CELL}>Attempts</th>
+                <th className={CELL}>Wrong</th>
+                <th className={CELL}>State</th>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <button
-        type="button"
-        onClick={reset}
-        className="cursor-pointer rounded border-2 border-current px-3 py-1 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-      >
-        Reset my progress
-      </button>
+            </thead>
+            <tbody>
+              {campaign.concepts.map((concept, i) => {
+                const state = states[concept.id];
+                return (
+                  <tr key={concept.id} data-concept-id={concept.id}>
+                    <th scope="row" className={`${CELL} font-normal`}>
+                      {hexTitle(concept, state)}
+                    </th>
+                    <td className={`${CELL} tabular-nums`}>{records[i].attempts}</td>
+                    <td className={`${CELL} tabular-nums`}>{records[i].wrong}</td>
+                    <td className={CELL}>
+                      <span className="inline-flex items-center gap-1.5">
+                        <StateIcon state={state} className="size-4" /> {state}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <button type="button" onClick={reset} className={`${BUTTON} btn-small`}>
+          Reset my progress
+        </button>
+      </div>
     </details>
   );
 }
@@ -65,10 +69,10 @@ function Headline({ campaign, attempts }: Pick<Props, "campaign" | "attempts">) 
   const { fixed, counted } = matchedFollowUps(campaign, attempts);
   return (
     <div className="space-y-1">
-      <p className="text-lg font-bold" data-testid="headline-metric">
+      <p className="font-display text-2xl font-bold" data-testid="headline-metric">
         {counted === 0 ? "No data yet" : `${fixed} of ${counted} (${Math.round((fixed / counted) * 100)}%)`}
       </p>
-      <p className="text-sm">
+      <p className="max-w-prose text-sm text-ink-soft">
         Of the wrong answers where you said the explanation matched your thinking, how many you got
         right on your next try at that same concept. Wrong answers you have not followed up yet are
         not counted.

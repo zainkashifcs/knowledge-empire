@@ -68,7 +68,7 @@ export function EditForm({ candidate, reviewer, onDone }: Props) {
         );
       })}
       {error && (
-        <p role="alert" className="font-bold text-red-700 dark:text-red-400">
+        <p role="alert" className="alert">
           <span aria-hidden="true">⚠ </span>
           {error}
         </p>

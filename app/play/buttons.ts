@@ -1,6 +1,6 @@
-export const BUTTON =
-  "cursor-pointer rounded border-2 border-gray-900 px-4 py-2 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
+// Shared with the lecturer page; the classes live in app/globals.css.
+export const BUTTON = "btn";
 
-export const PRIMARY = `${BUTTON} bg-gray-900 text-white`;
+export const PRIMARY = "btn btn-primary";
 
-export const LINK = "cursor-pointer underline";
+export const LINK = "btn-link";

@@ -1,15 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { hexStates } from "@/lib/progress";
 import { ConceptList } from "./concept-list";
+import { ConnectionChip } from "./connection-chip";
 import { EscalationExport } from "./escalation-export";
 import { YourRecord } from "./your-record";
 import { HexMap } from "./hex-map";
 import { ImportCampaign } from "./import-campaign";
+import { MapDefs } from "./map-defs";
+import { MapKey } from "./map-key";
 import { QuestionDialog } from "./question-dialog";
 import { usePlay } from "./use-play";
 import { useQuestion } from "./use-question";
+import { ViewToggle } from "./view-toggle";
 
 function registerWorker() {
   if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
@@ -29,43 +34,56 @@ export default function PlayPage() {
 
   const states = play ? hexStates(play.campaign, attempts) : {};
   const View = listView ? ConceptList : HexMap;
+  const source = play?.campaign.source;
 
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold">{play?.campaign.title ?? "Loading campaign…"}</h1>
-        {play && (
-          <p className="text-sm">
-            Source: {play.campaign.source.title}. {play.campaign.source.attribution}{" "}
-            {play.campaign.source.url && (
-              <a href={play.campaign.source.url} className="underline">
-                {play.campaign.source.url}
-              </a>
+    <div className="flex flex-1 flex-col">
+      <MapDefs />
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-8 sm:py-8">
+        <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0 space-y-1">
+            <h1 className="text-2xl sm:text-3xl">{play?.campaign.title ?? "Loading campaign…"}</h1>
+            {source && (
+              <p className="max-w-prose text-sm text-ink-soft">
+                Source: {source.title}. {source.attribution}{" "}
+                {source.url && (
+                  <a href={source.url} className="underline">
+                    {source.url}
+                  </a>
+                )}
+              </p>
             )}
+          </div>
+          <ConnectionChip />
+        </header>
+        {error && (
+          <p role="alert" className="alert">
+            {error}
           </p>
         )}
-      </header>
-      {error && (
-        <p role="alert" className="font-bold text-red-700 dark:text-red-400">
-          {error}
-        </p>
-      )}
-      {play && (
-        <section className="space-y-4" aria-label="Concepts">
-          <button
-            type="button"
-            aria-pressed={listView}
-            onClick={() => setListView(!listView)}
-            className="cursor-pointer rounded border-2 border-current px-3 py-1 font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
-            List view
-          </button>
-          <View campaign={play.campaign} states={states} onOpen={question.open} />
-          <EscalationExport campaignId={play.campaign.id} escalations={play.progress.escalations} />
-          <YourRecord campaign={play.campaign} attempts={attempts} states={states} onReset={reset} />
-        </section>
-      )}
-      <ImportCampaign onImport={importCampaign} />
+        {play && (
+          <section className="space-y-6" aria-label="Concepts">
+            <div className="sheet panel grid gap-6 p-3 sm:p-6 lg:grid-cols-[1fr_15rem]">
+              <div className="space-y-4">
+                <ViewToggle listView={listView} onChange={setListView} />
+                <View campaign={play.campaign} states={states} onOpen={question.open} />
+              </div>
+              <MapKey />
+            </div>
+            <EscalationExport campaignId={play.campaign.id} escalations={play.progress.escalations} />
+            <YourRecord campaign={play.campaign} attempts={attempts} states={states} onReset={reset} />
+          </section>
+        )}
+      </main>
+      <footer className="mt-8 border-t border-rule">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-6 sm:px-8">
+          <ImportCampaign onImport={importCampaign} />
+          {/* No prefetch: the home page is not cached for offline play, so prefetching it would fail. */}
+          <Link href="/" prefetch={false} className="btn-link text-sm">
+            Knowledge Empire home
+          </Link>
+        </div>
+      </footer>
       <QuestionDialog
         session={question.session}
         onAnswer={question.answer}
@@ -73,6 +91,6 @@ export default function PlayPage() {
         onAnother={question.another}
         onClose={question.close}
       />
-    </main>
+    </div>
   );
 }

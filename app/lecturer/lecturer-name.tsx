@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { control } from "./styles";
 
 const NAME_KEY = "ke.lecturer-name";
 
@@ -27,9 +26,10 @@ export function useLecturerName(): [string, (name: string) => void] {
 }
 
 export function LecturerNameField({ name, onChange }: { name: string; onChange: (name: string) => void }) {
+  const named = name.trim() !== "";
   return (
-    <div className="space-y-1">
-      <label htmlFor="lecturer-name" className="block font-bold">
+    <div className="w-full space-y-1 sm:w-60">
+      <label htmlFor="lecturer-name" className="block text-sm font-bold">
         Your name
       </label>
       <input
@@ -40,18 +40,11 @@ export function LecturerNameField({ name, onChange }: { name: string; onChange: 
         value={name}
         onChange={(event) => onChange(event.target.value)}
         aria-describedby="lecturer-name-help"
-        className={control}
+        aria-invalid={!named}
+        className="field"
       />
-      <p id="lecturer-name-help" className="text-sm">
-        {name.trim() ? (
-          <>
-            <span aria-hidden="true">✓ </span>Approvals and publishes are recorded under this name.
-          </>
-        ) : (
-          <>
-            <span aria-hidden="true">⚠ </span>Required before you approve, edit or publish.
-          </>
-        )}
+      <p id="lecturer-name-help" className="sr-only">
+        {named ? "Approvals and publishes are recorded under this name." : "Required before you approve, edit or publish."}
       </p>
     </div>
   );

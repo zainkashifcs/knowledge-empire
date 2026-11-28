@@ -26,26 +26,26 @@ export function DraftTransfer({ draft, busy, onLoad }: Props) {
   }
 
   return (
-    <section className="space-y-2" aria-labelledby="draft-heading">
-      <h2 id="draft-heading" className="text-xl font-bold">
-        Draft file
-      </h2>
-      <div className="flex flex-wrap items-center gap-4">
-        <button type="button" className={button} disabled={!draft} onClick={() => draft && downloadJson("draft.json", draft)}>
-          Export draft
-        </button>
-        <label className="flex flex-wrap items-center gap-2 text-sm font-bold">
-          Import draft
-          <input type="file" accept="application/json,.json" disabled={busy} onChange={handleFile} className="text-sm font-normal" />
-        </label>
-      </div>
-      <p className="text-sm">Importing replaces the draft on this page.</p>
-      {error && (
-        <p role="alert" className="whitespace-pre-line font-bold text-red-700 dark:text-red-400">
-          <span aria-hidden="true">⚠ </span>
-          {error}
-        </p>
-      )}
-    </section>
+    <details open={!draft} className="disclosure panel px-4 py-2 sm:px-6">
+      <summary className="font-bold">Draft file: import or export</summary>
+      <section className="space-y-2 pb-3" aria-label="Draft file">
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="button" className={button} disabled={!draft} onClick={() => draft && downloadJson("draft.json", draft)}>
+            Export draft
+          </button>
+          <label className="flex flex-wrap items-center gap-2 text-sm font-bold">
+            Import draft
+            <input type="file" accept="application/json,.json" disabled={busy} onChange={handleFile} className="file-field font-normal" />
+          </label>
+        </div>
+        <p className="text-sm text-ink-soft">Importing replaces the draft on this page.</p>
+        {error && (
+          <p role="alert" className="alert whitespace-pre-line">
+            <span aria-hidden="true">⚠ </span>
+            {error}
+          </p>
+        )}
+      </section>
+    </details>
   );
 }

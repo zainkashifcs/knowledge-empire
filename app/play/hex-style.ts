@@ -1,15 +1,37 @@
 import type { Concept, HexState } from "@/lib/schema";
 
-type HexStyle = { glyph: string; fill: string; stroke: string; text: string; dashed?: boolean };
-
-// Every state has its own glyph and word as well as its colour.
-export const HEX_STYLE: Record<HexState, HexStyle> = {
-  open: { glyph: "○", fill: "#ffffff", stroke: "#1e40af", text: "#111827" },
-  contested: { glyph: "!", fill: "#fde68a", stroke: "#92400e", text: "#111827" },
-  cleared: { glyph: "✓", fill: "#166534", stroke: "#14532d", text: "#ffffff" },
-  fogged: { glyph: "≋", fill: "#4b5563", stroke: "#1f2937", text: "#ffffff" },
-  unavailable: { glyph: "—", fill: "#e5e7eb", stroke: "#4b5563", text: "#1f2937", dashed: true },
+type HexStyle = {
+  word: string; // shown under the title; the state is never colour or texture alone
+  fill: string; // SVG fill, possibly a pattern from MapDefs
+  stroke: string;
+  text: string;
+  dash?: string; // contested borders are disputed, so dashed; unavailable ones dotted
+  meaning: string; // for the map key
 };
+
+export const HEX_STYLE: Record<HexState, HexStyle> = {
+  open: { word: "Open", fill: "#fbfbf8", stroke: "#1b2836", text: "#1b2836", meaning: "ready to answer" },
+  contested: {
+    word: "Contested",
+    fill: "url(#contested-hatch)",
+    stroke: "#a3301c",
+    text: "#1b2836",
+    dash: "10 5",
+    meaning: "answered wrong; another question clears it",
+  },
+  cleared: { word: "Cleared", fill: "#2d5b48", stroke: "#1e4033", text: "#f2f3ee", meaning: "surveyed: answered right" },
+  fogged: { word: "Fogged", fill: "url(#fog-hatch)", stroke: "#4a5766", text: "#1b2836", meaning: "clear what it builds on first" },
+  unavailable: {
+    word: "Unavailable",
+    fill: "#e4e7de",
+    stroke: "#6a7480",
+    text: "#4a5766",
+    dash: "2 5",
+    meaning: "not enough approved questions yet",
+  },
+};
+
+export const STATE_ORDER: readonly HexState[] = ["open", "contested", "cleared", "fogged", "unavailable"];
 
 export const isPlayable = (state: HexState) => state !== "fogged" && state !== "unavailable";
 

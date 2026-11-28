@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Option } from "@/lib/schema";
-import { BUTTON, LINK, PRIMARY } from "./buttons";
+import { LINK, PRIMARY } from "./buttons";
 import { useFocusOnMount } from "./use-focus-on-mount";
 import type { Session } from "./use-question";
 import { WrongAnswer } from "./wrong-answer";
@@ -30,14 +30,16 @@ export function QuestionDialog({ session, onClose, ...handlers }: Props) {
       ref={ref}
       onClose={onClose}
       aria-labelledby="question-title"
-      className="m-auto w-[min(36rem,calc(100%-2rem))] rounded-lg bg-white p-6 text-gray-900 backdrop:bg-black/60"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(38rem,calc(100%-2rem))] rounded-lg border-2 border-ink bg-paper p-0 text-ink shadow-[0_18px_40px_-12px_rgb(27_40_54/0.45)]"
     >
       {session && (
-        <div className="space-y-4">
-          <h2 id="question-title" className="text-sm font-bold uppercase tracking-wide text-gray-700">
+        <div>
+          <h2 id="question-title" className="border-b border-rule bg-paper-deep px-5 py-3 text-lg text-sepia sm:px-6">
             {session.concept.title}
           </h2>
-          <Body key={session.question.id} session={session} onClose={onClose} {...handlers} />
+          <div className="p-5 sm:p-6">
+            <Body key={session.question.id} session={session} onClose={onClose} {...handlers} />
+          </div>
         </div>
       )}
     </dialog>
@@ -63,14 +65,14 @@ function Body({ session, onAnswer, onConfirm, onAnother, onClose }: Props & { se
   }
   return (
     <fieldset className="space-y-3">
-      <legend className="mb-3 text-xl font-bold">{question.prompt}</legend>
+      <legend className="mb-4 text-xl font-bold leading-snug">{question.prompt}</legend>
       {session.options.map((option, index) => (
         <button
           key={option.id}
           type="button"
           autoFocus={index === 0}
           onClick={() => onAnswer(option)}
-          className={`${BUTTON} block w-full bg-white text-left font-normal hover:bg-gray-100`}
+          className="btn min-h-14 w-full justify-start border-ink-soft bg-[#fbfbf8] px-4 py-3 text-left font-normal"
         >
           {option.text}
         </button>
@@ -85,9 +87,10 @@ function Body({ session, onAnswer, onConfirm, onAnother, onClose }: Props & { se
 function Cleared({ title, onClose }: { title: string; onClose: () => void }) {
   const result = useFocusOnMount<HTMLParagraphElement>();
   return (
-    <div className="space-y-4" role="status">
-      <p ref={result} tabIndex={-1} className="text-xl font-bold">
-        ✓ Correct. {title} is cleared.
+    <div className="space-y-5" role="status">
+      <p ref={result} tabIndex={-1} className="flex items-center gap-3 font-display text-2xl font-bold text-survey">
+        <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-survey text-xl text-paper">✓</span>
+        {` Correct. ${title} is cleared.`}
       </p>
       <button type="button" onClick={onClose} className={PRIMARY}>
         Continue
