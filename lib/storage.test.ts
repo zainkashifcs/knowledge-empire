@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "@/public/fixture-campaign.json";
-import { CampaignSchema, type Progress } from "@/lib/schema";
+import { CampaignSchema, ESCALATION_CHANNEL, type Progress } from "@/lib/schema";
 import {
+  announceEscalation,
   loadCampaign,
   loadProgress,
   publishCampaign,
@@ -60,5 +61,20 @@ describe("storage", () => {
     await vi.waitFor(() => expect(received).toEqual(["Republished"]));
     unsubscribe();
     expect(loadCampaign()?.title).toBe("Republished");
+  });
+
+  it("announces an escalation report on the escalation channel", async () => {
+    const received: unknown[] = [];
+    const listener = new BroadcastChannel(ESCALATION_CHANNEL);
+    listener.onmessage = (event) => received.push(event.data);
+    const report = { campaignId: campaign.id, escalations: [{ questionId: "q", optionId: "o", at: "t" }] };
+    announceEscalation(report);
+    await vi.waitFor(() => expect(received).toEqual([report]));
+    listener.close();
+  });
+
+  it("never throws when the channel is unavailable", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    expect(() => announceEscalation({ campaignId: "c", escalations: [] })).not.toThrow();
   });
 });

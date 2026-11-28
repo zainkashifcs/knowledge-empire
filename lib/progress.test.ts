@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { hexStates, nextQuestion, recordAttempt } from "@/lib/progress";
-import type { Attempt, Campaign, Progress, Question } from "@/lib/schema";
+import {
+  addEscalation,
+  conceptRecords,
+  hexStates,
+  markExplanation,
+  matchedFollowUps,
+  nextQuestion,
+  recordAttempt,
+} from "@/lib/progress";
+import type { Attempt, Campaign, Escalation, Progress, Question } from "@/lib/schema";
 
 const question = (id: string, conceptId: string): Question => ({
   id,
@@ -147,6 +155,86 @@ describe("nextQuestion", () => {
   it("ignores attempts on questions that no longer exist", () => {
     const attempts = [attempt("r1", "root", false), attempt("gone", "root", false)];
     expect(nextQuestion(campaign, "root", attempts)?.id).toBe("r2");
+  });
+});
+
+const progressOf = (attempts: Attempt[], escalations: Escalation[] = []): Progress =>
+  Object.freeze({ campaignId: "c1", attempts: Object.freeze(attempts) as Attempt[], escalations });
+
+const matched = (a: Attempt, value: boolean | null): Attempt => ({ ...a, explanationMatched: value });
+
+describe("markExplanation", () => {
+  it("returns a new Progress with only that wrong attempt changed", () => {
+    const before = progressOf([attempt("r1", "root", false), attempt("r2", "root", false)]);
+    const after = markExplanation(before, 1, true);
+    expect(after).not.toBe(before);
+    expect(after.attempts).toEqual([attempt("r1", "root", false), matched(attempt("r2", "root", false), true)]);
+    expect(after.attempts[0]).toBe(before.attempts[0]);
+    expect(before.attempts[1].explanationMatched).toBeNull();
+  });
+
+  it("leaves correct attempts and out-of-range indexes alone", () => {
+    const before = progressOf([attempt("r1", "root", true)]);
+    expect(markExplanation(before, 0, false).attempts).toEqual(before.attempts);
+    expect(markExplanation(before, 5, false).attempts).toEqual(before.attempts);
+  });
+});
+
+describe("addEscalation", () => {
+  it("appends without touching the original", () => {
+    const escalation: Escalation = { questionId: "r1", optionId: "b", note: "x", at: "t" };
+    const before = progressOf([]);
+    const after = addEscalation(before, escalation);
+    expect(after.escalations).toEqual([escalation]);
+    expect(before.escalations).toEqual([]);
+  });
+});
+
+describe("conceptRecords", () => {
+  it("counts live attempts and wrong answers per concept, in campaign order", () => {
+    const records = conceptRecords(campaign, [
+      attempt("r1", "root", false),
+      attempt("r2", "root", true),
+      attempt("m1", "mid", false),
+      attempt("gone", "root", false),
+    ]);
+    expect(records.map((r) => r.conceptId)).toEqual(["root", "mid", "leaf", "thin", "afterThin"]);
+    expect(records[0]).toEqual({ conceptId: "root", attempts: 2, wrong: 1 });
+    expect(records[1]).toEqual({ conceptId: "mid", attempts: 1, wrong: 1 });
+    expect(records[2]).toEqual({ conceptId: "leaf", attempts: 0, wrong: 0 });
+  });
+});
+
+describe("matchedFollowUps", () => {
+  it("reports no data when nothing qualifies", () => {
+    expect(matchedFollowUps(campaign, [])).toEqual({ fixed: 0, counted: 0 });
+  });
+
+  it("counts confirmed wrong answers by whether the next attempt on that concept was right", () => {
+    const attempts = [
+      matched(attempt("r1", "root", false), true),
+      attempt("m1", "mid", false), // other concept in between does not count as "next"
+      attempt("r2", "root", true),
+      matched(attempt("m1", "mid", false), true),
+      attempt("m2", "mid", false),
+    ];
+    expect(matchedFollowUps(campaign, attempts)).toEqual({ fixed: 1, counted: 2 });
+  });
+
+  it("skips unconfirmed or rejected explanations and wrong answers with no later attempt", () => {
+    const attempts = [
+      matched(attempt("r1", "root", false), false),
+      attempt("r2", "root", true),
+      matched(attempt("m1", "mid", false), null),
+      attempt("m2", "mid", true),
+      matched(attempt("l1", "leaf", false), true),
+    ];
+    expect(matchedFollowUps(campaign, attempts)).toEqual({ fixed: 0, counted: 0 });
+  });
+
+  it("ignores attempts on questions that no longer exist", () => {
+    const attempts = [matched(attempt("r1", "root", false), true), attempt("gone", "root", true)];
+    expect(matchedFollowUps(campaign, attempts)).toEqual({ fixed: 0, counted: 0 });
   });
 });
 

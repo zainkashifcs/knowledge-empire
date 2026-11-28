@@ -1,15 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { nextQuestion } from "@/lib/progress";
-import type { Attempt, Campaign, Concept, Option, Question } from "@/lib/schema";
+import { hexStates, nextQuestion } from "@/lib/progress";
+import type { Attempt, Campaign, Concept, Escalation, Option, Question } from "@/lib/schema";
 
 export type Session = {
   concept: Concept;
   question: Question;
   options: Option[]; // shuffled once, when the question is shown
   chosen: Option | null;
+  attemptIndex: number | null; // where the answer landed in the attempt log
+  replay: boolean; // the hex was already cleared when this question opened
 };
+
+const NOTE_LIMIT = 280;
 
 function shuffle<T>(items: readonly T[]): T[] {
   const copy = [...items];
@@ -20,19 +24,29 @@ function shuffle<T>(items: readonly T[]): T[] {
   return copy;
 }
 
+type Explain = (index: number, matched: boolean, escalation: Escalation | null) => void;
+
 /** The question on screen. Everything happens in event handlers, never during render. */
 export function useQuestion(
   campaign: Campaign | undefined,
   attempts: readonly Attempt[],
   record: (attempt: Attempt) => void,
+  explain: Explain,
 ) {
   const [session, setSession] = useState<Session | null>(null);
 
   function open(conceptId: string) {
     const concept = campaign?.concepts.find((c) => c.id === conceptId);
     const question = campaign && nextQuestion(campaign, conceptId, attempts);
-    if (!concept || !question) return;
-    setSession({ concept, question, options: shuffle(question.options), chosen: null });
+    if (!campaign || !concept || !question) return;
+    setSession({
+      concept,
+      question,
+      options: shuffle(question.options),
+      chosen: null,
+      attemptIndex: null,
+      replay: hexStates(campaign, attempts)[conceptId] === "cleared",
+    });
   }
 
   function answer(option: Option) {
@@ -45,11 +59,26 @@ export function useQuestion(
       at: new Date().toISOString(),
       explanationMatched: null,
     });
-    setSession({ ...session, chosen: option });
+    setSession({ ...session, chosen: option, attemptIndex: attempts.length });
+  }
+
+  /** "Was that your thinking?" A "no" carries an optional note to the lecturer. */
+  function confirm(matched: boolean, note: string) {
+    if (!session?.chosen || session.attemptIndex === null) return;
+    const trimmed = note.trim().slice(0, NOTE_LIMIT);
+    const escalation: Escalation | null = matched
+      ? null
+      : {
+          questionId: session.question.id,
+          optionId: session.chosen.id,
+          ...(trimmed ? { note: trimmed } : {}),
+          at: new Date().toISOString(),
+        };
+    explain(session.attemptIndex, matched, escalation);
   }
 
   const another = () => session && open(session.concept.id);
   const close = () => setSession(null);
 
-  return { session, open, answer, another, close };
+  return { session, open, answer, confirm, another, close };
 }

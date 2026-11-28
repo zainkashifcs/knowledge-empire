@@ -92,57 +92,182 @@ async function shownQuestion(dialog) {
 const hexLabel = (page, conceptId) =>
   page.locator(`svg [data-concept-id="${conceptId}"]`).getAttribute("aria-label");
 
-async function answerWrong(page, dialog) {
+const NOTE = "I thought the order of removal was the other way round.";
+
+/** What has keyboard focus right now. */
+const focused = (page) =>
+  page.evaluate(() => {
+    const el = document.activeElement;
+    return {
+      conceptId: el?.getAttribute("data-concept-id") ?? null,
+      text: el?.textContent?.trim() ?? "",
+      firstOption: el !== null && el === document.querySelector("dialog[open] fieldset button"),
+    };
+  });
+
+/** No wrong-answer screen may name, mark or hint at the right option. */
+async function checkNoReveal(dialog, question, where) {
+  const text = await dialog.innerText();
+  const correct = question.options.find((o) => o.id === question.correctOptionId);
+  // A one-letter option like "a" appears inside ordinary words, so short texts must match a whole element.
+  const shown = (await dialog.getByText(correct.text, { exact: true }).count()) > 0;
+  check(!shown && (correct.text.length < 4 || !text.includes(correct.text)), `${where} shows the correct option's text`);
+  check(!/correct/i.test(text), `${where} mentions "correct": ${text}`);
+  return text;
+}
+
+async function openWithKeyboard(page, target) {
+  await target.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.locator("dialog[open]");
+  await dialog.waitFor({ timeout: 5000 });
+  check((await focused(page)).firstOption, "Focus did not go to the first option when the dialog opened");
+  return dialog;
+}
+
+async function answerWrong(page, dialog, { replay = false } = {}) {
   const question = await shownQuestion(dialog);
   const wrong = question.options.find((o) => o.id !== question.correctOptionId);
   await dialog.getByRole("button", { name: wrong.text, exact: true }).click();
   await dialog.getByText(wrong.whyWrong, { exact: true }).waitFor({ timeout: 5000 });
-  const text = await dialog.innerText();
-  const correct = question.options.find((o) => o.id === question.correctOptionId);
-  check(!text.includes(correct.text), "Wrong-answer view shows the correct option's text");
-  check(!/correct/i.test(text), `Wrong-answer view mentions "correct": ${text}`);
+  const text = await checkNoReveal(dialog, question, "Wrong-answer view");
   const optionButtons = question.options.map((o) => dialog.getByRole("button", { name: o.text, exact: true }));
   for (const button of optionButtons) check((await button.count()) === 0, "Options are still shown after a wrong answer");
-  say(`wrong answer on "${question.id}": only its explanation is shown, nothing marked correct`);
-  return question;
+  check((await focused(page)).text === "! Not this one.", "Focus did not move to the result after answering");
+  if (replay) {
+    check(!text.includes("contested"), `Replay of a cleared hex says contested: ${text}`);
+  } else {
+    check(/is contested\. A different question on the same concept clears it\./.test(text), `No contested wording: ${text}`);
+  }
+  await dialog.getByText("Was that your thinking?").waitFor({ timeout: 5000 });
+  const tryAnother = dialog.getByRole("button", { name: "Try another question" });
+  check((await tryAnother.count()) === 0, '"Try another question" is offered before "Was that your thinking?" is answered');
+  say(`wrong answer on "${question.id}": only its explanation is shown, then "Was that your thinking?"`);
+  return { question, wrong };
 }
 
-async function answerRight(dialog, previous) {
+async function explain(dialog, question, matched) {
+  if (matched) {
+    await dialog.getByRole("button", { name: "Yes, that was my thinking" }).click();
+  } else {
+    await dialog.getByRole("button", { name: "No, something else" }).click();
+    await dialog.getByLabel(/What were you thinking\?/).fill(NOTE);
+    await dialog.getByRole("button", { name: "Send to lecturer" }).click();
+  }
+  await dialog.getByRole("button", { name: "Try another question" }).waitFor({ timeout: 5000 });
+  await checkNoReveal(dialog, question, "Explanation step");
+  say(`answered "Was that your thinking?" with ${matched ? "yes" : "no and a note"}`);
+}
+
+async function answerRight(page, dialog, previous) {
   await dialog.getByRole("button", { name: "Try another question" }).click();
   const question = await shownQuestion(dialog);
   check(question.id !== previous.id, "Try another question showed the same question again");
+  check((await focused(page)).firstOption, "Focus did not go to the first option of the new question");
   const correct = question.options.find((o) => o.id === question.correctOptionId);
   await dialog.getByRole("button", { name: correct.text, exact: true }).click();
   await dialog.getByText(/Correct\./).waitFor({ timeout: 5000 });
+  check((await focused(page)).text.startsWith("✓ Correct."), "Focus did not move to the result");
   await dialog.getByRole("button", { name: "Continue" }).click();
+  await dialog.waitFor({ state: "detached", timeout: 5000 });
   say(`right answer on "${question.id}"`);
 }
 
+/** Wrong, "Was that your thinking?", then right on another question. Returns the concept id. */
+async function wrongThenRight(page, hex, matched) {
+  const conceptId = await hex.getAttribute("data-concept-id");
+  const dialog = await openWithKeyboard(page, hex);
+  const { question, wrong } = await answerWrong(page, dialog);
+  check((await hexLabel(page, conceptId)).endsWith(", contested"), "Hex is not contested after a wrong answer");
+  await explain(dialog, question, matched);
+  await answerRight(page, dialog, question);
+  check((await focused(page)).conceptId === conceptId, "Closing the dialog did not return focus to the hex");
+  check((await hexLabel(page, conceptId)).endsWith(", cleared"), `Hex ${conceptId} is not cleared`);
+  return { conceptId, question, wrong };
+}
+
+async function checkEscalation(page, { question, wrong }) {
+  const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), `ke.progress.${fixture.id}`);
+  check(stored.escalations.length === 1, `Expected one stored escalation, found ${stored.escalations.length}`);
+  const [escalation] = stored.escalations;
+  check(escalation.questionId === question.id && escalation.optionId === wrong.id, "Escalation names the wrong question or option");
+  check(escalation.note === NOTE, "Escalation note was not stored");
+  check(stored.attempts[0].explanationMatched === false, "The wrong attempt did not store explanationMatched: false");
+  const heard = await page.evaluate(() => window.__heard);
+  check(heard.length === 1 && heard[0].campaignId === fixture.id, "No escalation report on the same-device channel");
+  check(heard[0].escalations[0].note === NOTE, "Channel report lacks the note");
+
+  await page.getByText("Escalations waiting: 1").waitFor({ timeout: 5000 });
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export for your lecturer" }).click(),
+  ]);
+  const report = JSON.parse(await readFile(await download.path(), "utf8"));
+  check(report.campaignId === fixture.id && report.escalations.length === 1, "Exported report is wrong");
+  say("escalation stored, heard on the channel, and exported as a file");
+}
+
+async function checkRecord(page, cleared) {
+  const panel = page.locator("details", { hasText: "Your record" });
+  await panel.locator("summary").click();
+  for (const concept of fixture.concepts) {
+    const cells = await panel.locator(`tr[data-concept-id="${concept.id}"] td`).allInnerTexts();
+    const expected = cleared.includes(concept.id) ? ["2", "1"] : ["0", "0"];
+    check(cells[0] === expected[0] && cells[1] === expected[1], `Record for ${concept.id} is ${cells.join(" / ")}`);
+    if (cleared.includes(concept.id)) check(cells[2].includes("cleared"), `Record state for ${concept.id} is ${cells[2]}`);
+  }
+  const headline = await panel.getByTestId("headline-metric").innerText();
+  check(headline === "1 of 1 (100%)", `Headline metric reads "${headline}"`);
+  say(`"Your record" shows 2 attempts, 1 wrong on ${cleared.join(" and ")}; headline 1 of 1`);
+}
+
 async function playOffline(page) {
+  await page.evaluate(() => {
+    window.__heard = [];
+    window.__channel = new BroadcastChannel("ke-escalations");
+    window.__channel.onmessage = (event) => window.__heard.push(event.data);
+  });
   const fogged = await page
     .locator('svg [role="img"][aria-label$=", fogged"]')
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-concept-id")));
   check(fogged.length > 0, "Expected some fogged hexes before playing");
-  const hex = page.locator('svg [role="button"][aria-label$=", open"]').first();
-  const conceptId = await hex.getAttribute("data-concept-id");
-  await hex.focus();
-  await page.keyboard.press("Enter");
-  const dialog = page.locator("dialog[open]");
-  await dialog.waitFor({ timeout: 5000 });
+  const openHex = () => page.locator('svg [role="button"][aria-label$=", open"]').first();
 
-  const first = await answerWrong(page, dialog);
-  check((await hexLabel(page, conceptId)).endsWith(", contested"), "Hex is not contested after a wrong answer");
-  await answerRight(dialog, first);
-  await dialog.waitFor({ state: "detached", timeout: 5000 });
-
-  check((await hexLabel(page, conceptId)).endsWith(", cleared"), `Hex ${conceptId} is not cleared`);
+  const first = await wrongThenRight(page, openHex(), false);
+  await checkEscalation(page, first);
   const roles = await Promise.all(
     fogged.map((id) => page.locator(`svg [data-concept-id="${id}"]`).getAttribute("role")),
   );
   const unfogged = fogged.filter((_, i) => roles[i] === "button");
   check(unfogged.length > 0, "No previously fogged hex became activatable");
-  say(`"${conceptId}" cleared; now activatable: ${unfogged.join(", ")}`);
-  return conceptId;
+  say(`"${first.conceptId}" cleared; now activatable: ${unfogged.join(", ")}`);
+
+  const second = await wrongThenRight(page, openHex(), true);
+  await checkRecord(page, [first.conceptId, second.conceptId]);
+  return first.conceptId;
+}
+
+/** Replays a cleared concept from the list view: no "contested" wording, state unchanged, focus returns. */
+async function replayFromList(page, conceptId) {
+  await page.getByRole("button", { name: "List view" }).click();
+  const button = page.locator(`ul button[data-concept-id="${conceptId}"]`);
+  const dialog = await openWithKeyboard(page, button);
+  const { question } = await answerWrong(page, dialog, { replay: true });
+  await checkNoReveal(dialog, question, "Replay view");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached", timeout: 5000 });
+  check((await focused(page)).conceptId === conceptId, "Escape did not return focus to the list button");
+  check((await button.getAttribute("aria-label")).endsWith(", cleared"), "A wrong replay changed a cleared hex");
+  say(`list view: wrong replay of "${conceptId}" kept it cleared; Escape returned focus`);
+}
+
+async function resetProgress(page) {
+  await page.locator("details summary", { hasText: "Your record" }).click(); // collapsed again after the reload
+  page.once("dialog", (prompt) => prompt.accept());
+  await page.getByRole("button", { name: "Reset my progress" }).click();
+  await page.getByTestId("headline-metric").getByText("No data yet").waitFor({ timeout: 5000 });
+  check((await page.getByText(/Escalations waiting/).count()) === 0, "Escalations survived a reset");
+  say("reset cleared attempts and escalations");
 }
 
 /** A hard reload: the whole document again, with the HTTP cache bypassed. */
@@ -184,10 +309,11 @@ async function main(server, base) {
     await reloadOffline(page, cdp);
     check((await hexLabel(page, conceptId)).endsWith(", cleared"), "Progress did not survive an offline reload");
     say("reloaded again offline; progress survived");
+    await replayFromList(page, conceptId);
+    await resetProgress(page);
 
-    const essential = failed.filter((url) => !new URL(url).pathname.startsWith("/favicon"));
-    check(essential.length === 0, `Requests failed while offline:\n${essential.join("\n")}`);
-    if (failed.length > 0) say(`non-essential requests that failed offline: ${failed.join(", ")}`);
+    check(failed.length === 0, `Requests failed while offline:\n${failed.join("\n")}`);
+    say("no request failed while offline");
   } finally {
     await browser.close();
   }
