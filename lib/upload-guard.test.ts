@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readUpload } from "@/lib/upload-guard";
+import { checkAccess, readUpload } from "@/lib/upload-guard";
 
 function request(code: string | null, file: Blob) {
   const body = new FormData();
@@ -37,6 +37,17 @@ describe("readUpload", () => {
   it("rejects a non-PDF type and a PDF type without the magic bytes", async () => {
     expect(await status(request("open-sesame", new Blob(["hi"], { type: "text/plain" })))).toBe(415);
     expect(await status(request("open-sesame", new Blob(["hello"], { type: "application/pdf" })))).toBe(415);
+  });
+
+  it("checkAccess fails closed without the named key and checks the code for a JSON route", () => {
+    const json = (code: string | null) =>
+      new Request("http://localhost/api/narrate", { method: "POST", headers: code === null ? {} : { "x-lecturer-code": code } });
+    vi.stubEnv("ELEVENLABS_API_KEY", "");
+    expect(checkAccess(json("open-sesame"), "ELEVENLABS_API_KEY")?.status).toBe(503);
+    vi.stubEnv("ELEVENLABS_API_KEY", "test-only");
+    expect(checkAccess(json(null), "ELEVENLABS_API_KEY")?.status).toBe(401);
+    expect(checkAccess(json("open-sesame!"), "ELEVENLABS_API_KEY")?.status).toBe(401);
+    expect(checkAccess(json("open-sesame"), "ELEVENLABS_API_KEY")).toBeNull();
   });
 
   it("returns the form and bytes of a real PDF", async () => {

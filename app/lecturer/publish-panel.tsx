@@ -4,6 +4,7 @@ import { useState } from "react";
 import { buildCampaign, readiness } from "@/lib/review";
 import type { Campaign, Draft } from "@/lib/schema";
 import { publishCampaign } from "@/lib/storage";
+import { cachedClipKeys } from "./audio-cache";
 import { downloadJson } from "./files";
 import { LecturerNameField } from "./lecturer-name";
 
@@ -32,15 +33,17 @@ export function PublishBar({ draft, lecturer, onLecturer, status, announce }: Pr
   const named = lecturer.trim() !== "";
   const canPublish = named && draft !== null && draft.concepts.length > 0;
 
-  function publish() {
+  async function publish() {
     if (!draft) return;
     try {
-      const campaign = buildCampaign(draft, lecturer, new Date().toISOString());
+      // Only clips already in this browser are listed; Publish never waits for audio to be made.
+      const campaign = await buildCampaign(draft, lecturer, new Date().toISOString(), await cachedClipKeys());
       publishCampaign(campaign);
       setPublished(campaign);
       setError(null);
       const ready = readiness(draft);
-      announce(`Published ${campaign.questions.length} questions; ${ready.filter((r) => r.playable).length} of ${ready.length} hexes playable.`);
+      const clips = campaign.narration ? ` ${campaign.narration.clips.length} read-aloud clips listed.` : "";
+      announce(`Published ${campaign.questions.length} questions; ${ready.filter((r) => r.playable).length} of ${ready.length} hexes playable.${clips}`);
     } catch (caught) {
       setError(messageOf(caught));
       announce("Publishing failed. See the message beside Publish campaign.");

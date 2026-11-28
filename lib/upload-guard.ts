@@ -16,13 +16,22 @@ function isPdf(bytes: Uint8Array): boolean {
   return new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-";
 }
 
-/** The form and PDF bytes, or the error response to send. Fails closed when the server is not configured. */
-export async function readUpload(request: Request): Promise<Upload | Response> {
+const SERVICE = { GEMINI_API_KEY: "Generation", ELEVENLABS_API_KEY: "Read-aloud audio" } as const;
+
+/** The error response to send, or null when the request carries the lecturer code. Fails closed when the server lacks the code or `key`. */
+export function checkAccess(request: Request, key: keyof typeof SERVICE): Response | null {
   const expected = process.env.LECTURER_CODE;
-  if (!expected || !process.env.GEMINI_API_KEY) return fail(503, "Generation is not configured on this server.");
+  if (!expected || !process.env[key]) return fail(503, `${SERVICE[key]} is not configured on this server.`);
   if (!sameCode(request.headers.get("x-lecturer-code") ?? "", expected)) {
     return fail(401, "Missing or wrong lecturer access code.");
   }
+  return null;
+}
+
+/** The form and PDF bytes, or the error response to send. Fails closed when the server is not configured. */
+export async function readUpload(request: Request): Promise<Upload | Response> {
+  const denied = checkAccess(request, "GEMINI_API_KEY");
+  if (denied) return denied;
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES + 64 * 1024) {
     return fail(413, `The upload is larger than ${MAX_UPLOAD_LABEL}.`);
   }
