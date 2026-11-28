@@ -26,6 +26,7 @@ The lecture PDF is sent to Google’s Gemini API during generation.
 - Deterministic checks validate question structure and wording. [`lib/checks.ts`](lib/checks.ts)
 - Gemini generates questions and a second model answers them blind. [`lib/pipeline.ts`](lib/pipeline.ts)
 - Publishing includes only approved questions that passed both checks. [`lib/review.ts`](lib/review.ts)
+- Questions that pass still get advisory hints for the lecturer: the answer is the longest option, the answer repeats the quote, the question is about the document, or two questions share a quote. Hints never reject anything. [`lib/item-flags.ts`](lib/item-flags.ts)
 - The model treats the uploaded PDF as data. Requests require the lecturer code and uploads have size limits. [`lib/gemini.ts`](lib/gemini.ts) and [`lib/upload-guard.ts`](lib/upload-guard.ts)
 - The app validates campaign files on import. [`lib/schema.ts`](lib/schema.ts)
 
@@ -63,7 +64,10 @@ AI coding agents wrote the code under human direction and review. The team used 
 
 - The quote check and the blind check run when a question is generated. If the lecturer edits the wording afterwards, the checks are not run again; the card says it was edited and the lecturer must approve it again.
 - A draft file carries its check results with it, and they are trusted on import. Approvals are not: they are cleared, and must be given again on that device.
-- The blind check rejected nothing in the recorded run, so on that lecture it added little beyond the quote check.
+- The blind check rejected nothing in the recorded run, so on that lecture it added little beyond the quote check. The second model reads the same PDF; it is blind only to the answer key.
+- The explanation shown for each wrong option is checked for wording, not against the PDF. Only the correct answer has a source quote.
+- A hex is cleared by one right answer and stays cleared. A student can get there by elimination, so "cleared" does not show understanding. [`content/hand-check.md`](content/hand-check.md) has the numbers and a question-by-question review of the recorded run.
+- [`content/ods-interfaces.curated.draft.json`](content/ods-interfaces.curated.draft.json) is the recorded run with 11 questions reworded by Claude Fable 5.2 for a person to read and approve. Their keys, quotes and check results are the recorded ones.
 - The free Gemini tier allows 20 requests a day per model. One full run uses about 15.
 - Read-aloud clips are stored in the browser that made them. A campaign file moved to another device plays with that device's own voice unless the clips are bundled with the site (`npm run bundle:campaign`).
 

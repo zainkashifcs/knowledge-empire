@@ -2,7 +2,7 @@
 // mode reads one and keeps a Progress on the device. Nothing else crosses over.
 import { z } from "zod";
 
-/** Hexes sit in fixed 2-3-2 slots, so a campaign holds at most seven concepts. */
+/** Hexes are placed by prerequisite depth in three rows of at most three (lib/hex.ts); a campaign holds at most seven concepts. */
 export const MAX_CONCEPTS = 7;
 /** A hex is playable only once it has this many approved questions: one to attempt, one to clear a wrong answer. */
 export const MIN_QUESTIONS_PER_CONCEPT = 2;

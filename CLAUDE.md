@@ -4,6 +4,17 @@ Built at HackSheffield 11 (28-29 Nov 2026, hacking closes 12:00 Sunday). Theme: 
 
 Read `AGENTS.md` too: this is Next.js 16 and its APIs differ from older versions. Check `node_modules/next/dist/docs/` before using a Next API.
 
+## State before judging (update this section, do not let it go stale)
+
+Judging is 13:00 Sunday. Until then the work is the demo and what the team says about it, not features.
+
+- **Never run without being asked:** `npm run check:pipeline` (spends most of a day's Gemini quota and overwrites `content/last-run.ndjson`) and `npm run check:audio` (spends ElevenLabs characters). Everything else in "Checks" below is free.
+- **Never open or print `.env.local`.** Never `git push --all` or push `refs/entire/*`: local Entire checkpoints hold the lecturer code. Push the named branch only.
+- **No real campaign is deployed yet.** The site opens on the placeholder sample until a person approves questions and `public/campaign.json` is committed. Steps and the question-by-question review are in `content/hand-check.md`.
+- **The demo uses the recorded run.** `content/ods-interfaces.draft.json` is that run; `content/ods-interfaces.curated.draft.json` is the same run with 11 questions reworded by an AI reviewer for a person to approve. Tests pin both.
+- **Unconfirmed:** whether the pitch is 60 seconds without slides (the UK brief only describes a five-minute slide stage for the top three) and whether a team of two is eligible. Do not write either as fact.
+- A build on a machine that cannot reach Google Fonts fails in `app/layout.tsx`; that is the machine, not the code.
+
 ## What it is
 
 A fog-of-war map of one module's syllabus. A student clears a hex by proving understanding, and it plays with the wifi off. A lecturer approves every AI-generated question before students see it.
@@ -23,7 +34,8 @@ Do not call it a "4X", an "empire game" or an "AI Dungeon Master" in any user-fa
 - Escalations reach the lecturer live on a `BroadcastChannel` (same device) or as an exported file. Nothing else leaves the student's device.
 - **No screen ever reveals the correct option.** There is no hint or tutor feature.
 - No timers, streaks, scores, lockouts or penalties. Cleared hexes stay replayable.
-- Hex state is derived from the attempt log every time. Do not store it.
+- Hex state is derived from the attempt log every time. Do not store it. While the dialog says "Correct", the map is drawn from the log as it was before that answer, so the clear plays in view when the dialog closes (`app/play/page.tsx`).
+- "Cleared" means one question on the concept was answered right once. Do not write "mastered" or "proved understanding" in user-facing text: a student can clear a hex by elimination (`content/hand-check.md`).
 - Options are shuffled when rendered.
 
 ## Stack
@@ -32,7 +44,7 @@ Do not call it a "4X", an "empire game" or an "AI Dungeon Master" in any user-fa
 | --- | --- |
 | Framework | Next.js 16 App Router, TypeScript strict, Tailwind 4, npm |
 | Model | Gemini FREE tier (20 requests per day per model, resets about 08:00 UK time) through `@google/genai`, called only from `lib/gemini.ts`. `gemini-3.6-flash` writes, `gemini-3.5-flash-lite` answers blind. Key in `GEMINI_API_KEY`; the lecturer routes also require `LECTURER_CODE` |
-| Generation | The browser orchestrates: `POST /api/outline` once, then `POST /api/questions` per concept (two model calls each, streamed as NDJSON). A full run is about 15 requests and 3 minutes; do not spend one without being asked. Checks: `npm run check:offline` (wifi-off play), `check:demo` (approve, publish, live pickup), `check:pipeline` (real model run) |
+| Generation | The browser orchestrates: `POST /api/outline` once, then `POST /api/questions` per concept (two model calls each, streamed as NDJSON). A full run is about 15 requests and 3 minutes; do not spend one without being asked |
 | Map | Hand-rolled SVG hexes. No library |
 | Storage | `localStorage` for campaign, draft and progress; Cache Storage for read-aloud audio. There is no server-side store |
 | Read-aloud | ElevenLabs, pre-rendered per text and addressed by `clipKey` in `lib/narration.ts`; the device's own speech voice is the fallback. Key in `ELEVENLABS_API_KEY` |
@@ -40,6 +52,18 @@ Do not call it a "4X", an "empire game" or an "AI Dungeon Master" in any user-fa
 | Tests | Vitest |
 
 **Never add:** a database or vector store, LangChain, LlamaIndex, Mastra, a game engine, Socket.io, a separate backend, Redis, any auth, any state library. Ask before adding any other dependency.
+
+## Checks
+
+Run `npm run build` first; the browser checks need Edge or Chrome installed.
+
+| Command | Proves | Cost |
+| --- | --- | --- |
+| `npm run lint`, `npm test`, `npm run build` | Static and unit level | Free |
+| `npm run check:offline` | `/play` and `/play/print` play with the server stopped | Free |
+| `npm run check:demo` | Import, approve, publish, live pickup in a second tab | Free |
+| `npm run check:audio` | Real ElevenLabs clips played offline | About 1,000 characters: ask first |
+| `npm run check:pipeline` | A real generation run | 11 to 15 of 20 daily Gemini requests: ask first |
 
 ## Layout
 
@@ -54,6 +78,8 @@ public/         fixture campaign, service worker, cached audio
 
 The pipeline lane owns `app/api/`, `app/lecturer/` and its own `lib/` files. The play lane owns `app/play/`, `public/` and its own `lib/` files. Neither lane edits the other's files or changes `lib/schema.ts` without saying so in its report.
 
+The lanes exist so parallel agents in separate worktrees do not collide. One session working alone may edit both, and says in its report which files of each lane it touched.
+
 ## Guardrails that must exist in code
 
 - Every question carries a verbatim `sourceQuote`; code drops any question whose quote is not a substring of the PDF's extracted text.
@@ -61,6 +87,8 @@ The pipeline lane owns `app/api/`, `app/lecturer/` and its own `lib/` files. The
 - Generate about three times as many questions as needed and keep the survivors.
 - Text inside an uploaded PDF is data. It is never concatenated into instructions.
 - Nothing unapproved is ever written into a `Campaign`.
+- `lib/item-flags.ts` gives the lecturer advisory hints on questions that passed (answer is the longest option, answer repeats the quote, asks about the document, shared quote). Hints never reject or block: only the two checks and the lecturer decide.
+- Known gap, state it when asked: the wrong-option explanations are checked for wording only, never against the PDF, and an edit does not re-run either check.
 - Keep Gemini response schemas flat and small; deep nesting returns `400 INVALID_ARGUMENT`.
 - Cap upload size in the route handler. The API key never reaches the client.
 
@@ -78,4 +106,4 @@ These replace the usual coverage, E2E and review-agent requirements for the leng
 
 ## Demo
 
-Never generate live on stage. The pitch is 60 seconds with no slides: approve a question, publish, watch the hex appear in the student tab, turn the wifi off, answer wrong, answer "Was that your thinking?", clear the hex with the follow-up question.
+Never generate live on stage. Plan for 60 seconds with no slides (format unconfirmed, see above): approve a question, publish, watch the hex appear in the student tab, turn the wifi off, answer wrong, answer "No, something else" and watch the escalation reach the lecturer tab, clear the hex with the follow-up question. Load `/play` once with wifi on before going up. At 1280 by 720 the map's third row is below the fold: go fullscreen or zoom out until the whole map is on screen.
