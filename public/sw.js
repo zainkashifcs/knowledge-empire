@@ -1,8 +1,9 @@
 // Offline support for /play only (registered with scope /play, production builds only).
-// Handles four kinds of request and lets everything else, including /api/* and
+// Handles the play shell and campaign files. Everything else, including /api/* and
 // /lecturer, go straight to the network uncached.
-const CACHE = "ke-play-v2";
+const CACHE = "ke-play-v3";
 const PAGE = "/play";
+const CAMPAIGN = "/campaign.json";
 const FIXTURE = "/fixture-campaign.json";
 const FAVICON = "/favicon.ico";
 const STATIC = "/_next/static/";
@@ -18,8 +19,8 @@ async function precache() {
   await cache.put(PAGE, page);
   await cache.add(FIXTURE);
   await cache.add(FAVICON);
-  // A stray match (say a bare directory prefix) must not abort the install.
-  await Promise.allSettled([...assets].map((url) => cache.add(url)));
+  // The campaign is optional, and a stray asset match must not abort the install.
+  await Promise.allSettled([CAMPAIGN, ...assets].map((url) => cache.add(url)));
 }
 
 self.addEventListener("install", (event) => {
@@ -53,6 +54,14 @@ async function networkFirst(request, key) {
   return Promise.race([fresh.catch(() => cached), stalled]);
 }
 
+async function campaignResponse(request, path) {
+  if (!self.navigator.onLine) {
+    const cache = await caches.open(CACHE);
+    return (await cache.match(path, { ignoreVary: true })) ?? new Response(null, { status: 404 });
+  }
+  return networkFirst(request, path);
+}
+
 // Build assets have content hashes in their names, so a cached copy never goes stale.
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
@@ -69,8 +78,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (request.mode === "navigate" && url.pathname === PAGE) {
     event.respondWith(networkFirst(request, PAGE));
-  } else if (url.pathname === FIXTURE) {
-    event.respondWith(networkFirst(request, FIXTURE));
+  } else if (url.pathname === CAMPAIGN || url.pathname === FIXTURE) {
+    event.respondWith(campaignResponse(request, url.pathname));
   } else if (url.pathname.startsWith(STATIC)) {
     event.respondWith(cacheFirst(request));
   } else if (url.pathname === FAVICON) {

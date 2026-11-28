@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { addEscalation, emptyProgress, markExplanation, recordAttempt } from "@/lib/progress";
 import {
-  CampaignSchema,
   type Attempt,
   type Campaign,
   type Escalation,
@@ -11,6 +10,7 @@ import {
 } from "@/lib/schema";
 import {
   announceEscalation,
+  loadBundledCampaign,
   loadCampaign,
   loadProgress,
   saveCampaign,
@@ -26,17 +26,6 @@ const withProgress = (campaign: Campaign): Play => ({
   progress: loadProgress(campaign.id) ?? emptyProgress(campaign.id),
 });
 
-/** The stored campaign, or the sample one fetched and stored on first visit. */
-async function initialCampaign(): Promise<Campaign> {
-  const stored = loadCampaign();
-  if (stored) return stored;
-  const response = await fetch("/fixture-campaign.json");
-  if (!response.ok) throw new Error(`fixture request failed with ${response.status}`);
-  const campaign = CampaignSchema.parse(await response.json());
-  saveCampaign(campaign);
-  return campaign;
-}
-
 const updatedMessage = (campaign: Campaign) =>
   `Your lecturer updated the map at ${new Date(campaign.publishedAt).toLocaleTimeString()}.`;
 
@@ -49,10 +38,17 @@ export function usePlay() {
 
   useEffect(() => {
     let active = true;
-    initialCampaign()
-      .then((campaign) => active && setPlay(withProgress(campaign)))
+    const stored = loadCampaign();
+    (stored ? Promise.resolve(stored) : loadBundledCampaign())
+      .then((campaign) => {
+        if (!active) return;
+        const latest = stored ?? loadCampaign();
+        if (!latest) saveCampaign(campaign);
+        setPlay(withProgress(latest ?? campaign));
+      })
       .catch(() => active && setError("Could not load a campaign. Connect once, then reload."));
     const unsubscribe = subscribeCampaign((campaign) => {
+      active = false;
       setPlay(withProgress(campaign));
       setNotice(updatedMessage(campaign));
     });

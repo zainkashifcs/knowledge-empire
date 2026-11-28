@@ -29,6 +29,18 @@ export function loadCampaign(): Campaign | null {
   return read(CAMPAIGN_KEY, CampaignSchema);
 }
 
+async function fetchCampaign(url: string): Promise<Campaign> {
+  const response = await fetch(url);
+  // Let the optional campaign's 404 body finish before loading the fixture.
+  const body = await response.text();
+  if (!response.ok) throw new Error(`Campaign request failed with ${response.status}`);
+  return CampaignSchema.parse(JSON.parse(body));
+}
+
+export function loadBundledCampaign(): Promise<Campaign> {
+  return fetchCampaign("/campaign.json").catch(() => fetchCampaign("/fixture-campaign.json"));
+}
+
 /** Throws if storage is full or blocked, so callers can tell the user. */
 export function saveCampaign(campaign: Campaign): void {
   localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(campaign));

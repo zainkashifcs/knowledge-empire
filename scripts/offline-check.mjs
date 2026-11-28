@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { AUDIO_CACHE, NARRATION_VOICE, clipUrl } from "../lib/narration.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const fixture = JSON.parse(await readFile(`${root}/public/fixture-campaign.json`, "utf8"));
@@ -83,7 +84,7 @@ async function launchBrowser() {
 
 /** The fixture question whose prompt is on screen. */
 async function shownQuestion(dialog) {
-  const prompt = await dialog.locator("legend").innerText();
+  const prompt = await dialog.locator("#question-prompt").innerText();
   const question = fixture.questions.find((q) => q.prompt === prompt.trim());
   check(question, `Question on screen is not in the fixture: ${prompt}`);
   return question;
@@ -139,12 +140,122 @@ async function openWithKeyboard(page, target) {
   return dialog;
 }
 
+function silentWav() {
+  const sampleRate = 8000;
+  const dataSize = sampleRate / 5 * 2;
+  const bytes = Buffer.alloc(44 + dataSize);
+  bytes.write("RIFF", 0);
+  bytes.writeUInt32LE(bytes.length - 8, 4);
+  bytes.write("WAVEfmt ", 8);
+  bytes.writeUInt32LE(16, 16);
+  bytes.writeUInt16LE(1, 20); // PCM
+  bytes.writeUInt16LE(1, 22); // mono
+  bytes.writeUInt32LE(sampleRate, 24);
+  bytes.writeUInt32LE(sampleRate * 2, 28);
+  bytes.writeUInt16LE(2, 32);
+  bytes.writeUInt16LE(16, 34);
+  bytes.write("data", 36);
+  bytes.writeUInt32LE(dataSize, 40);
+  return [...bytes];
+}
+
+async function seedPromptClip(page) {
+  const question = fixture.questions[0];
+  const [promptKey, uncachedOptionKey] = await page.evaluate(async ({ voice, texts }) => {
+    return Promise.all(texts.map(async (text) => {
+      const normalized = text.normalize("NFKC").replace(/\s+/g, " ").trim();
+      const bytes = new TextEncoder().encode(`${voice}\n${normalized}`);
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+      return Array.from(hash.slice(0, 16), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    }));
+  }, { voice: NARRATION_VOICE.id, texts: [question.prompt, question.options[0].text] });
+  await page.evaluate(async ({ cacheName, url, bytes }) => {
+    const cache = await caches.open(cacheName);
+    await cache.put(url, new Response(Uint8Array.from(bytes), { headers: { "Content-Type": "audio/wav" } }));
+  }, { cacheName: AUDIO_CACHE, url: clipUrl(promptKey), bytes: silentWav() });
+  return uncachedOptionKey;
+}
+
+async function checkOptionControls(dialog, question) {
+  const buttons = dialog.getByRole("group", { name: question.prompt }).getByRole("button");
+  check(await buttons.count() === question.options.length * 2 + 1, "Unexpected number of answer, Listen or Close buttons");
+  let expectedAttributes;
+  for (const option of question.options) {
+    const answer = dialog.getByRole("button", { name: option.text, exact: true });
+    const listen = dialog.getByRole("button", { name: `Listen to option: ${option.text}`, exact: true });
+    check(await answer.count() === 1 && await listen.count() === 1, "Every option needs one answer and one Listen button");
+    const attributes = await answer.evaluate((button) => {
+      const row = button.parentElement;
+      const sibling = button.nextElementSibling;
+      if (row.children.length !== 2 || sibling?.tagName !== "BUTTON") return null;
+      if (sibling.textContent.trim() !== `Listen to option: ${button.textContent.trim()}`) return null;
+      const describe = (element) => [...element.attributes].map(({ name, value }) => [name, value]);
+      return [row, ...row.querySelectorAll("*")].map(describe);
+    });
+    check(attributes, "The option's Listen button is not next to its answer button");
+    const signature = JSON.stringify(attributes);
+    expectedAttributes ??= signature;
+    check(signature === expectedAttributes && !/correct|why.?wrong/i.test(signature), "Option attributes reveal answer information");
+  }
+}
+
+async function checkOfflineAudio(page, failed, clipRequests) {
+  const before = (await storedProgress(page))?.attempts.length ?? 0;
+  const expected = fixture.questions[0];
+  const dialog = await openWithKeyboard(page, page.locator(`svg [data-concept-id="${expected.conceptId}"]`));
+  const question = await shownQuestion(dialog);
+  check(question.id === expected.id, "The first question does not match the cached prompt");
+  await dialog.getByText("Voice: ElevenLabs (Alice)", { exact: true }).waitFor({ timeout: 5000 });
+  await checkOptionControls(dialog, question);
+
+  const prompt = dialog.getByRole("button", { name: "Listen to the question", exact: true });
+  await page.keyboard.press("Shift+Tab");
+  check(await prompt.evaluate((element) => element === document.activeElement), "Prompt Listen must precede the first answer in tab order");
+  await page.keyboard.press("Tab");
+  check((await focused(page)).firstOption, "The first answer must follow prompt Listen");
+  await page.keyboard.press("Tab");
+  check(await dialog.evaluate((element) => document.activeElement === element.querySelector("fieldset button + button")),
+    "An option's Listen button must follow its answer button in tab order");
+
+  const audio = dialog.locator("audio");
+  check(await audio.count() === 1, "Expected one shared audio element");
+  // Loop only in the test so the short clip is still playing when we replace or stop it.
+  await audio.evaluate((element) => { element.loop = true; });
+  const waitForBlob = () => page.waitForFunction(() => {
+    const element = document.querySelector("dialog audio");
+    return element?.src.startsWith("blob:") && !element.paused && element.readyState >= 2;
+  }, null, { timeout: 5000 });
+  const unanswered = async () => {
+    check((await shownQuestion(dialog)).id === question.id, "Listening changed the displayed question");
+    check(((await storedProgress(page))?.attempts.length ?? 0) === before, "Listening recorded an answer");
+  };
+  await prompt.click();
+  await waitForBlob();
+  check(await prompt.getAttribute("aria-pressed") === "true", "Playing prompt was not marked as pressed");
+  await unanswered();
+
+  await dialog.getByRole("button", { name: `Listen to option: ${question.options[0].text}`, exact: true }).click();
+  check(await audio.evaluate((element) => element.paused && !element.hasAttribute("src")), "Listening to an option did not stop the prompt");
+  await unanswered();
+  check(failed.length === 0 && clipRequests.length === 0,
+    `Listening made requests offline:\n${[...failed, ...clipRequests].join("\n")}`);
+
+  await prompt.click();
+  await waitForBlob();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached", timeout: 5000 });
+  check(await page.locator("audio").evaluate((element) => element.paused && !element.hasAttribute("src")), "Closing the dialog did not stop and release audio");
+  say("offline read-aloud played the cached prompt, left the question unanswered and stopped on close");
+}
+
 async function answerWrong(page, dialog, { replay = false } = {}) {
   const question = await shownQuestion(dialog);
   const wrong = question.options.find((o) => o.id !== question.correctOptionId);
   await dialog.getByRole("button", { name: wrong.text, exact: true }).click();
   await dialog.getByText(wrong.whyWrong, { exact: true }).waitFor({ timeout: 5000 });
   const text = await checkNoReveal(dialog, question, "Wrong-answer view");
+  check((await dialog.getByRole("button", { name: "Listen to the explanation", exact: true }).count()) === 1,
+    "Expected one Listen button for the chosen option's explanation");
   const optionButtons = question.options.map((o) => dialog.getByRole("button", { name: o.text, exact: true }));
   for (const button of optionButtons) check((await button.count()) === 0, "Options are still shown after a wrong answer");
   check((await focused(page)).text === "! Not this one.", "Focus did not move to the result after answering");
@@ -366,6 +477,7 @@ async function main(server, base) {
     await page.goto(`${base}/play`);
     await page.getByRole("heading", { level: 1, name: fixture.title }).waitFor({ timeout: 10_000 });
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 30_000 });
+    const uncachedOptionKey = await seedPromptClip(page);
     say("online visit done; the service worker controls /play");
 
     // Without this, hashed JS and CSS could come from the HTTP cache and hide a broken precache.
@@ -373,18 +485,29 @@ async function main(server, base) {
     await cdp.send("Network.clearBrowserCache");
     await stopServer(server);
     await context.setOffline(true);
+    // An advertised but missing clip exercises the offline guard as well as the cache miss.
+    await page.evaluate(({ voice, key }) => {
+      const campaign = JSON.parse(localStorage.getItem("ke.campaign"));
+      const narration = { provider: "elevenlabs", voice, clips: [key] };
+      localStorage.setItem("ke.campaign", JSON.stringify({ ...campaign, narration }));
+    }, { voice: NARRATION_VOICE.id, key: uncachedOptionKey });
     const stillUp = await fetch(`${base}/play`).then(() => true, () => false);
     check(!stillUp, "Server still answers after being stopped");
     say("HTTP cache cleared, server stopped, browser context offline");
 
     const failed = [];
+    const clipRequests = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/audio/")) clipRequests.push(request.url());
+    });
     page.on("requestfailed", (request) => {
       // The worker tries the network before its cache for the /play document, and Chromium
       // reports that attempt against the page. The rendered page proves the cache answered.
-      if (!request.isNavigationRequest()) failed.push(request.url());
+      if (!request.isNavigationRequest()) failed.push(`${request.url()} (${request.failure()?.errorText})`);
     });
     await reloadOffline(page, cdp);
     say("hard-reloaded /play with no server");
+    await checkOfflineAudio(page, failed, clipRequests);
     const conceptId = await playOffline(page);
 
     await reloadOffline(page, cdp);
@@ -395,6 +518,7 @@ async function main(server, base) {
     await resetProgress(page);
 
     check(failed.length === 0, `Requests failed while offline:\n${failed.join("\n")}`);
+    check(clipRequests.length === 0, `Clip URLs were requested while offline:\n${clipRequests.join("\n")}`);
     say("no request failed while offline");
   } finally {
     await browser.close();
