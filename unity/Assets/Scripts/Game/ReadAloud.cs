@@ -57,6 +57,11 @@ namespace KnowledgeEmpire.Game
         {
             _boot = boot;
             _cuePrefab = cuePrefab;
+            // Even 2D playback needs a listener. The generated map camera has none.
+            var view = Camera.main;
+            if (view != null && !view.TryGetComponent<AudioListener>(out _))
+                view.gameObject.AddComponent<AudioListener>();
+
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
             _source.spatialBlend = 0f;

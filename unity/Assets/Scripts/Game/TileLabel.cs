@@ -16,6 +16,7 @@ namespace KnowledgeEmpire.Game
         [SerializeField] private Transform plate = null!;
 
         private const float PlateTop = 1.92f; // the compact plate's top edge, in label units
+        private const float PlatePadding = 0.8f; // plate width beyond its widest line, in label units
 
         private static readonly string[] Words = { "Unavailable", "Fogged", "Open", "Contested", "Cleared" };
 
@@ -34,14 +35,19 @@ namespace KnowledgeEmpire.Game
             FitPlate();
         }
 
-        /// <summary>Scales the whole label so its text is `emPixels` tall on a 720-pixel-high screen.</summary>
-        public void SizeFor(Camera view, float emPixels)
+        /// <summary>Scales the whole label so its text is `emPixels` tall on a 720-pixel-high screen,
+        /// and cuts the title to one line so the plate is at most `maxWorldWidth` wide.</summary>
+        public void SizeFor(Camera view, float emPixels, float maxWorldWidth)
         {
             var distance = Vector3.Distance(view.transform.position, transform.position);
             var unitsPer720Pixel = 2f * distance * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad) / 720f;
             // A TextMeshPro em is a tenth of its font size in world units.
             var scale = emPixels * unitsPer720Pixel / (0.1f * title.fontSize);
             transform.localScale = Vector3.one * scale;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.overflowMode = TextOverflowModes.Ellipsis;
+            title.rectTransform.sizeDelta = new Vector2(maxWorldWidth / scale - PlatePadding, title.rectTransform.sizeDelta.y);
+            FitPlate();
         }
 
         /// <summary>A world sign rather than a tile label: a title and a line of text, no state icon.</summary>
@@ -68,7 +74,8 @@ namespace KnowledgeEmpire.Game
             // The icon sits just left of the state word; the pair is centred under the title.
             stateWord.transform.localPosition = new Vector3(0.45f, stateWord.transform.localPosition.y, 0f);
             icon.transform.localPosition = new Vector3(0.45f - wordWidth / 2f - 0.55f, stateWord.transform.localPosition.y, 0f);
-            var width = Mathf.Max(title.textBounds.size.x, wordWidth + 1.4f) + 0.8f;
+            var titleWidth = Mathf.Min(title.textBounds.size.x, title.rectTransform.sizeDelta.x);
+            var width = Mathf.Max(titleWidth, wordWidth + 1.4f) + PlatePadding;
             plate.localScale = new Vector3(width, PlateTop - 0.12f, 1f);
         }
 

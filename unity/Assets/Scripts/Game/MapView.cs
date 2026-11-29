@@ -420,8 +420,9 @@ namespace KnowledgeEmpire.Game
         // Compact labels: about 0.8 of the old em (titles still about 20 px tall) on a shorter plate.
         private void SizeLabels()
         {
-            foreach (var tile in _tiles.Values) tile.Label.SizeFor(view, titleEmPixels * 0.8f);
-            foreach (var (_, sign) in _signs) sign.SizeFor(view, titleEmPixels * 0.55f); // smaller: the header already says sample
+            var maxPlate = Mathf.Sqrt(3f) * spacing * 0.92f; // same-row hex centres are sqrt(3) * spacing apart; keep 8% clear
+            foreach (var tile in _tiles.Values) tile.Label.SizeFor(view, titleEmPixels * 0.8f, maxPlate);
+            foreach (var (_, sign) in _signs) sign.SizeFor(view, titleEmPixels * 0.55f, maxPlate); // smaller: the header already says sample
         }
 
         // The middle rows stay sharp; the far top and near bottom of the frame blur like a miniature.

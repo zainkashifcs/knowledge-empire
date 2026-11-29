@@ -21,6 +21,10 @@ namespace KnowledgeEmpire.Game
             title.text = campaign.Title;
             source.text = $"Source: {campaign.Source.Title}";
             sample.gameObject.SetActive(IsSample(campaign));
+            // The panel is pinned top right and grows leftward, so a long title is not cut off at the screen edge.
+            var panel = (RectTransform)transform;
+            var width = Mathf.Max(title.preferredWidth, source.preferredWidth) + 2f * title.rectTransform.anchoredPosition.x;
+            panel.sizeDelta = new Vector2(Mathf.Clamp(width, 460f, 760f), panel.sizeDelta.y);
         }
     }
 }
