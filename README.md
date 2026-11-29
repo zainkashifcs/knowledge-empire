@@ -27,6 +27,8 @@ Built at HackSheffield 11 (28–29 November 2026), predominantly for the Reply t
 2. Put the file in `Documents\Knowledge Empire\campaigns` (the player creates the folder on first run) or beside the exe.
 3. Start the player and choose **Load a campaign file...** on the start screen. It checks the file with the same rules as the web app, keeps a copy in its save folder and rebuilds the world for it, so no rebuild is needed. A file it cannot use lists what is wrong and changes nothing.
 
+## NOTE
+The web-app is a now deprecated prototype that we made for the project, although there were plans to remove it, since it was deployed on Vercel for testing, neither of us really had the energy to decouple the Vercel bot just to delete the deprecated web app.
 
 ## Credits
 
