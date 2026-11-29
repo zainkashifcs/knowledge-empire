@@ -24,7 +24,9 @@ export function fromDraft(draft: Draft): Run {
 /** The outline's concepts, and any text in the PDF that looked aimed at an AI. */
 export function withConcepts(run: Run, concepts: Concept[], warnings: InjectionHit[]): Run {
   const statuses = Object.fromEntries(concepts.map((c) => [c.id, { state: "waiting" } as const]));
-  return { draft: { ...run.draft, concepts, candidates: [] }, statuses, warnings };
+  // A new run starts with no candidates and no record of which models wrote the last one.
+  const { id, title, source } = run.draft;
+  return { draft: { id, title, source, concepts, candidates: [] }, statuses, warnings };
 }
 
 export function withStatus(run: Run, conceptId: string, status: ConceptStatus): Run {
@@ -62,6 +64,14 @@ function upsert(run: Run, candidate: Candidate): Run {
   return { ...run, draft: { ...run.draft, candidates } };
 }
 
+/** Keeps the models an OpenRouter batch's responses named, for the "Written by" label. A Gemini batch names none. */
+function withModels(run: Run, calls: Extract<PipelineEvent, { type: "done" }>["calls"]): Run {
+  const [writer, checker] = calls;
+  if (writer?.via !== "openrouter") return run;
+  const verifier = checker?.model ?? run.draft.models?.verifier;
+  return { ...run, draft: { ...run.draft, models: { writer: writer.model, ...(verifier ? { verifier } : {}) } } };
+}
+
 /** Folds one streamed event for one concept into the run. */
 export function applyEvent(run: Run, conceptId: string, event: PipelineEvent): Run {
   switch (event.type) {
@@ -72,6 +82,6 @@ export function applyEvent(run: Run, conceptId: string, event: PipelineEvent): R
     case "error":
       return withStatus(run, conceptId, { state: "failed", message: event.message });
     case "done":
-      return withStatus(run, conceptId, { state: "done" });
+      return withStatus(withModels(run, event.calls), conceptId, { state: "done" });
   }
 }

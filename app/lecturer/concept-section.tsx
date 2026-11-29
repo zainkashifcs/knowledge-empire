@@ -57,7 +57,7 @@ export function ConceptSection({ run, concept, busy, hasFile, onMore, reviewer, 
   const publishable = run.draft.candidates.filter((c) => passedChecks(c) && c.status !== "rejected");
   const hintsFor = (candidate: Candidate) => (passedChecks(candidate) ? itemFlags(candidate, publishable) : []);
   const card = (candidate: Candidate) => (
-    <CandidateCard key={candidate.id} candidate={candidate} checking={status.state === "checking"} hints={hintsFor(candidate)}>
+    <CandidateCard key={candidate.id} candidate={candidate} checking={status.state === "checking"} hints={hintsFor(candidate)} writer={run.draft.models?.writer}>
       {!rejectedByChecks(candidate) && <ReviewControls candidate={candidate} reviewer={reviewer} />}
     </CandidateCard>
   );

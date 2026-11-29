@@ -1,5 +1,6 @@
 // The only file that talks to the Gemini SDK. Server-side only: it reads GEMINI_API_KEY.
 import { ApiError, GoogleGenAI } from "@google/genai";
+import type { CallInfo } from "@/lib/pipeline-events";
 
 // Probe 2026-11-28: section titles of content/ods-interfaces.pdf in 3.8 s; the most capable model that answered.
 export const GENERATOR_MODEL = "gemini-3.6-flash";
@@ -34,6 +35,8 @@ export type ModelRequest = {
   schema: JsonSchema;
   // Told the model name before every HTTP attempt, retries and fallback included; throwing stops the call before that attempt.
   onAttempt?: (model: string) => void;
+  // Told what answered and what it cost, by a provider that reports it (lib/openrouter.ts). This file reports nothing.
+  onResult?: (info: CallInfo) => void;
 };
 /** PDF + task + JSON schema in, parsed JSON out. Injected so the pipeline can be tested. */
 export type CallModel = (request: ModelRequest) => Promise<unknown>;
@@ -61,17 +64,20 @@ export async function withRetry<T>(fn: () => Promise<T>, sleep = wait): Promise<
   }
 }
 
+// The three below are shared with lib/openrouter.ts, so both providers word a failure the same way.
+export function statusMessage(status: number): string {
+  if (status === 429) return "The model's rate limit or daily quota was reached (HTTP 429).";
+  if (status === 503) return "The model is overloaded right now (HTTP 503).";
+  return `The model request failed (HTTP ${status}).`;
+}
+export const timeoutMessage = (ms: number) => `The model did not answer within ${ms / 1000} s.`;
+// The SDK turns our timeout signal into a plain AbortError.
+export const isTimeout = (error: unknown) => error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+
 /** A message safe to show a user: no SDK dumps, no request details. */
 export function publicMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.status === 429) return "The model's rate limit or daily quota was reached (HTTP 429).";
-    if (error.status === 503) return "The model is overloaded right now (HTTP 503).";
-    return `The model request failed (HTTP ${error.status}).`;
-  }
-  // The SDK turns our timeout signal into a plain AbortError.
-  if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
-    return `The model did not answer within ${TIMEOUT_MS / 1000} s.`;
-  }
+  if (error instanceof ApiError) return statusMessage(error.status);
+  if (isTimeout(error)) return timeoutMessage(TIMEOUT_MS);
   return "The model request failed.";
 }
 

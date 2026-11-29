@@ -16,7 +16,7 @@ function isPdf(bytes: Uint8Array): boolean {
   return new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-";
 }
 
-const SERVICE = { GEMINI_API_KEY: "Generation", ELEVENLABS_API_KEY: "Read-aloud audio" } as const;
+const SERVICE = { GEMINI_API_KEY: "Generation", OPENROUTER_API_KEY: "Generation", ELEVENLABS_API_KEY: "Read-aloud audio" } as const;
 
 /** The error response to send, or null when the request carries the lecturer code. Fails closed when the server lacks the code or `key`. */
 export function checkAccess(request: Request, key: keyof typeof SERVICE): Response | null {
@@ -28,9 +28,9 @@ export function checkAccess(request: Request, key: keyof typeof SERVICE): Respon
   return null;
 }
 
-/** The form and PDF bytes, or the error response to send. Fails closed when the server is not configured. */
-export async function readUpload(request: Request): Promise<Upload | Response> {
-  const denied = checkAccess(request, "GEMINI_API_KEY");
+/** The form and PDF bytes, or the error response to send. Fails closed when the server lacks the chosen provider's `key`. */
+export async function readUpload(request: Request, key: "GEMINI_API_KEY" | "OPENROUTER_API_KEY" = "GEMINI_API_KEY"): Promise<Upload | Response> {
+  const denied = checkAccess(request, key);
   if (denied) return denied;
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES + 64 * 1024) {
     return fail(413, `The upload is larger than ${MAX_UPLOAD_LABEL}.`);

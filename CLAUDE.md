@@ -8,7 +8,7 @@ Read `AGENTS.md` too: this is Next.js 16 and its APIs differ from older versions
 
 Judging is 13:00 Sunday. Until then the work is the demo and what the team says about it, not features.
 
-- **Never run without being asked:** `npm run check:pipeline` (spends most of a day's Gemini quota and overwrites `content/last-run.ndjson`), `npm run check:audio` and `npm run export:unity` with `--yes` (both spend ElevenLabs characters; `--tone` spends none). Everything else in "Checks" below is free.
+- **Never run without being asked:** `npm run check:pipeline` (spends most of a day's Gemini quota and overwrites `content/last-run.ndjson`), a real OpenRouter generation (`check:pipeline` with `--provider openrouter`, or generating on `/lecturer` with `MODEL_PROVIDER=openrouter`: it spends the owner's OpenRouter credit), `npm run check:audio` and `npm run export:unity` with `--yes` (both spend ElevenLabs characters; `--tone` spends none). Everything else in "Checks" below is free.
 - **Never open or print `.env.local`.** Never `git push --all` or push `refs/entire/*`: local Entire checkpoints hold the lecturer code. Push the named branch only.
 - **No real campaign is deployed yet.** The site opens on the placeholder sample until a person approves questions and `public/campaign.json` is committed. Steps and the question-by-question review are in `content/hand-check.md`.
 - **The demo uses the recorded run.** `content/ods-interfaces.draft.json` is that run; `content/ods-interfaces.curated.draft.json` is the same run with 11 questions reworded by an AI reviewer for a person to approve. Tests pin both.
@@ -44,8 +44,8 @@ Do not call it a "4X", an "empire game" or an "AI Dungeon Master" in any user-fa
 | Layer | Choice |
 | --- | --- |
 | Framework | Next.js 16 App Router, TypeScript strict, Tailwind 4, npm |
-| Model | Gemini FREE tier (20 requests per day per model, resets about 08:00 UK time) through `@google/genai`, called only from `lib/gemini.ts`. `gemini-3.6-flash` writes, `gemini-3.5-flash-lite` answers blind. Key in `GEMINI_API_KEY`; the lecturer routes also require `LECTURER_CODE` |
-| Generation | The browser orchestrates: `POST /api/outline` once, then `POST /api/questions` per concept (two model calls each, streamed as NDJSON). A full run is about 15 requests and 3 minutes; do not spend one without being asked |
+| Model | Two providers, chosen on the server by `MODEL_PROVIDER` in `lib/model-provider.ts`. Unset or `gemini` (the default): Gemini FREE tier (20 requests per day per model, resets about 08:00 UK time) through `@google/genai`, called only from `lib/gemini.ts`; `gemini-3.6-flash` writes, `gemini-3.5-flash-lite` answers blind; key in `GEMINI_API_KEY`. `openrouter`: OpenRouter's chat completions, called only from `lib/openrouter.ts`; `anthropic/claude-sonnet-5.5` writes, `openai/gpt-6.1-terra` answers blind (`lib/openrouter-config.ts`; `OPENROUTER_WRITER_MODEL` and `OPENROUTER_VERIFIER_MODEL` override); key in `OPENROUTER_API_KEY`; its questions carry `origin: "openrouter-run"`. The owner's OpenRouter account allows five models only (`openai/gpt-6.1-terra`, `openai/gpt-6-luna`, `anthropic/claude-sonnet-5.5`, `anthropic/claude-haiku-5.5`, `deepseek/deepseek-v4.1-flash`); any other answers HTTP 404. The one recorded run (ods-interfaces) was Gemini. No OpenRouter run is recorded yet: the attempt on 29 November stopped at its first request, on a model the account blocks, before anything was generated or spent. The lecturer routes also require `LECTURER_CODE` |
+| Generation | The browser orchestrates: `POST /api/outline` once, then `POST /api/questions` per concept (two model calls each, streamed as NDJSON). A full run is about 15 requests and 3 minutes; do not spend one without being asked. Through OpenRouter the lecture is sent as the page text from `lib/pdf-text.ts`, not as a PDF, and one server process stops after 15 model requests or 2 US dollars of reported cost: restart the server to run again |
 | Map | Hand-rolled SVG hexes. No library |
 | Storage | `localStorage` for campaign, draft and progress; Cache Storage for read-aloud audio. There is no server-side store |
 | Read-aloud | ElevenLabs, pre-rendered per text and addressed by `clipKey` (voice plus words) in `lib/narration.ts`; the device's own speech voice is the fallback. Key in `ELEVENLABS_API_KEY`, voice in `ELEVENLABS_VOICE_ID` (server-side; a stock voice when unset), model and settings in `lib/tts-request.ts` |
@@ -66,11 +66,12 @@ Run `npm run build` first; the browser checks need Edge or Chrome installed.
 | `npm run check:unity` | No ElevenLabs name, key, voice id or network class in any tracked text file under `unity/` | Free |
 | `npm run check:audio` | Real ElevenLabs clips played offline | About 1,000 characters: ask first |
 | `npm run check:pipeline` | A real generation run | 11 to 15 of 20 daily Gemini requests: ask first |
+| `npm run check:pipeline -- --provider openrouter --pdf ... --log ... --draft ...` | A real run through OpenRouter, written to the named files (never over a recorded or existing file without `--force`) | OpenRouter credit, under 2 US dollars: ask first |
 
 ## Layout
 
 ```
-app/api/        route handlers (Gemini calls live here and nowhere else)
+app/api/        route handlers (model calls start here and nowhere else)
 app/lecturer/   lecturer queue and publish            (pipeline lane)
 app/play/       offline student map, client-only      (play lane)
 lib/schema.ts   every shared type; the lane contract
@@ -91,7 +92,8 @@ The lanes exist so parallel agents in separate worktrees do not collide. One ses
 - Nothing unapproved is ever written into a `Campaign`.
 - `lib/item-flags.ts` gives the lecturer advisory hints on questions that passed (answer is the longest option, answer repeats the quote, asks about the document, shared quote). Hints never reject or block: only the two checks and the lecturer decide.
 - Known gap, state it when asked: the wrong-option explanations are checked for wording only, never against the PDF, and an edit does not re-run either check.
-- Keep Gemini response schemas flat and small; deep nesting returns `400 INVALID_ARGUMENT`.
+- Keep Gemini response schemas flat and small; deep nesting returns `400 INVALID_ARGUMENT`. The OpenRouter path sends the same schemas as strict structured output.
+- A question never claims a writer it did not have: `origin` is stamped by the provider that wrote it, and no script or person sets it afterwards.
 - Cap upload size in the route handler. The API key never reaches the client.
 
 ## Working rules for this repo
