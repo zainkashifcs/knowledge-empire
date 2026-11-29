@@ -42,7 +42,9 @@ The six-page lecture extract yielded 30 candidate questions in about three minut
 
 The same pipeline can run through OpenRouter instead of the Gemini API: set `MODEL_PROVIDER=openrouter` and `OPENROUTER_API_KEY` on the server. Gemini stays the default. Through OpenRouter, `anthropic/claude-sonnet-5.5` writes and `openai/gpt-6.1-terra` answers blind, the lecture is sent as the page text the quote check searches, and one server process stops after 15 model requests or 2 US dollars of reported cost. Questions written this way carry `origin: "openrouter-run"`, and the lecturer card names the model that wrote them. [`lib/openrouter.ts`](lib/openrouter.ts)
 
-No OpenRouter run is recorded in this repository. A run on the second extract was started on 29 November 2026 and stopped at its first request: the account did not allow the writer model chosen then (`openai/gpt-6.2-sol`), and OpenRouter answered HTTP 404. No question was generated and nothing was spent. The models named above are ones the account allows.
+On 29 November 2026 the pipeline ran once on the second extract, through OpenRouter and not the Gemini API. OpenRouter's responses named `anthropic/claude-sonnet-5.5` for all 8 writing requests and `openai/gpt-6.1-terra` for all 7 blind-check requests. The run made 15 requests with no retry, took about two minutes, and cost $0.34 as OpenRouter reported it (115,927 prompt tokens and 14,281 completion tokens). It gave 7 concepts and 42 candidate questions. The quote check rejected 7, the wording check none and the blind check none, so 35 passed both checks. Of the 7 rejected quotes, four copied a word the PDF breaks across two lines with the hyphen and a space left in, two quoted a displayed formula, and one was a bare formula under the 40-character minimum. In 27 of the 35 passing questions the correct option is the longest one, which the lecturer page flags. The log and the draft are committed as the run produced them, and no question in the draft is approved. [`content/ods-background.openrouter-run.ndjson`](content/ods-background.openrouter-run.ndjson) and [`content/ods-background.openrouter.draft.json`](content/ods-background.openrouter.draft.json)
+
+An earlier attempt the same day stopped at its first request, before anything was generated or spent: the account did not allow the writer model chosen then (`openai/gpt-6.2-sol`), and OpenRouter answered HTTP 404.
 
 ## Run it
 
@@ -68,7 +70,7 @@ Next.js 16 (App Router and TypeScript), Tailwind 4, Zod, Vitest, the Gemini API 
 
 The team chose the scope, review structure and rules of play. The team hand-checks every question used in the demo.
 
-AI coding agents wrote the code under human direction and review. The team used Claude (Fable 5.2 for planning and review, Opus 5.5 for implementation, Sonnet 5.5 for research) and OpenAI GPT-6.2 through Codex, run in T3 Code. Gemini (`gemini-3.6-flash` writing, `gemini-3.5-flash-lite` answering blind) is the model inside the product for the one recorded run. The pipeline can also run through OpenRouter, with Claude Sonnet 5.5 writing and GPT-6.1 Terra answering blind; no run through it is recorded yet. Sessions are recorded with the Entire CLI.
+AI coding agents wrote the code under human direction and review. The team used Claude (Fable 5.2 for planning and review, Opus 5.5 for implementation, Sonnet 5.5 for research) and OpenAI GPT-6.2 through Codex, run in T3 Code. Gemini (`gemini-3.6-flash` writing, `gemini-3.5-flash-lite` answering blind) is the model inside the product for the first recorded run. The second recorded run went through OpenRouter, with Claude Sonnet 5.5 writing the questions and GPT-6.1 Terra answering them blind. Sessions are recorded with the Entire CLI.
 
 ## Unity student client
 
@@ -119,7 +121,7 @@ Unity 6000.6.9f1 with URP, driven through the Unity command-line tool; Blender 5
 - A hex is cleared by one right answer and stays cleared. A student can get there by elimination, so "cleared" does not show understanding. [`content/hand-check.md`](content/hand-check.md) has the numbers and a question-by-question review of the recorded run.
 - [`content/ods-interfaces.curated.draft.json`](content/ods-interfaces.curated.draft.json) is the recorded run with 11 questions reworded by Claude Fable 5.2 for a person to read and approve. Their keys, quotes and check results are the recorded ones.
 - The free Gemini tier allows 20 requests a day per model. One full run uses about 15.
-- Through OpenRouter the models read the text extracted from the PDF, not the pages themselves, so they see no figures or layout. That path is covered by unit tests and a rehearsal against a local stand-in for OpenRouter; it has not yet produced a real question.
+- Through OpenRouter the models read the text extracted from the PDF, not the pages themselves, so they see no figures or layout. In that run the blind check again rejected nothing.
 - Read-aloud clips are stored in the browser that made them. A campaign file moved to another device plays with that device's own voice unless the clips are bundled with the site (`npm run bundle:campaign`).
 
   Voice: generated with ElevenLabs. The server takes the voice from `ELEVENLABS_VOICE_ID` and uses a stock voice when that is not set.
