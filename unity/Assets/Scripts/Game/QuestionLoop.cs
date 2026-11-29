@@ -39,6 +39,7 @@ namespace KnowledgeEmpire.Game
             if (boot.Campaign == null || boot.Progress == null || _panel == null || _panel.IsOpen) return;
             var session = Questions.Open(boot.Campaign, conceptId, boot.Progress, _seed++);
             if (session == null) return;
+            _revisit = map.States.TryGetValue(conceptId, out var state) && state == HexState.cleared;
             mapInput.enabled = false;
             caption.SetActive(false);
             _escalationFile = null;
@@ -58,7 +59,7 @@ namespace KnowledgeEmpire.Game
             var buttons = new List<PanelButton>();
             foreach (var option in view.Options) buttons.Add(new PanelButton(option.Text, () => Answer(option.Id)));
             buttons.Add(new PanelButton("Back to the map", Close));
-            _panel!.Show(view.ConceptTitle, new[] { new PanelBlock(BlockKind.Prompt, view.Prompt) }, buttons, view.Options.Count, Close);
+            _panel!.Show(_revisit ? $"Revisit {view.ConceptTitle}" : view.ConceptTitle, new[] { new PanelBlock(BlockKind.Prompt, view.Prompt) }, buttons, view.Options.Count, Close);
         }
 
         private void RenderWrong(WrongView view)
@@ -154,6 +155,8 @@ namespace KnowledgeEmpire.Game
             mapInput.enabled = true;
         }
 
-        private static string Now() => DateTime.UtcNow.ToString("o");
+        private static string Now() => GameClock.Stamp();
+
+        private bool _revisit;
     }
 }

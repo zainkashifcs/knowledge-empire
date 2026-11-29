@@ -19,11 +19,14 @@ namespace KnowledgeEmpire.Game
 
         public static string Word(HexState state) => Words[(int)state];
 
-        public void Set(string conceptTitle, HexState state)
+        public void Set(string conceptTitle, HexState state) => Set(conceptTitle, state, Word(state), icons[(int)state]);
+
+        /// <summary>As above, with the word and icon given: a cleared tile shows its tier (Camp, Village, Town hall).</summary>
+        public void Set(string conceptTitle, HexState state, string word, Material stateIcon)
         {
             title.text = state == HexState.fogged ? "?" : conceptTitle;
-            stateWord.text = Word(state);
-            icon.sharedMaterial = icons[(int)state];
+            stateWord.text = word;
+            icon.sharedMaterial = stateIcon;
             var dim = state == HexState.unavailable || state == HexState.fogged;
             title.alpha = dim ? 0.8f : 1f;
             FitPlate();

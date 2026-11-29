@@ -151,7 +151,7 @@ namespace KnowledgeEmpire.Game
         // Trees, rocks and signposts on unexplored land would poke through the parchment.
         private void HideUnexploredProps()
         {
-            var names = set.props.Where(p => p != null).Select(p => p.name + "(Clone)").ToHashSet();
+            var names = set.props.Concat(set.propKinds).Where(p => p != null).Select(p => p.name + "(Clone)").ToHashSet();
             foreach (Transform child in map.transform.Find("World") ?? map.transform)
             {
                 if (!names.Contains(child.name)) continue;

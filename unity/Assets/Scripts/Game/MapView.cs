@@ -38,6 +38,7 @@ namespace KnowledgeEmpire.Game
         private Scholar? _scholar;
         private GameObject? _cursor;
         private Coroutine? _playing;
+        private float _nextRevisitCheck;
 
         /// <summary>Enter, Space or a click on a playable tile. M3 opens its question panel here.</summary>
         public event Action<string>? TileChosen;
@@ -55,6 +56,33 @@ namespace KnowledgeEmpire.Game
         public WorldTerrain? Terrain => _terrain;
         /// <summary>The highest point of the world: the top of the tallest peak.</summary>
         public float WorldTop { get; private set; }
+
+        /// <summary>The guidance line naming tiles ready to revisit now, or null.</summary>
+        public string? RevisitLine { get; private set; }
+
+        public Tier TierOf(string conceptId) => _tiles.TryGetValue(conceptId, out var tile) ? tile.Upgrade?.Current ?? Tier.none : Tier.none;
+
+        /// <summary>The word a tile shows: its tier for a cleared tile with one, else its state.</summary>
+        public string StateWord(string conceptId, HexState state) =>
+            state == HexState.cleared && TierOf(conceptId) > Tier.none ? TierRules.Word(TierOf(conceptId)) : TileLabel.Word(state);
+
+        /// <summary>Rechecks which tiles are ready to revisit (on every progress change and about once a minute).</summary>
+        public void RefreshRevisit()
+        {
+            _nextRevisitCheck = Time.time + 60f;
+            if (_campaign == null) return;
+            var now = GameClock.Now;
+            foreach (var pair in _tiles) pair.Value.Upgrade?.SetRevisit(TierRules.RevisitReady(_campaign, pair.Key, _attempts, now));
+            var line = TierRules.RevisitLine(_campaign, _attempts, now);
+            if (line == RevisitLine) return;
+            RevisitLine = line;
+            Select(Selected);
+        }
+
+        private void Update()
+        {
+            if (_campaign != null && _playing == null && Time.time >= _nextRevisitCheck) RefreshRevisit();
+        }
 
         /// <summary>The centre of a grid cell's top surface, in world space.</summary>
         public Vector3 CellTop(int index)
@@ -155,6 +183,12 @@ namespace KnowledgeEmpire.Game
             var roads = MapRules.Roads(campaign, ProgressRules.HexStates(campaign, Array.Empty<Attempt>()));
             foreach (var road in roads) _roads[(road.From, road.To)] = LayRoad(road);
             FrameAndDress(campaign, roads);
+            if (_terrain != null)
+                foreach (var pair in _tiles)
+                {
+                    var tile = pair.Value;
+                    tile.Upgrade = new TileTier(set, _world!, () => new Vector3(tile.Centre.x, tile.Tile.TopY, tile.Centre.z), Around(pair.Key));
+                }
             _scholar = Instantiate(set.scholar, _world);
             Instantiate(set.blobShadow, _scholar.transform);
             _cursor = Instantiate(set.selectionCursor, _world);
@@ -173,6 +207,7 @@ namespace KnowledgeEmpire.Game
             {
                 var (at, dir) = Along(points, legs, legs.Sum() * i / count);
                 if (_tiles.Values.Any(t => Vector3.Distance(Flat(t.Centre), Flat(at)) < tileRadius + 0.08f)) continue;
+                if (_terrain != null && _terrain.Bridges.Any(b => Vector3.Distance(Flat(CellTop(b)), Flat(at)) < 1.0f)) continue; // never on a bridge deck
                 var side = Vector3.Cross(Vector3.up, Flat(dir).normalized) * lampOffset * (lamps.Count % 2 == 0 ? 1 : -1);
                 lamps.Add(Instantiate(set.lampPost, at + side, Quaternion.identity, view.transform));
             }
@@ -207,7 +242,14 @@ namespace KnowledgeEmpire.Game
                 .SelectMany(c => new[] { -1f, 1f }.SelectMany(sx => new[] { -1f, 1f }.Select(sz => c + new Vector3(sx * tileRadius, 0f, sz * tileRadius))))
                 .Concat(centres.Select(c => c + new Vector3(0f, tallestPiece, tileRadius)))
                 .Concat(centres.Select(c => c + new Vector3(0f, 1.3f, -tileRadius - 0.3f)))
-                .ToArray();
+                .ToList();
+            // With terrain, frame a margin too, so a strip of sea beyond the first row and the nearest mountains show.
+            if (_terrain != null)
+            {
+                var min = new Vector3(centres.Min(c => c.x), 0f, centres.Min(c => c.z));
+                var max = new Vector3(centres.Max(c => c.x), 0f, centres.Max(c => c.z));
+                mustSee.AddRange(new[] { new Vector3(min.x - 2.4f, 0f, max.z + 2.6f), new Vector3(max.x + 2.4f, 0f, max.z + 2.6f), new Vector3(min.x - 2.4f, 0f, min.z - 1.4f), new Vector3(max.x + 2.4f, 0f, min.z - 1.4f) });
+            }
             DioramaCamera.Frame(view, mustSee);
             var bounds = new Bounds(centres[0], Vector3.zero);
             foreach (var p in mustSee) bounds.Encapsulate(new Vector3(p.x, 0f, p.z));
@@ -237,6 +279,8 @@ namespace KnowledgeEmpire.Game
             var unfogged = changed.Where(id => was.TryGetValue(id, out var old) && old == HexState.fogged).ToArray();
             foreach (var id in changed.Except(unfogged)) _tiles[id].SetState(now[id], animate: true);
             if (cleared.Length > 0) yield return new WaitForSeconds(1.0f);
+            // The tier building rises once the banner is up, in the same held sequence.
+            if (ApplyTiers(animate: true)) yield return new WaitForSeconds(0.8f);
             var lit = MapRules.Roads(_campaign!, now).Where(r => r.Lit && !_roads[(r.From, r.To)].Lit).ToArray();
             foreach (var road in lit) _roads[(road.From, road.To)].SetLit(true, animate: true);
             if (lit.Length > 0) yield return new WaitForSeconds(0.7f);
@@ -247,6 +291,7 @@ namespace KnowledgeEmpire.Game
             var keep = walk.Tiles.Count < 2 && Selected != null && Selection.IsPlayable(now[Selected]);
             Select(keep ? Selected : ScholarOn != null && Selection.IsPlayable(now[ScholarOn]) ? ScholarOn : Selection.Initial(_campaign!, now, null));
             _playing = null;
+            RefreshRevisit();
         }
 
         private IEnumerator WalkScholar(Walk walk)
@@ -305,10 +350,52 @@ namespace KnowledgeEmpire.Game
             _states = states;
             foreach (var pair in _tiles) pair.Value.SetState(states[pair.Key], animate: false);
             foreach (var road in MapRules.Roads(_campaign!, states)) _roads[(road.From, road.To)].SetLit(road.Lit, animate: false);
+            ApplyTiers(animate: false);
+            RefreshRevisit();
             ScholarOn = MapRules.ScholarTile(_campaign!, _attempts);
             if (_scholar == null) return;
             _scholar.gameObject.SetActive(ScholarOn != null);
             if (ScholarOn != null) _scholar.Place(_tiles[ScholarOn].StandPoint);
+        }
+
+        // True when any tile's tier changed.
+        private bool ApplyTiers(bool animate)
+        {
+            var tiers = TierRules.Tiers(_campaign!, _attempts);
+            var changed = _tiles.Where(p => p.Value.Upgrade != null && p.Value.Upgrade.Current != tiers[p.Key]).ToArray();
+            foreach (var pair in changed) pair.Value.SetTier(tiers[pair.Key], animate);
+            return changed.Length > 0;
+        }
+
+        // What comes with a tier, nearest first: a dock on the shore for a tile near the sea, then by biome on the
+        // tile's rim, behind and beside the building, never across a road leaving the tile.
+        private List<(GameObject, Vector3, Quaternion)> Around(string conceptId)
+        {
+            var list = new List<(GameObject, Vector3, Quaternion)>();
+            if (_terrain == null || _grid == null || set.propKinds.Length < Enum.GetValues(typeof(PropKind)).Length) return list;
+            var i = _grid.IndexOf(conceptId);
+            var centre = CellTop(i);
+            var water = Enumerable.Range(0, _grid.Cells.Count).Where(w => WorldTerrain.IsWater(_terrain.Biomes[w])).OrderBy(w => _grid.Distance(i, w)).ThenBy(w => w).Cast<int?>().FirstOrDefault();
+            if (set.dock != null && water is { } w && _grid.Distance(i, w) <= 2)
+            {
+                var sea = CellTop(w);
+                var toTile = Flat(centre - sea).normalized;
+                list.Add((set.dock, new Vector3(sea.x, TerrainBuilder.WaterY, sea.z) + toTile * (0.8f * spacing), Quaternion.LookRotation(toTile)));
+            }
+            var roads = _terrain.Roads.Where(r => r.Cells[0] == i || r.Cells[r.Cells.Count - 1] == i)
+                .Select(r => Flat(CellTop(r.Cells[0] == i ? r.Cells[1] : r.Cells[r.Cells.Count - 2]) - centre).normalized).ToArray();
+            var spots = new[] { 15f, 165f, 55f, 125f, 90f }
+                .Select(a => new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), 0f, Mathf.Sin(a * Mathf.Deg2Rad)))
+                .Where(d => roads.All(r => Vector3.Angle(r, d) > 40f)).ToArray();
+            GameObject Kind(PropKind k) => set.propKinds[(int)k];
+            var kinds = _terrain.Biomes[i] switch
+            {
+                Biome.grassland => new[] { Kind(PropKind.FieldCrops), Kind(PropKind.Fence), Kind(PropKind.Well) },
+                Biome.hills => new[] { set.mine ?? Kind(PropKind.Tent), Kind(PropKind.Tent), Kind(PropKind.Well) },
+                _ => new[] { Kind(PropKind.Tent), Kind(PropKind.Well), Kind(PropKind.FieldCrops) },
+            };
+            list.AddRange(kinds.Zip(spots, (prefab, d) => (prefab, centre + d * 1.4f, Quaternion.identity)));
+            return list;
         }
 
         private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);

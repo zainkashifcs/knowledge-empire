@@ -36,8 +36,28 @@ namespace KnowledgeEmpire.Game
             var question = ProgressRules.NextQuestion(boot.Campaign, map.Selected, boot.Progress.Attempts);
             if (question == null) return "no question";
             var option = correct ? question.CorrectOptionId : question.Options.First(o => o.Id != question.CorrectOptionId).Id;
-            boot.RecordAttempt(new Attempt(question.Id, question.ConceptId, option, correct, DateTime.UtcNow.ToString("o"), null));
+            boot.RecordAttempt(new Attempt(question.Id, question.ConceptId, option, correct, GameClock.Stamp(), null));
             return $"{(correct ? "right" : "wrong")} on {question.ConceptId}";
+        }
+
+        /// <summary>Records a right answer to a concept's next question, stamped with the given ISO time.</summary>
+        public static string AddRight(string conceptId, string isoTime)
+        {
+            var (boot, _) = Find();
+            if (boot.Campaign == null || boot.Progress == null) return "no campaign";
+            var question = ProgressRules.NextQuestion(boot.Campaign, conceptId, boot.Progress.Attempts);
+            if (question == null) return "no question";
+            boot.RecordAttempt(new Attempt(question.Id, conceptId, question.CorrectOptionId, true, isoTime, null));
+            return $"right on {question.Id} at {isoTime}";
+        }
+
+        /// <summary>Moves "now" for stamping and revisits (ISO time; "" is the real clock) and rechecks the revisit markers.</summary>
+        public static string SetNow(string isoTime)
+        {
+            GameClock.Override = isoTime == "" ? null : DateTimeOffset.Parse(isoTime, System.Globalization.CultureInfo.InvariantCulture);
+            var (_, map) = Find();
+            map.RefreshRevisit();
+            return $"now={GameClock.Now:o} revisit={map.RevisitLine ?? "none"}";
         }
 
         /// <summary>Empties the student's log and ends any rival game, deleting its file, so no stale rival state outlives the reset.</summary>
@@ -85,7 +105,7 @@ namespace KnowledgeEmpire.Game
         public static string Describe()
         {
             var (_, map) = Find();
-            var states = string.Join(", ", map.States.Select(p => $"{p.Key}={p.Value}"));
+            var states = string.Join(", ", map.States.Select(p => $"{p.Key}={p.Value}{(map.TierOf(p.Key) > Tier.none ? "/" + map.TierOf(p.Key) : "")}"));
             return $"{states} | scholar={map.ScholarOn} | selected={map.Selected} | animating={map.Animating}";
         }
 

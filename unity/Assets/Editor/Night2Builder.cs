@@ -3,6 +3,7 @@
 // makes targeted, additive edits to PlaceholderSet.asset and Map.unity.
 // Menu: Knowledge Empire > Night 2 > Build World Fog.
 // CLI:  unity command script eval --project-path unity -- --code 'return KnowledgeEmpire.EditorTools.Night2Builder.BuildFog();' --timeout 120000
+using System.Linq;
 using KnowledgeEmpire.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -134,6 +135,230 @@ namespace KnowledgeEmpire.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssets();
             return $"Terrain: {tops.Length} biome materials, strata, water, foam, {AssetDatabase.GetAssetPath(bridge)}; PlaceholderSet updated.";
+        }
+
+        // Props and life: one prefab per PropKind from the kit (night-2 models copied in from ArtSource/night2;
+        // the first kit's trees and rocks reuse their existing materials), the lighthouse lamp glowing, a
+        // code-drawn bird, cloud shadows and chimney smoke. Touches only new assets and new PlaceholderSet fields.
+        // Menu: Knowledge Empire > Night 2 > Build Props.
+        // CLI: unity command script eval --project-path unity -- --code 'return KnowledgeEmpire.EditorTools.Night2Builder.BuildProps();' --timeout 180000
+        [MenuItem("Knowledge Empire/Night 2/Build Props")]
+        public static void BuildPropsFromMenu() => Debug.Log(BuildProps());
+
+        public static string BuildProps()
+        {
+            var kinds = new (string Model, float Scale, bool TwoSided)[]
+            {
+                ("tree_conifer", 0.95f, false), ("tree_round", 0.95f, false), ("tree_birch", 1f, false), ("tree_palm", 1f, true),
+                ("tree_dead", 1f, false), ("rock_small", 1.1f, false), ("rock_large", 0.75f, false), ("rock_snowy", 1f, false),
+                ("bush", 1f, false), ("flowers_patch", 1f, true), ("reeds", 1f, true), ("cactus", 1f, false),
+                ("field_crops", 1f, false), ("fence_segment", 1f, false), ("tent_small", 1f, false), ("well", 1f, false),
+                ("windmill", 1f, false), ("lighthouse", 0.9f, false), ("boat_small", 1.6f, false), ("ruin_pillar", 1f, false), ("ruin_arch", 1f, false),
+            };
+            var prefabs = new GameObject[kinds.Length];
+            for (var k = 0; k < kinds.Length; k++)
+            {
+                var (model, scale, twoSided) = kinds[k];
+                if (System.IO.File.Exists("ArtSource/night2/" + model + ".fbx")) CopyKitModel(model);
+                var root = new GameObject("Prop" + (KnowledgeEmpire.Core.PropKind)k);
+                var body = new GameObject("Body").transform;
+                body.SetParent(root.transform, false);
+                PlaceholderKit.Model(model, body, KitMaterial(model, twoSided), Vector3.zero, scale);
+                if (model == "windmill")
+                {
+                    CopyKitModel("windmill_sails");
+                    var sails = PlaceholderKit.Model("windmill_sails", body, KitMaterial("windmill_sails", false), new Vector3(0f, 1.0f, -0.28f) * scale, scale);
+                    sails.name = "Sails";
+                }
+                prefabs[k] = PlaceholderPrefabs.Save<GameObject>(root);
+            }
+
+            var bird = new PixelCanvas(9, 5);
+            var ink = PixelCanvas.Hex("2a2a33");
+            bird.Line(0, 1, 2, 3, ink); bird.Line(2, 3, 4, 2, ink); bird.Line(4, 2, 6, 3, ink); bird.Line(6, 3, 8, 1, ink);
+            var birdMaterial = PlaceholderMaterials.Unlit("life-bird", bird.Save("Assets/Placeholders/Textures/life-bird.png", repeat: false), Color.white, transparent: false);
+            var birdRoot = new GameObject("Bird");
+            PlaceholderPrefabs.Part("Sprite", PrimitiveType.Quad, birdRoot.transform, Vector3.zero, new Vector3(0.36f, 0.2f, 1f), birdMaterial, shadows: false);
+            birdRoot.AddComponent<FaceCamera>();
+            var birdPrefab = PlaceholderPrefabs.Save<GameObject>(birdRoot);
+
+            var clouds = PlaceholderMaterials.Unlit("life-cloud-shadow", CloudTexture(), new Color(0.05f, 0.06f, 0.12f, 0.22f), transparent: true, queueOffset: -35);
+            clouds.mainTextureScale = new Vector2(0.06f, 0.06f);
+            EditorUtility.SetDirty(clouds);
+            var smoke = Smoke();
+
+            var set = AssetDatabase.LoadAssetAtPath<PlaceholderSet>(PlaceholderBuilder.SetPath);
+            var so = new SerializedObject(set);
+            PlaceholderPrefabs.WireArray(set, "propKinds", prefabs);
+            so.Update();
+            so.FindProperty("bird").objectReferenceValue = birdPrefab;
+            so.FindProperty("cloudShadow").objectReferenceValue = clouds;
+            so.FindProperty("chimneySmoke").objectReferenceValue = smoke;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            return $"Props: {prefabs.Length} kinds, bird, cloud shadows, chimney smoke; PlaceholderSet updated.";
+        }
+
+        // Tile upgrades: the night-2 kit's camp, village and town hall, a dock and a mine entrance (copied in from
+        // ArtSource/night2), label icons for the three tiers, and the "ready to revisit" pennant. New assets and
+        // new PlaceholderSet fields only. Menu: Knowledge Empire > Night 2 > Build Tiers.
+        // CLI: unity command script eval --project-path unity -- --code 'return KnowledgeEmpire.EditorTools.Night2Builder.BuildTiers();' --timeout 180000
+        [MenuItem("Knowledge Empire/Night 2/Build Tiers")]
+        public static void BuildTiersFromMenu() => Debug.Log(BuildTiers());
+
+        public static string BuildTiers()
+        {
+            GameObject Kit(string model, string name)
+            {
+                CopyKitModel(model);
+                var root = new GameObject(name);
+                var body = new GameObject("Body").transform;
+                body.SetParent(root.transform, false);
+                PlaceholderKit.Model(model, body, KitMaterial(model, false), Vector3.zero, 1f);
+                return PlaceholderPrefabs.Save<GameObject>(root);
+            }
+            var tiers = new[] { Kit("tier1_camp", "TierCamp"), Kit("tier2_village", "TierVillage"), Kit("tier3_town_hall", "TierTownHall") };
+            var dock = Kit("dock_small", "Dock");
+            var mine = Kit("mine_entrance", "MineEntrance");
+            var icons = new[] { "camp", "village", "town-hall" }.Select((name, k) => PlaceholderMaterials.Overlay($"icon-tier-{name}", TierIcon(k), Color.white, 4001)).ToArray();
+
+            var pole = PlaceholderMaterials.Lit("revisit-pole", null, new Color(0.45f, 0.3f, 0.18f));
+            var cloth = PlaceholderMaterials.Lit("revisit-pennant", null, new Color(0.2f, 0.75f, 0.7f), twoSided: true, emission: new Color(0.1f, 0.35f, 0.32f));
+            var marker = new GameObject("RevisitPennant");
+            PlaceholderPrefabs.Part("Pole", PrimitiveType.Cylinder, marker.transform, new Vector3(0f, 0.32f, 0f), new Vector3(0.04f, 0.32f, 0.04f), pole);
+            PlaceholderPrefabs.Part("Pennant", PrimitiveType.Cube, marker.transform, new Vector3(0.13f, 0.54f, 0f), new Vector3(0.24f, 0.15f, 0.02f), cloth);
+            PlaceholderPrefabs.Part("Knob", PrimitiveType.Sphere, marker.transform, new Vector3(0f, 0.66f, 0f), new Vector3(0.07f, 0.07f, 0.07f), cloth);
+            var pennant = PlaceholderPrefabs.Save<GameObject>(marker);
+
+            var set = AssetDatabase.LoadAssetAtPath<PlaceholderSet>(PlaceholderBuilder.SetPath);
+            PlaceholderPrefabs.WireArray(set, "tierBuildings", tiers);
+            PlaceholderPrefabs.WireArray(set, "tierIcons", icons);
+            var so = new SerializedObject(set);
+            so.FindProperty("dock").objectReferenceValue = dock;
+            so.FindProperty("mine").objectReferenceValue = mine;
+            so.FindProperty("revisitMarker").objectReferenceValue = pennant;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            return "Tiers: camp, village, town hall, dock, mine, three icons, revisit pennant; PlaceholderSet updated.";
+        }
+
+        // Tent, a pair of houses, a hall with a tower: different shapes, so the tiers never depend on colour.
+        private static Texture2D TierIcon(int tier)
+        {
+            var c = new PixelCanvas(16, 16);
+            var wall = PixelCanvas.Hex("f2e2b8");
+            var roof = PixelCanvas.Hex("d9824a");
+            // Row 0 is the top of the picture.
+            switch (tier)
+            {
+                case 0:
+                    for (var y = 3; y < 14; y++) c.Rect(8 - (y - 3) / 2, y, (y - 3) / 2 * 2 + 1, 1, wall);
+                    c.Rect(7, 9, 2, 5, PixelCanvas.Hex("6a4a2a"));
+                    break;
+                case 1:
+                    for (var k = 0; k < 4; k++) { c.Rect(3 - k, 5 + k, 2 + 2 * k, 1, roof); c.Rect(11 - k, 2 + k, 2 + 2 * k, 1, roof); }
+                    c.Rect(1, 9, 6, 5, wall);
+                    c.Rect(9, 6, 6, 8, wall);
+                    break;
+                default:
+                    c.Rect(1, 5, 10, 2, roof);
+                    c.Rect(1, 7, 10, 7, wall);
+                    c.Rect(11, 0, 4, 1, roof);
+                    c.Rect(11, 1, 4, 13, wall);
+                    c.Rect(12, 3, 2, 2, PixelCanvas.Hex("2a2a33"));
+                    break;
+            }
+            c.Outline(PixelCanvas.Hex("101010"));
+            return c.Save($"Assets/Placeholders/Textures/icon-tier-{tier + 1}.png", repeat: false);
+        }
+
+        // The first kit's materials are reused as they are; night-2 models get their own, the lighthouse with its lamp glowing.
+        private static Material KitMaterial(string model, bool twoSided)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(PlaceholderMaterials.Folder + "kit-" + model + ".mat");
+            if (existing != null) return existing;
+            var texture = PlaceholderKit.Texture(model);
+            if (model == "lighthouse")
+                return PlaceholderMaterials.Lit("kit-" + model, texture, Color.white, emission: new Color(2.6f, 2.0f, 1.0f), smoothness: 0.1f, emissionMap: GlowMask(model));
+            return PlaceholderMaterials.Lit("kit-" + model, texture, Color.white, twoSided: twoSided, smoothness: 0.1f);
+        }
+
+        // White where the texture holds the lamp-pane colours #FFE08A or #FFF6C8, black elsewhere.
+        private static Texture2D GlowMask(string model)
+        {
+            var source = new Texture2D(2, 2);
+            source.LoadImage(System.IO.File.ReadAllBytes(KitImportSettings.Folder + model + ".png"));
+            var canvas = new PixelCanvas(source.width, source.height);
+            var px = source.GetPixels32();
+            canvas.Fill((x, y) =>
+            {
+                var c = px[(source.height - 1 - y) * source.width + x];
+                var lit = (c.r == 0xFF && c.g == 0xE0 && c.b == 0x8A) || (c.r == 0xFF && c.g == 0xF6 && c.b == 0xC8);
+                return lit ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 255);
+            });
+            Object.DestroyImmediate(source);
+            return canvas.Save($"Assets/Placeholders/Textures/{model}-emission.png", repeat: false);
+        }
+
+        // Tileable soft blobs: the alpha of the cloud shadows.
+        private static Texture2D CloudTexture()
+        {
+            const int size = 64;
+            var random = new System.Random(41);
+            var blobs = Enumerable.Range(0, 7).Select(_ => (X: random.Next(size), Y: random.Next(size), R: 7 + random.Next(9))).ToArray();
+            var canvas = new PixelCanvas(size, size);
+            canvas.Fill((x, y) =>
+            {
+                var a = 0f;
+                foreach (var b in blobs)
+                {
+                    var dx = Mathf.Min(Mathf.Abs(x - b.X), size - Mathf.Abs(x - b.X));
+                    var dy = Mathf.Min(Mathf.Abs(y - b.Y), size - Mathf.Abs(y - b.Y));
+                    a = Mathf.Max(a, 1f - Mathf.Sqrt(dx * dx + dy * dy) / b.R);
+                }
+                return new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a * 1.6f) * 255));
+            });
+            var texture = canvas.Save("Assets/Placeholders/Textures/life-clouds.png", repeat: true);
+            var importer = (TextureImporter)AssetImporter.GetAtPath("Assets/Placeholders/Textures/life-clouds.png");
+            importer.filterMode = FilterMode.Bilinear;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Placeholders/Textures/life-clouds.png");
+        }
+
+        // A thin grey plume rising from a chimney (attached by the tier upgrades).
+        private static GameObject Smoke()
+        {
+            var puff = new PixelCanvas(16, 16);
+            puff.Fill((x, y) => new Color32(235, 235, 235, (byte)(Mathf.Clamp01(1f - Vector2.Distance(new Vector2(x, y), new Vector2(7.5f, 7.5f)) / 7.5f) * 255)));
+            var material = PlaceholderMaterials.Unlit("life-smoke", puff.Save("Assets/Placeholders/Textures/life-smoke.png", repeat: false), Color.white, transparent: true);
+            var root = new GameObject("ChimneySmoke");
+            root.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            var ps = root.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.startLifetime = 2.6f;
+            main.startSpeed = 0.22f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.18f);
+            main.startColor = new Color(0.82f, 0.82f, 0.84f, 0.75f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 30;
+            var emission = ps.emission;
+            emission.rateOverTime = 3f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 8f;
+            shape.radius = 0.03f;
+            var colour = ps.colorOverLifetime;
+            colour.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0.8f, 0f), new GradientAlphaKey(0f, 1f) });
+            colour.color = fade;
+            var grow = ps.sizeOverLifetime;
+            grow.enabled = true;
+            grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.8f));
+            var renderer = root.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return PlaceholderPrefabs.Save<GameObject>(root);
         }
 
         private static void CopyKitModel(string model)

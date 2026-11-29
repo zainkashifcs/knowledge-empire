@@ -74,7 +74,8 @@ namespace KnowledgeEmpire.Game
             if (set.foam != null) Part(root, "Shore foam", Foam(grid, terrain, top, radius), set.foam, shadows: false);
             River(set, root, terrain, top, water);
             Bridges(set, root, terrain, top);
-            Props(set, parent, grid, terrain, top, seedText);
+            if (set.propKinds.Length == Enum.GetValues(typeof(PropKind)).Length) KitProps(set, parent, grid, terrain, top);
+            else Props(set, parent, grid, terrain, top, seedText);
         }
 
         private static Vector3 Corner(int k, float radius)
@@ -170,6 +171,42 @@ namespace KnowledgeEmpire.Game
                     prop.transform.localScale *= 0.85f + 0.3f * (float)(next() + 1) / 2f;
                 }
             }
+        }
+
+        // The placement list from Core, drawn with the kit prefabs; then the ambient life is started on them.
+        private static void KitProps(PlaceholderSet set, Transform parent, WorldGrid grid, WorldTerrain terrain, Func<int, Vector3> top)
+        {
+            var radius = (float)grid.Spacing;
+            var trees = new List<Transform>();
+            var boats = new List<Transform>();
+            var sails = new List<Transform>();
+            foreach (var spot in WorldProps.Place(grid, terrain))
+            {
+                var offset = new Vector3((float)spot.Dx, 0f, (float)spot.Dy) * radius;
+                var at = top(spot.Cell) + offset;
+                // On a peak, stand on the slope; a boat floats on the sea.
+                var slope = PeakHeight(terrain.Biomes[spot.Cell]) * Mathf.Max(0f, 1f - offset.magnitude / (0.87f * radius));
+                at.y = spot.Kind == PropKind.Boat ? WaterY - 0.03f : at.y + slope;
+                var prop = UnityEngine.Object.Instantiate(set.propKinds[(int)spot.Kind], at, Quaternion.Euler(0f, (float)spot.Turn, 0f), parent);
+                prop.transform.localScale *= (float)spot.Scale;
+                if (spot.Kind is PropKind.TreeConifer or PropKind.TreeRound or PropKind.TreeBirch or PropKind.TreePalm or PropKind.TreeDead) trees.Add(prop.transform);
+                if (spot.Kind == PropKind.Boat) boats.Add(prop.transform);
+                var sail = prop.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Sails");
+                if (sail != null) sails.Add(sail);
+            }
+            var area = new Bounds(top(0), Vector3.zero);
+            for (var i = 0; i < grid.Cells.Count; i++) area.Encapsulate(top(i));
+            Material? clouds = null;
+            if (set.cloudShadow != null)
+            {
+                clouds = new Material(set.cloudShadow);
+                var data = new MeshData();
+                var c = new Vector3(area.center.x, area.max.y + 1.0f, area.center.z);
+                const float half = 40f;
+                data.Quad(c + new Vector3(-half, 0, -half), c + new Vector3(-half, 0, half), c + new Vector3(half, 0, half), c + new Vector3(half, 0, -half));
+                Part(parent, "Cloud shadows", data.ToMesh(), clouds, shadows: false);
+            }
+            parent.gameObject.AddComponent<Ambient>().Init(trees, boats, sails, clouds, set.bird, area);
         }
 
         private static Mesh Strip(IReadOnlyList<Vector3> points, float width, float offset, float lift)

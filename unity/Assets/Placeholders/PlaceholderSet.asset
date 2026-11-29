@@ -52,3 +52,39 @@ MonoBehaviour:
   water: {fileID: 2100000, guid: f4ee038210a48f04585e33387dc8c64b, type: 2}
   foam: {fileID: 2100000, guid: b13fdd956dcb01f45b31f8085e26f4a8, type: 2}
   bridge: {fileID: 370098293009549569, guid: 5aa0e74339bf1e74c97fe8c439caf07f, type: 3}
+  propKinds:
+  - {fileID: 8783336079090344070, guid: 75f80499ec3d50340b6fdddd20fd7369, type: 3}
+  - {fileID: 6096844028169311201, guid: 5f234e890bf329a45876499424b7e00b, type: 3}
+  - {fileID: 4877943176168784385, guid: 542793255a2063a4db7afa91e962c6be, type: 3}
+  - {fileID: 2132767000441073619, guid: eda54271721a6244d98e5a4af66ec898, type: 3}
+  - {fileID: 5547824563451306440, guid: f6fac8ab5c3e26d458db241f03d8069f, type: 3}
+  - {fileID: 7153019938518783074, guid: 9755f9a12051f6047a912d5486dfbe98, type: 3}
+  - {fileID: 4563125826480325261, guid: 54145c39779565d489b5ef9e89f2112f, type: 3}
+  - {fileID: 8994442639565207822, guid: 5c0cbddfc77aba94ea124b6997a0d472, type: 3}
+  - {fileID: 800756516103435391, guid: 40ed725ea9e7b1542af28483c305bff4, type: 3}
+  - {fileID: 3392997936309154310, guid: 1b6beadb71c98b045a3cd43f8b6e45f5, type: 3}
+  - {fileID: 8047011027003800196, guid: 6db2b25ef5a69ab438c2022d7f8446bc, type: 3}
+  - {fileID: 8031607778813343348, guid: ad32db5c48485ab46847567df36c35ab, type: 3}
+  - {fileID: 4591980323790899634, guid: 36f700f7d05f48448966734592e0332d, type: 3}
+  - {fileID: 2326227515900506417, guid: 5c4540a13aa6ef348809ba927622bc24, type: 3}
+  - {fileID: 8522476290765479933, guid: 752bc71eeea116f47b0c604faefdd2e6, type: 3}
+  - {fileID: 7364816784454170340, guid: e340d3a89941c0b4e9ebd56a0075f6e6, type: 3}
+  - {fileID: 7359907440865598708, guid: 2f8799e1d0acff64f8f40b1c5878d04d, type: 3}
+  - {fileID: 7358676123015934641, guid: 0147705253aff0945a2a393b9ef6368d, type: 3}
+  - {fileID: 5542002399473795138, guid: cb59a702d19149d4bb8cdf4196ec4dd3, type: 3}
+  - {fileID: 8608054248815450305, guid: 244d8f11e19605340b6a0faa49a479c9, type: 3}
+  - {fileID: 5977660769871469525, guid: 07fa5a490cab4614584a6f9425648ee8, type: 3}
+  bird: {fileID: 9116985274063236132, guid: 7d9af97b2d44179498f449fbfab23f67, type: 3}
+  cloudShadow: {fileID: 2100000, guid: 6f707edcd3a41084b871fbafd031e646, type: 2}
+  chimneySmoke: {fileID: 2990406649967547362, guid: 4251a42614f79a34b9ed90afbdc77cb3, type: 3}
+  tierBuildings:
+  - {fileID: 181451764984215276, guid: 44c1aaaeb068c78438a52473826f966e, type: 3}
+  - {fileID: 276239064059413468, guid: c59041385a7b59341a6ee22dd3386d6d, type: 3}
+  - {fileID: 1078353630723481391, guid: 3a69d8fe1606c2841bb40a02f392f709, type: 3}
+  tierIcons:
+  - {fileID: 2100000, guid: d66e113f7f6dbb94d9243d5e613e2be6, type: 2}
+  - {fileID: 2100000, guid: 3c4551ca16b386643b2d7896cd16b8bf, type: 2}
+  - {fileID: 2100000, guid: ad22cd9c8ebbe9947815f9b660102f54, type: 2}
+  dock: {fileID: 4228053379178563952, guid: 95a37d8d5b9c8a44aa4a4c7c53f3ca91, type: 3}
+  mine: {fileID: 4956968159788274602, guid: 3fd915b37b757ee4c8e69191e494682a, type: 3}
+  revisitMarker: {fileID: 6212939371229730394, guid: ad4960a6e5f076640b48a27101daca47, type: 3}

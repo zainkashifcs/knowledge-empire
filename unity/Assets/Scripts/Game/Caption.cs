@@ -19,7 +19,7 @@ namespace KnowledgeEmpire.Game
         private void Show(Concept? concept, HexState hexState)
         {
             title.text = concept?.Title ?? "Nothing to play yet";
-            state.text = concept == null ? "Waiting for your lecturer to approve more questions." : TileLabel.Word(hexState);
+            state.text = concept == null ? "Waiting for your lecturer to approve more questions." : map.StateWord(concept.Id, hexState) + (map.RevisitLine is { } line ? $"  ·  {line}" : "");
         }
     }
 }

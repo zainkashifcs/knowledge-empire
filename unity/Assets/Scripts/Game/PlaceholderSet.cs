@@ -52,5 +52,25 @@ namespace KnowledgeEmpire.Game
         public Material? foam;
         [Tooltip("Laid where a road crosses the river, its length along local +Z.")]
         public GameObject? bridge;
+
+        [Header("Props and life")]
+        [Tooltip("One prefab per PropKind, in PropKind order. When empty, the old trees and rocks are scattered instead.")]
+        public GameObject[] propKinds = new GameObject[0];
+        [Tooltip("A tiny bird that crosses the sky now and then.")]
+        public GameObject? bird;
+        [Tooltip("Soft dark blobs drifting over the land.")]
+        public Material? cloudShadow;
+        [Tooltip("Chimney smoke for upgraded tiles.")]
+        public GameObject? chimneySmoke;
+
+        [Header("Tile upgrades")]
+        [Tooltip("Camp, Village and Town hall, in that order.")]
+        public GameObject[] tierBuildings = new GameObject[0];
+        [Tooltip("Label icons for Camp, Village and Town hall (tent, houses, hall).")]
+        public Material[] tierIcons = new Material[0];
+        public GameObject? dock;
+        public GameObject? mine;
+        [Tooltip("The small pennant on a tile ready to revisit.")]
+        public GameObject? revisitMarker;
     }
 }

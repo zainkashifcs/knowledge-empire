@@ -33,14 +33,33 @@ namespace KnowledgeEmpire.Game
         public Vector3 Centre => Tile.transform.position;
 
         /// <summary>Where the scholar stands: the back half of the top, so the label in front never hides them.</summary>
-        public Vector3 StandPoint => new(Centre.x + 0.2f * Radius, Tile.TopY, Centre.z + 0.3f * Radius);
+        public Vector3 StandPoint => Upgrade?.Current > Tier.none
+            ? new(Centre.x + 0.5f * Radius, Tile.TopY, Centre.z - 0.25f * Radius) // beside the tier building, still behind the label
+            : new(Centre.x + 0.2f * Radius, Tile.TopY, Centre.z + 0.3f * Radius);
+
+        /// <summary>The tier building and its surroundings; null without terrain (the old flat island).</summary>
+        public TileTier? Upgrade { get; set; }
+
+        public void SetTier(Tier tier, bool animate)
+        {
+            if (Upgrade == null) return;
+            Upgrade.Set(tier, animate);
+            ShowLabel();
+        }
+
+        private void ShowLabel()
+        {
+            var tier = Upgrade?.Current ?? Tier.none;
+            if (State == HexState.cleared && tier > Tier.none && _set.tierIcons.Length >= 3) Label.Set(Concept.Title, State, TierRules.Word(tier), _set.tierIcons[(int)tier - 1]);
+            else Label.Set(Concept.Title, State);
+        }
 
         public void SetState(HexState state, bool animate)
         {
             var was = State;
             State = state;
             Tile.SetState(state);
-            Label.Set(Concept.Title, state);
+            ShowLabel();
             // The label stands just in front of the tile, so it never hides the scholar or the banner on top,
             // and its foot is above tile-top height, so the row in front can never cover its state word.
             Label.transform.position = new Vector3(Centre.x, Centre.y + 0.42f, Centre.z - Radius - 0.15f);
