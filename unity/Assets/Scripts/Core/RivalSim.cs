@@ -69,7 +69,7 @@ namespace KnowledgeEmpire.Core
     /// <summary>The status line and the "every tile is claimed" summary. No score, no loss, no penalty.</summary>
     public static class RivalStatus
     {
-        public const string KeepPlaying = "Your tiles stay yours; you can still clear the rest.";
+        public const string KeepPlaying = "Your hexes remain under your control; you can still clear the rest.";
 
         public static string Text(Campaign campaign, IReadOnlyDictionary<string, HexState> states, RivalState rival, RivalDifficulty difficulty)
         {

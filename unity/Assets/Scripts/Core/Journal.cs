@@ -46,7 +46,7 @@ namespace KnowledgeEmpire.Core
         public static string? Summary(Campaign campaign, IReadOnlyList<Attempt> attempts)
         {
             var f = ProgressRules.MatchedFollowUps(campaign, attempts);
-            return f.Counted == 0 ? null : $"When an explanation matched your thinking, you answered right on your next try {f.Fixed} of {f.Counted} times.";
+            return f.Counted == 0 ? null : $"When an explanation matched your thinking, you answered correctly on your next try {f.Fixed} of {f.Counted} times.";
         }
     }
 }
