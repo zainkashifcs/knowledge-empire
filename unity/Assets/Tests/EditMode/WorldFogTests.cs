@@ -11,7 +11,7 @@ namespace KnowledgeEmpire.Tests
         private const double Spacing = 1.75;
         private static WorldGrid Grid() => WorldGrid.Build(Load(), Spacing);
 
-        private static Campaign Chain5()
+        internal static Campaign Chain5()
         {
             var concepts = Enumerable.Range(0, 5).Select(i => i == 0 ? ProgressFixtures.Concept("c0") : ProgressFixtures.Concept($"c{i}", $"c{i - 1}")).ToArray();
             var questions = concepts.SelectMany(c => new[] { ProgressFixtures.Question($"{c.Id}a", c.Id), ProgressFixtures.Question($"{c.Id}b", c.Id) }).ToArray();

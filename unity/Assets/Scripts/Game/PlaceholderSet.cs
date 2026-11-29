@@ -40,5 +40,17 @@ namespace KnowledgeEmpire.Game
         [Tooltip("The world-wide parchment fog plane. When empty, no world fog is drawn.")]
         public GameObject? worldFog;
         public GameObject[] props = new GameObject[0];
+
+        [Header("Terrain")]
+        [Tooltip("Top material for each Biome, in Biome order. When empty, the old island and sea are drawn instead of terrain.")]
+        public Material[] terrainTops = new Material[0];
+        [Tooltip("Cliff sides: rock and earth strata.")]
+        public Material? terrainSides;
+        [Tooltip("The animated sea and river surface.")]
+        public Material? water;
+        [Tooltip("The lighter band where the sea meets land.")]
+        public Material? foam;
+        [Tooltip("Laid where a road crosses the river, its length along local +Z.")]
+        public GameObject? bridge;
     }
 }

@@ -32,6 +32,9 @@ namespace KnowledgeEmpire.Game
         private IReadOnlyDictionary<string, HexState> _states = new Dictionary<string, HexState>();
         private IReadOnlyDictionary<string, HexPoint> _centres = new Dictionary<string, HexPoint>();
         private Transform? _world;
+        private WorldGrid? _grid;
+        private WorldTerrain? _terrain;
+        private MapLayout? _layout;
         private Scholar? _scholar;
         private GameObject? _cursor;
         private Coroutine? _playing;
@@ -47,6 +50,19 @@ namespace KnowledgeEmpire.Game
         public string? ScholarOn { get; private set; }
         public IReadOnlyDictionary<string, HexState> States => _states;
         public float Spacing => spacing;
+        public WorldGrid? Grid => _grid;
+        /// <summary>Null when the placeholder set has no terrain materials (the old flat island).</summary>
+        public WorldTerrain? Terrain => _terrain;
+        /// <summary>The highest point of the world: the top of the tallest peak.</summary>
+        public float WorldTop { get; private set; }
+
+        /// <summary>The centre of a grid cell's top surface, in world space.</summary>
+        public Vector3 CellTop(int index)
+        {
+            var cell = _grid!.Cells[index];
+            var y = _terrain == null ? 0f : TerrainBuilder.TopY(_terrain.Elevation[index], _terrain.Biomes[index]);
+            return new Vector3((float)(cell.X - _layout!.Width / 2), y, (float)(_layout.Height / 2 - cell.Y));
+        }
 
         /// <summary>Where a tile is: its centre on the ground, its top height and its radius. False for an unknown concept.</summary>
         public bool TryGetTile(string conceptId, out Vector3 centre, out float topY, out float radius)
@@ -123,11 +139,14 @@ namespace KnowledgeEmpire.Game
         private void BuildWorld(Campaign campaign)
         {
             var layout = HexLayout.LayoutMap(campaign.Concepts, spacing);
+            _layout = layout;
             _centres = layout.Centres;
-            Vector3 World(HexPoint p) => new((float)(p.X - layout.Width / 2), 0f, (float)(layout.Height / 2 - p.Y));
+            _grid = WorldGrid.Build(campaign, spacing);
+            _terrain = set.terrainTops.Length == Enum.GetValues(typeof(Biome)).Length ? WorldTerrain.Build(campaign, _grid) : null;
+            WorldTop = _terrain == null ? 0f : Enumerable.Range(0, _grid.Cells.Count).Max(i => CellTop(i).y + TerrainBuilder.PeakHeight(_terrain.Biomes[i]));
             foreach (var concept in campaign.Concepts)
             {
-                var tile = Instantiate(set.tile, World(layout.Centres[concept.Id]), Quaternion.identity, _world);
+                var tile = Instantiate(set.tile, CellTop(_grid.IndexOf(concept.Id)), Quaternion.identity, _world);
                 tile.name = $"Tile {concept.Id}";
                 tile.Bind(concept.Id);
                 var label = Instantiate(set.label, tile.transform.position, Quaternion.identity, _world);
@@ -143,22 +162,42 @@ namespace KnowledgeEmpire.Game
 
         private RoadView LayRoad(Road road)
         {
-            var from = _tiles[road.From].Centre + Vector3.up * 0.02f;
-            var to = _tiles[road.To].Centre + Vector3.up * 0.02f;
+            var points = RoadPoints(road.From, road.To);
             var view = Instantiate(set.road, _world);
-            view.Lay(from, to);
+            view.Lay(points);
             // Lamps only where the road is visible, in the gaps between tiles.
             var lamps = new List<GameObject>();
-            var count = Mathf.FloorToInt(Vector3.Distance(from, to) / lampSpacing);
+            var legs = Enumerable.Range(0, points.Count - 1).Select(k => Vector3.Distance(points[k], points[k + 1])).ToArray();
+            var count = Mathf.FloorToInt(legs.Sum() / lampSpacing);
             for (var i = 1; i < count; i++)
             {
-                var at = Vector3.Lerp(from, to, (float)i / count);
+                var (at, dir) = Along(points, legs, legs.Sum() * i / count);
                 if (_tiles.Values.Any(t => Vector3.Distance(Flat(t.Centre), Flat(at)) < tileRadius + 0.08f)) continue;
-                var side = Vector3.Cross(Vector3.up, (to - from).normalized) * lampOffset * (lamps.Count % 2 == 0 ? 1 : -1);
+                var side = Vector3.Cross(Vector3.up, Flat(dir).normalized) * lampOffset * (lamps.Count % 2 == 0 ? 1 : -1);
                 lamps.Add(Instantiate(set.lampPost, at + side, Quaternion.identity, view.transform));
             }
             view.AddLamps(lamps.ToArray());
             return view;
+        }
+
+        // Through the cells of the terrain's road for this link, or straight across without terrain.
+        private List<Vector3> RoadPoints(string from, string to)
+        {
+            var path = _terrain?.Roads.FirstOrDefault(r => r.From == from && r.To == to);
+            return path == null
+                ? new List<Vector3> { _tiles[from].Centre + Vector3.up * 0.02f, _tiles[to].Centre + Vector3.up * 0.02f }
+                : TerrainBuilder.PathPoints(path.Cells, CellTop, 0.02f);
+        }
+
+        private static (Vector3 At, Vector3 Dir) Along(IReadOnlyList<Vector3> points, IReadOnlyList<float> legs, float distance)
+        {
+            for (var k = 0; k < legs.Count; k++)
+            {
+                if (distance <= legs[k] || k == legs.Count - 1)
+                    return (Vector3.Lerp(points[k], points[k + 1], legs[k] < 1e-4f ? 0f : distance / legs[k]), points[k + 1] - points[k]);
+                distance -= legs[k];
+            }
+            return (points[0], Vector3.forward);
         }
 
         private void FrameAndDress(Campaign campaign, IReadOnlyList<Road> roads)
@@ -173,7 +212,12 @@ namespace KnowledgeEmpire.Game
             var bounds = new Bounds(centres[0], Vector3.zero);
             foreach (var p in mustSee) bounds.Encapsulate(new Vector3(p.x, 0f, p.z));
             var roadLines = roads.Select(r => (_tiles[r.From].Centre, _tiles[r.To].Centre)).ToArray();
-            DioramaDressing.Build(set, _world!, bounds, centres, tileRadius, roadLines, campaign.Id);
+            if (_terrain == null) DioramaDressing.Build(set, _world!, bounds, centres, tileRadius, roadLines, campaign.Id);
+            else
+            {
+                TerrainBuilder.Build(set, _world!, _grid!, _terrain, CellTop, campaign.Id);
+                Instantiate(set.dust, new Vector3(bounds.center.x, 0.8f, bounds.center.z), Quaternion.identity, _world);
+            }
             foreach (var tile in _tiles.Values) tile.Label.SizeFor(view, titleEmPixels);
             FocusOn(bounds.center);
         }
@@ -224,6 +268,18 @@ namespace KnowledgeEmpire.Game
             {
                 var a = _tiles[tiles[i]];
                 var b = _tiles[tiles[i + 1]];
+                var road = RoadBetween(tiles[i], tiles[i + 1]);
+                if (road != null)
+                {
+                    // Along the road's own points, which climb with the terrain, from tile top to tile top.
+                    var middle = road.Where(p => Flat(p - a.Centre).magnitude > tileRadius + 0.1f && Flat(p - b.Centre).magnitude > tileRadius + 0.1f).ToList();
+                    var first = middle.Count > 0 ? middle[0] : b.Centre;
+                    var last = middle.Count > 0 ? middle[middle.Count - 1] : a.Centre;
+                    points.Add(new Vector3(a.Centre.x, a.Tile.TopY, a.Centre.z) + Flat(first - a.Centre).normalized * 0.8f * tileRadius);
+                    points.AddRange(middle.Select(p => p + Vector3.up * 0.01f));
+                    points.Add(new Vector3(b.Centre.x, b.Tile.TopY, b.Centre.z) - Flat(b.Centre - last).normalized * 0.8f * tileRadius);
+                    continue;
+                }
                 var dir = Flat(b.Centre - a.Centre).normalized;
                 points.Add(new Vector3(a.Centre.x, a.Tile.TopY, a.Centre.z) + dir * 0.8f * tileRadius);
                 points.Add(a.Centre + dir * (tileRadius + 0.12f) + Vector3.up * 0.03f);
@@ -232,6 +288,16 @@ namespace KnowledgeEmpire.Game
             }
             points.Add(_tiles[tiles[tiles.Count - 1]].StandPoint);
             return points;
+        }
+
+        private List<Vector3>? RoadBetween(string a, string b)
+        {
+            if (_terrain == null) return null;
+            if (_terrain.Roads.Any(r => r.From == a && r.To == b)) return RoadPoints(a, b);
+            if (!_terrain.Roads.Any(r => r.From == b && r.To == a)) return null;
+            var back = RoadPoints(b, a);
+            back.Reverse();
+            return back;
         }
 
         private void SnapTo(IReadOnlyDictionary<string, HexState> states)

@@ -42,7 +42,7 @@ namespace KnowledgeEmpire.Game
 
         private void Build(Campaign campaign)
         {
-            _grid = WorldGrid.Build(campaign, map.Spacing);
+            _grid = map.Grid ?? WorldGrid.Build(campaign, map.Spacing);
             _layout = HexLayout.LayoutMap(campaign.Concepts, map.Spacing);
             var cells = _grid.Cells;
             _minColumn = cells.Min(c => c.Column);
@@ -55,7 +55,9 @@ namespace KnowledgeEmpire.Game
             var maxY = cells.Max(c => c.Y) + _grid.Spacing;
 
             var plane = Instantiate(set.worldFog!, transform);
-            plane.transform.SetPositionAndRotation(ToWorld((minX + maxX) / 2, (minY + maxY) / 2, Height), Quaternion.Euler(90f, 0f, 0f));
+            // With terrain the plane floats above the tallest peak and the shader projects it down onto the land.
+            var height = map.Terrain == null ? Height : map.WorldTop + 0.12f;
+            plane.transform.SetPositionAndRotation(ToWorld((minX + maxX) / 2, (minY + maxY) / 2, height), Quaternion.Euler(90f, 0f, 0f));
             plane.transform.localScale = new Vector3((float)(maxX - minX), (float)(maxY - minY), 1f);
             _material = plane.GetComponentInChildren<Renderer>().material;
 
@@ -70,7 +72,10 @@ namespace KnowledgeEmpire.Game
                 (float)(((minX - _grid.HalfWidth) / _grid.HalfWidth - _minColumn + 0.5) / _columns),
                 (float)(((maxY - _grid.Spacing) / _grid.RowHeight - _minRow + 0.5) / _rows)));
             _material.SetVector("_TexelSize", new Vector4(1f / _columns, 1f / _rows, 0f, 0f));
-            _material.SetTexture("_Ink", FogInk.Draw(_grid, minX, maxX, minY, maxY));
+            _material.SetTexture("_Ink", FogInk.Draw(_grid, map.Terrain, minX, maxX, minY, maxY));
+            var corner = ToWorld(minX, maxY, 0f);
+            _material.SetVector("_PlaneRect", new Vector4(corner.x, corner.z, (float)dx, (float)dy));
+            _material.SetFloat("_GroundY", map.Terrain == null ? height : TerrainBuilder.Step);
             if (Motion.Reduced) _material.SetFloat("_GrainSpeed", 0f);
 
             _value = new float[cells.Count];

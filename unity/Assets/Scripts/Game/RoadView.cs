@@ -19,22 +19,28 @@ namespace KnowledgeEmpire.Game
 
         public bool Lit { get; private set; }
 
-        /// <summary>Lays whole segments from `from` to `to`, stretched slightly so they meet both ends.</summary>
-        public void Lay(Vector3 from, Vector3 to)
+        /// <summary>Lays whole segments along each leg of `points`, stretched slightly so they meet both ends; legs climb with the terrain.</summary>
+        public void Lay(IReadOnlyList<Vector3> points)
         {
-            var length = Vector3.Distance(from, to);
-            transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from, Vector3.up));
-            var count = Mathf.Max(1, Mathf.RoundToInt(length / segmentLength));
-            var stretch = length / (count * segmentLength);
+            transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             var scale = strip.transform.localScale;
             _pieces.Clear();
-            for (var i = 0; i < count; i++)
+            for (var leg = 0; leg + 1 < points.Count; leg++)
             {
-                var piece = i == 0 ? strip : Instantiate(strip, transform);
-                piece.transform.localPosition = new Vector3(0f, 0f, i * segmentLength * stretch);
-                piece.transform.localRotation = Quaternion.identity;
-                piece.transform.localScale = new Vector3(scale.x, scale.y, scale.z * stretch);
-                _pieces.Add(piece);
+                var from = points[leg];
+                var to = points[leg + 1];
+                var length = Vector3.Distance(from, to);
+                if (length < 1e-3f) continue;
+                var rotation = Quaternion.LookRotation(to - from, Vector3.up);
+                var count = Mathf.Max(1, Mathf.RoundToInt(length / segmentLength));
+                var stretch = length / (count * segmentLength);
+                for (var i = 0; i < count; i++)
+                {
+                    var piece = _pieces.Count == 0 ? strip : Instantiate(strip, transform);
+                    piece.transform.SetPositionAndRotation(from + (to - from).normalized * (i * segmentLength * stretch), rotation);
+                    piece.transform.localScale = new Vector3(scale.x, scale.y, scale.z * stretch);
+                    _pieces.Add(piece);
+                }
             }
         }
 

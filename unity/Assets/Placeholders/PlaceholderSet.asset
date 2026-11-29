@@ -38,3 +38,17 @@ MonoBehaviour:
   - {fileID: 2867356083398394585, guid: 50e2ff9084b05ba4e91f1a89b9e12b1a, type: 3}
   - {fileID: 1450789248714342202, guid: ac5d6931a4586ae41af69bc51d3b086b, type: 3}
   - {fileID: 4148149120018170124, guid: 40c6ffca223ae8541847437d590083da, type: 3}
+  terrainTops:
+  - {fileID: 2100000, guid: 195b610d8b0b549459b664772771982b, type: 2}
+  - {fileID: 2100000, guid: bc64644014cf50e4097b7c67618cb1b9, type: 2}
+  - {fileID: 2100000, guid: a77c33da796fd2a4086cfb544333024d, type: 2}
+  - {fileID: 2100000, guid: 4e3c7a6fc06c4c0408158e6f0c710334, type: 2}
+  - {fileID: 2100000, guid: 16c6e9909ba523a499ad898f9b5737c6, type: 2}
+  - {fileID: 2100000, guid: 00fd00ac82f02ca4fa9a8052bb486403, type: 2}
+  - {fileID: 2100000, guid: 85bb3b6fece42f947b161ace3ce47280, type: 2}
+  - {fileID: 2100000, guid: 81c0d4cede67f3845877ffbc26a684cd, type: 2}
+  - {fileID: 2100000, guid: a15bf5f9aa0af0244a1e8c148ed7643d, type: 2}
+  terrainSides: {fileID: 2100000, guid: 9376e9c506f44954a97b6779cd843ce9, type: 2}
+  water: {fileID: 2100000, guid: f4ee038210a48f04585e33387dc8c64b, type: 2}
+  foam: {fileID: 2100000, guid: b13fdd956dcb01f45b31f8085e26f4a8, type: 2}
+  bridge: {fileID: 370098293009549569, guid: 5aa0e74339bf1e74c97fe8c439caf07f, type: 3}

@@ -16,6 +16,8 @@ Shader "KnowledgeEmpire/Parchment Fog"
         _GrainSpeed ("Grain drift speed", Float) = 0.015
         _NoiseScale ("Grain scale (per plane UV)", Float) = 9
         _TexelSize ("Mask texel size (xy)", Vector) = (0.01, 0.01, 0, 0)
+        _PlaneRect ("Plane world rect (min x, min z, size x, size z)", Vector) = (0, 0, 1, 1)
+        _GroundY ("Height the mask and ink are projected to", Float) = 0
     }
     SubShader
     {
@@ -46,16 +48,19 @@ Shader "KnowledgeEmpire/Parchment Fog"
                 float _GrainSpeed;
                 float _NoiseScale;
                 float4 _TexelSize;
+                float4 _PlaneRect;
+                float _GroundY;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 positionWS : TEXCOORD1; };
 
             Varyings vert(Attributes input)
             {
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.uv = input.uv;
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 return output;
             }
 
@@ -75,7 +80,11 @@ Shader "KnowledgeEmpire/Parchment Fog"
 
             half4 frag(Varyings input) : SV_Target
             {
-                float2 maskUV = input.uv * _MaskST.xy + _MaskST.zw;
+                // Follow the view ray down to the land, so the reveal and the ink sit over the cells they belong to.
+                float3 ray = input.positionWS - _WorldSpaceCameraPos;
+                float3 ground = input.positionWS + ray * ((_GroundY - input.positionWS.y) / min(ray.y, -1e-4));
+                float2 uv = (ground.xz - _PlaneRect.xy) / _PlaneRect.zw;
+                float2 maskUV = uv * _MaskST.xy + _MaskST.zw;
                 half reveal = Reveal(maskUV);
                 float2 grainUV = input.uv * _NoiseScale + float2(_Time.y * _GrainSpeed, _Time.y * _GrainSpeed * 0.6);
                 half grain = SAMPLE_TEXTURE2D(_Noise, sampler_Noise, grainUV).r;
@@ -84,7 +93,7 @@ Shader "KnowledgeEmpire/Parchment Fog"
                 half hidden = (1 - reveal) + (coarse - 0.5) * 0.45;
                 half alpha = smoothstep(0.42, 0.52, hidden);
                 half edge = smoothstep(0.38, 0.47, hidden) * (1 - smoothstep(0.5, 0.62, hidden));
-                half ink = SAMPLE_TEXTURE2D(_Ink, sampler_Ink, input.uv).a;
+                half ink = SAMPLE_TEXTURE2D(_Ink, sampler_Ink, uv).a;
                 half3 paper = _Paper.rgb * (0.9 + 0.2 * grain) * (0.94 + 0.12 * coarse);
                 half3 colour = lerp(paper, _InkColor.rgb, ink * 0.75);
                 colour = lerp(colour, _Scorch.rgb, edge * 0.85);

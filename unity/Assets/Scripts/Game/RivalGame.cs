@@ -45,6 +45,7 @@ namespace KnowledgeEmpire.Game
             _elapsed = save.ElapsedSeconds;
             statusBar.SetActive(true);
             _sprite = Instantiate(set.rivalScholar, transform);
+            AboveFog(_sprite.gameObject);
             Instantiate(set.blobShadow, _sprite.transform);
             Persist();
             Refresh(animate: false);
@@ -129,6 +130,7 @@ namespace KnowledgeEmpire.Game
         {
             if (!map.TryGetTile(conceptId, out var centre, out var top, out var radius)) return;
             var banner = Instantiate(set.rivalBanner, new Vector3(centre.x + 0.55f * radius, top, centre.z - 0.35f * radius), Quaternion.identity, transform);
+            AboveFog(banner.gameObject);
             banner.Show(animate);
             _marks.Add(banner.gameObject);
             _marks.Add(Instantiate(set.rivalBorder, new Vector3(centre.x, top, centre.z), Quaternion.identity, transform));
@@ -143,6 +145,15 @@ namespace KnowledgeEmpire.Game
             if (animate && _standingOn != null) _sprite.Walk(new[] { stand }, () => { });
             else _sprite.Place(stand);
             _standingOn = conceptId;
+        }
+
+        // The parchment floats above the tallest peak, so the rival's banners and sprite on fogged tiles are drawn
+        // after it (it writes no depth) to stay whole and in place, as they were when the fog sat at tile height.
+        private static void AboveFog(GameObject go)
+        {
+            foreach (var renderer in go.GetComponentsInChildren<Renderer>(true))
+                foreach (var material in renderer.materials)
+                    if (material.renderQueue < 2990) material.renderQueue = 2990;
         }
     }
 }
