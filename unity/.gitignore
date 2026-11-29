@@ -39,3 +39,10 @@ crashlytics-build.properties
 *.apk
 *.aab
 *.unitypackage
+
+# Written by PlayerBuild.BuildWebGL for the duration of a WebGL build only
+/Assets/Resources/EmbeddedCampaign.json
+/Assets/Resources/EmbeddedCampaign.json.meta
+
+# Burst writes generated plugin code here during a WebGL build
+/Data/

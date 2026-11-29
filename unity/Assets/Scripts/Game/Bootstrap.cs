@@ -24,7 +24,7 @@ namespace KnowledgeEmpire.Game
         private void Start()
         {
             var path = CampaignPath();
-            var result = CampaignLoader.LoadFile(path);
+            var result = EmbeddedCampaign.Load() ?? CampaignLoader.LoadFile(path);
             if (result.Campaign == null)
             {
                 foreach (var problem in result.Problems) Debug.LogError($"campaign.json: {problem}");

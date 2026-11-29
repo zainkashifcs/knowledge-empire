@@ -28,6 +28,65 @@ namespace KnowledgeEmpire.EditorTools
             if (Application.isBatchMode && summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
 
+        // WebGL, servable from any plain static file server: Gzip with the JavaScript decompression fallback
+        // (no special headers needed), no threads (no cross-origin isolation needed).
+        // CLI:  unity build unity --target WebGL --execute-method KnowledgeEmpire.EditorTools.PlayerBuild.BuildWebGL --output "unity/Builds/WebGL"
+        [MenuItem("Knowledge Empire/Build WebGL Player")]
+        public static void BuildWebGL()
+        {
+            Configure();
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.threadsSupport = false;
+            PlayerSettings.defaultWebScreenWidth = 1280;
+            PlayerSettings.defaultWebScreenHeight = 720;
+            var output = OutputFromCommandLine() ?? "Builds/WebGL";
+            var madeFolder = EmbedCampaign();
+            BuildReport report;
+            try
+            {
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { MapSceneBuilder.ScenePath },
+                    locationPathName = output,
+                    target = BuildTarget.WebGL,
+                    options = BuildOptions.None,
+                });
+            }
+            finally
+            {
+                // The embedded copy exists only for the build; the campaign's one home stays StreamingAssets.
+                AssetDatabase.DeleteAsset(EmbeddedPath);
+                if (madeFolder) AssetDatabase.DeleteAsset("Assets/Resources");
+            }
+            var summary = report.summary;
+            if (summary.result == BuildResult.Succeeded) AutoSyncSaves(System.IO.Path.Combine(output, "index.html"));
+            Debug.Log($"Build {summary.result}: {summary.outputPath}, {summary.totalSize / (1024 * 1024)} MB, {summary.totalErrors} errors");
+            if (Application.isBatchMode && summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        private const string EmbeddedPath = "Assets/Resources/" + KnowledgeEmpire.Game.EmbeddedCampaign.ResourceName + ".json";
+
+        // WebGL cannot read StreamingAssets without a web request, so the campaign travels inside the build.
+        private static bool EmbedCampaign()
+        {
+            var madeFolder = !AssetDatabase.IsValidFolder("Assets/Resources");
+            if (madeFolder) AssetDatabase.CreateFolder("Assets", "Resources");
+            System.IO.File.Copy("Assets/StreamingAssets/campaign.json", EmbeddedPath, true);
+            AssetDatabase.ImportAsset(EmbeddedPath, ImportAssetOptions.ForceSynchronousImport);
+            return madeFolder;
+        }
+
+        // Unity 6 syncs Application.persistentDataPath to IndexedDB on every file change when the page asks for it;
+        // the default template ships that line commented out.
+        private static void AutoSyncSaves(string indexHtml)
+        {
+            var html = System.IO.File.ReadAllText(indexHtml);
+            const string off = "// config.autoSyncPersistentDataPath = true;";
+            if (!html.Contains(off)) throw new InvalidOperationException("index.html no longer has the autoSyncPersistentDataPath line; saves would not persist.");
+            System.IO.File.WriteAllText(indexHtml, html.Replace(off, "config.autoSyncPersistentDataPath = true;"));
+        }
+
         private static void Configure()
         {
             PlayerSettings.productName = "Knowledge Empire";

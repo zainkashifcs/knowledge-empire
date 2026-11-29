@@ -72,6 +72,8 @@ The rules are the same code path ported to C#: hex states derived from the attem
 2. Copy the file over `unity/Builds/Windows/Knowledge Empire_Data/StreamingAssets/campaign.json` in a built player, or over `unity/Assets/StreamingAssets/campaign.json` before building.
 3. Start the player. It validates the file with the same rules as the web app. A file it cannot use gets a full-screen message saying what is wrong.
 
+There is also a WebGL build (`unity/Builds/WebGL`, 18 MB, served as static files). It embeds `unity/Assets/StreamingAssets/campaign.json` when it is built, so changing the campaign means rebuilding, and its saves and escalation file stay in the browser's storage.
+
 The client only reads a campaign. It never writes one, and it makes no network calls. Answers are saved to `progress-<campaign id>.json` and escalations to `escalations-<campaign id>.json` in the player's save folder, in the shapes the web app uses.
 
 **What is a placeholder**
