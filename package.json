@@ -14,7 +14,7 @@
     "check:audio": "node --env-file=.env.local scripts/audio-check.mjs",
     "check:demo": "node scripts/demo-check.mjs",
     "check:offline": "node scripts/offline-check.mjs",
-    "check:pipeline": "node scripts/pipeline-check.mjs",
+    "check:pipeline": "node --env-file-if-exists=.env.local scripts/pipeline-check.mjs",
     "check:unity": "node --env-file-if-exists=.env.local scripts/unity-secrets-check.mjs",
     "export:unity": "node --env-file-if-exists=.env.local scripts/export-unity.mjs",
     "make:injection-sample": "node scripts/make-injection-sample.mjs"

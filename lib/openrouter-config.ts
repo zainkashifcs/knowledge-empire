@@ -5,12 +5,13 @@ export const MAX_RUN_REQUESTS = 15;
 /** US dollars of reported cost after which the process makes no further attempt. */
 export const MAX_RUN_USD = 2;
 
-// Chosen 2026-11-29 from GET https://openrouter.ai/api/v1/models. Both list structured_outputs, and they come from
-// two families, so the blind check is not the writer marking its own work. Listed that day, US dollars per million tokens:
-// writer 2 in / 10 out, verifier 2 in / 10 out. Reasoning tokens count against maxTokens.
+// Chosen 2026-11-29 from GET https://openrouter.ai/api/v1/models, among the five models the owner's account allows
+// (GET /api/v1/models/user). Both list structured_outputs, and they come from two families, so the blind check is not
+// the writer marking its own work. Listed that day, US dollars per million tokens: writer 2 in / 10 out, verifier
+// 1 in / 5 out. Reasoning tokens count against maxTokens.
 export const ROLES = {
-  writer: { env: "OPENROUTER_WRITER_MODEL", model: "openai/gpt-6.2-sol", maxTokens: 12_000 },
-  verifier: { env: "OPENROUTER_VERIFIER_MODEL", model: "anthropic/claude-sonnet-5.5", maxTokens: 8_000 },
+  writer: { env: "OPENROUTER_WRITER_MODEL", model: "anthropic/claude-sonnet-5.5", maxTokens: 12_000 },
+  verifier: { env: "OPENROUTER_VERIFIER_MODEL", model: "openai/gpt-6.1-terra", maxTokens: 8_000 },
 } as const;
 export type Role = keyof typeof ROLES;
 

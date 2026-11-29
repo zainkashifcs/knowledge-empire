@@ -5,6 +5,8 @@
 // A named run: --pdf <pdf> --title <lecture title> --source-title <text> --log <ndjson> --draft <json> --draft-id <id>
 // [--provider gemini|openrouter] [--force]. It writes the unedited event log, then builds the draft from it with
 // build-draft.mjs. It refuses to write over a recorded or existing file without --force, and stops at the first failed call.
+// Start an OpenRouter run with `node --env-file=.env.local` (npm run check:pipeline does): with the key in this process
+// the script first asks, at no cost, whether the account allows both models.
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -65,6 +67,17 @@ async function openRouterPlan(pdf) {
   const writer = role("writer");
   const verifier = role("verifier");
   check(writer.id.split("/")[0] !== verifier.id.split("/")[0], "the writer and the verifier must come from different model families");
+  // An account can allow only some models; a blocked one answers HTTP 404 on the first request. Asking first costs nothing.
+  const key = process.env.OPENROUTER_API_KEY;
+  if (key) {
+    const response = await fetch("https://openrouter.ai/api/v1/models/user", { headers: { Authorization: `Bearer ${key}` } });
+    check(response.ok, `OpenRouter would not list this account's models (HTTP ${response.status})`);
+    const allowed = (await response.json()).data.map((m) => m.id);
+    for (const id of [writer.id, verifier.id]) check(allowed.includes(id), `this OpenRouter account does not allow ${id}; it allows: ${allowed.join(", ")}`);
+    say("- the account allows both models");
+  } else {
+    say("- OPENROUTER_API_KEY is not in this process, so whether the account allows these models is not checked before the first request");
+  }
   const bound = worstCaseUsd(promptTokens, 7, { writer: writer.price, verifier: verifier.price });
   say(`- at most ${MAX_RUN_REQUESTS} requests; about ${promptTokens} prompt tokens each; the run costs at most $${bound.toFixed(2)} if every call spends its whole token limit (hard stop at $${MAX_RUN_USD})`);
   check(bound <= MAX_RUN_USD, `the cost bound $${bound.toFixed(2)} is over the $${MAX_RUN_USD} limit`);

@@ -18,7 +18,7 @@ Built at HackSheffield 11 (28–29 November 2026) for the “Off The Grid” the
 
 The student’s answers, attempt history and escalations stay in the browser’s local storage. Escalations can be shared by exporting a report or sent directly to the lecturer page in another tab of the same browser.
 
-The lecture PDF is sent to Google’s Gemini API during generation.
+The lecture PDF is sent to Google’s Gemini API during generation. If the server is set to OpenRouter instead (`MODEL_PROVIDER=openrouter`), the text extracted from the PDF is sent to OpenRouter and to the model host it routes to.
 
 ## Guardrails in code
 
@@ -27,7 +27,7 @@ The lecture PDF is sent to Google’s Gemini API during generation.
 - Gemini generates questions and a second model answers them blind. [`lib/pipeline.ts`](lib/pipeline.ts)
 - Publishing includes only approved questions that passed both checks. [`lib/review.ts`](lib/review.ts)
 - Questions that pass still get advisory hints for the lecturer: the answer is the longest option, the answer repeats the quote, the question is about the document, or two questions share a quote. Hints never reject anything. [`lib/item-flags.ts`](lib/item-flags.ts)
-- The model treats the uploaded PDF as data. Requests require the lecturer code and uploads have size limits. [`lib/gemini.ts`](lib/gemini.ts) and [`lib/upload-guard.ts`](lib/upload-guard.ts)
+- The model treats the uploaded PDF as data. Requests require the lecturer code and uploads have size limits. [`lib/gemini.ts`](lib/gemini.ts), [`lib/openrouter.ts`](lib/openrouter.ts) and [`lib/upload-guard.ts`](lib/upload-guard.ts)
 - The app validates campaign files on import. [`lib/schema.ts`](lib/schema.ts)
 
 ## One real run
@@ -37,6 +37,12 @@ The six-page lecture extract yielded 30 candidate questions in about three minut
 ## A second extract and a reserve bank
 
 [`content/ods-background.pdf`](content/ods-background.pdf) is a second extract: sections 1.3.1 to 1.5 of *Open Data Structures (in pseudocode)* (original PDF pages 22 to 33, printed pages 10 to 21, 12 pages), under the same Creative Commons Attribution licence and credit as the first. [`content/ods-background.claude-bank.draft.json`](content/ods-background.claude-bank.draft.json) is a reserve bank of questions on it written by Claude (model: Claude Opus 5.5), not by the pipeline. Every question carries `origin: "claude-bank"`, and the lecturer card says "Written by Claude, not by the pipeline". The bank went through the same quote, wording and blind checks as pipeline output (`npm run check:bank`, which records each check in [`content/ods-background.claude-bank.log.ndjson`](content/ods-background.claude-bank.log.ndjson)). Of 36 questions written, 36 passed the quote and wording checks and 35 passed the blind check. The blind check rejected one, saying it could not tell the answer from the document. The bank is used only if the second Gemini run on this extract fails or yields too few questions, and each question still needs a person's approval. Nothing from this extract is published yet.
+
+## OpenRouter as a second provider
+
+The same pipeline can run through OpenRouter instead of the Gemini API: set `MODEL_PROVIDER=openrouter` and `OPENROUTER_API_KEY` on the server. Gemini stays the default. Through OpenRouter, `anthropic/claude-sonnet-5.5` writes and `openai/gpt-6.1-terra` answers blind, the lecture is sent as the page text the quote check searches, and one server process stops after 15 model requests or 2 US dollars of reported cost. Questions written this way carry `origin: "openrouter-run"`, and the lecturer card names the model that wrote them. [`lib/openrouter.ts`](lib/openrouter.ts)
+
+No OpenRouter run is recorded in this repository. A run on the second extract was started on 29 November 2026 and stopped at its first request: the account did not allow the writer model chosen then (`openai/gpt-6.2-sol`), and OpenRouter answered HTTP 404. No question was generated and nothing was spent. The models named above are ones the account allows.
 
 ## Run it
 
@@ -50,19 +56,19 @@ To skip generation, use **Import draft** on the lecturer page and select the bun
 - `npm test` runs the unit tests.
 - `npm run check:offline` plays `/play` with the server stopped.
 - `npm run check:demo` approves questions, publishes and checks that the student tab picks up the campaign live.
-- `npm run check:pipeline` runs the generation pipeline with real model requests and needs the Gemini key.
+- `npm run check:pipeline` runs the generation pipeline with real model requests and needs the Gemini key. With `-- --provider openrouter --pdf <pdf> --title <title> --source-title <text> --log <ndjson> --draft <json> --draft-id <id>` it runs through OpenRouter and writes the named log and draft, never over a recorded or existing file without `--force`.
 
 Run `npm run build` before the three `check:` scripts. The offline and demo checks also need an installed copy of Microsoft Edge or Chrome.
 
 ## Stack
 
-Next.js 16 (App Router and TypeScript), Tailwind 4, Zod, Vitest, the Gemini API through `@google/genai`, and `unpdf` for PDF text extraction. The map uses hand-drawn SVG hexes and offline play uses a hand-written service worker. No database, no accounts, no game engine.
+Next.js 16 (App Router and TypeScript), Tailwind 4, Zod, Vitest, the Gemini API through `@google/genai` (the default provider) or OpenRouter's chat completions API over `fetch`, and `unpdf` for PDF text extraction. The map uses hand-drawn SVG hexes and offline play uses a hand-written service worker. No database, no accounts, no game engine.
 
 ## How it was built, including AI tools
 
 The team chose the scope, review structure and rules of play. The team hand-checks every question used in the demo.
 
-AI coding agents wrote the code under human direction and review. The team used Claude (Fable 5.2 for planning and review, Opus 5.5 for implementation, Sonnet 5.5 for research) and OpenAI GPT-6.2 through Codex, run in T3 Code. Gemini is the model inside the product. Sessions are recorded with the Entire CLI.
+AI coding agents wrote the code under human direction and review. The team used Claude (Fable 5.2 for planning and review, Opus 5.5 for implementation, Sonnet 5.5 for research) and OpenAI GPT-6.2 through Codex, run in T3 Code. Gemini (`gemini-3.6-flash` writing, `gemini-3.5-flash-lite` answering blind) is the model inside the product for the one recorded run. The pipeline can also run through OpenRouter, with Claude Sonnet 5.5 writing and GPT-6.1 Terra answering blind; no run through it is recorded yet. Sessions are recorded with the Entire CLI.
 
 ## Unity student client
 
@@ -113,6 +119,7 @@ Unity 6000.6.9f1 with URP, driven through the Unity command-line tool; Blender 5
 - A hex is cleared by one right answer and stays cleared. A student can get there by elimination, so "cleared" does not show understanding. [`content/hand-check.md`](content/hand-check.md) has the numbers and a question-by-question review of the recorded run.
 - [`content/ods-interfaces.curated.draft.json`](content/ods-interfaces.curated.draft.json) is the recorded run with 11 questions reworded by Claude Fable 5.2 for a person to read and approve. Their keys, quotes and check results are the recorded ones.
 - The free Gemini tier allows 20 requests a day per model. One full run uses about 15.
+- Through OpenRouter the models read the text extracted from the PDF, not the pages themselves, so they see no figures or layout. That path is covered by unit tests and a rehearsal against a local stand-in for OpenRouter; it has not yet produced a real question.
 - Read-aloud clips are stored in the browser that made them. A campaign file moved to another device plays with that device's own voice unless the clips are bundled with the site (`npm run bundle:campaign`).
 
   Voice: generated with ElevenLabs. The server takes the voice from `ELEVENLABS_VOICE_ID` and uses a stock voice when that is not set.
