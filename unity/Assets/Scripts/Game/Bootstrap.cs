@@ -21,25 +21,78 @@ namespace KnowledgeEmpire.Game
         public Campaign? Campaign { get; private set; }
         public Progress? Progress { get; private set; }
 
+        /// <summary>Raised after a different campaign became the current one (the world is already rebuilt).</summary>
+        public event Action? CampaignChanged;
+
         private void Start()
         {
             var path = CampaignPath();
-            var result = EmbeddedCampaign.Load() ?? CampaignLoader.LoadFile(path);
+            // WebGL embeds its campaign; otherwise the copy of the last file the player chose, if still valid, else the bundled one.
+            var result = EmbeddedCampaign.Load() ?? (path != BundledPath() ? CampaignLoader.LoadFile(path) : CampaignFiles.Startup(SavedCopy(), () => CampaignLoader.LoadFile(path)));
             if (result.Campaign == null)
             {
                 foreach (var problem in result.Problems) Debug.LogError($"campaign.json: {problem}");
                 ShowProblem(path, result.Problems);
                 return;
             }
-            Campaign = result.Campaign;
             _store = new ProgressStore(SaveFolder());
-            Progress = _store.Load(Campaign.Id);
+            map.TileChosen += id => Debug.Log($"TileChosen: {id}");
+            Use(result.Campaign);
+        }
+
+        private void Use(Campaign campaign)
+        {
+            Campaign = campaign;
+            Progress = _store!.Load(campaign.Id);
             var states = ProgressRules.HexStates(Campaign, Progress.Attempts);
             foreach (var concept in Campaign.Concepts) Debug.Log($"{concept.Id}: {states[concept.Id]}");
-            map.TileChosen += id => Debug.Log($"TileChosen: {id}");
             map.Show(Campaign, Progress);
             _shownAttempts = Progress.Attempts.Count;
             header.Show(Campaign);
+        }
+
+        /// <summary>
+        /// Reads a campaign file the player chose (size cap, schema and checks as for the bundled one). Valid: a byte
+        /// copy goes into the save folder so it loads next launch, and it becomes the current campaign with its own
+        /// progress. Invalid: nothing changes and the problems are returned.
+        /// </summary>
+        public CampaignResult LoadCampaignFile(string path)
+        {
+            var result = CampaignLoader.LoadFile(path);
+            if (result.Campaign == null || _store == null) return result;
+            try
+            {
+                var target = Path.Combine(SaveFolder(), CampaignFiles.SavedCopyName);
+                var temp = target + ".tmp";
+                File.Copy(path, temp, overwrite: true);
+                if (File.Exists(target)) File.Replace(temp, target, null);
+                else File.Move(temp, target);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return new CampaignResult(null, new[] { $"the file could not be copied into the save folder: {e.Message}" });
+            }
+            Use(result.Campaign);
+            CampaignChanged?.Invoke();
+            return result;
+        }
+
+        /// <summary>Goes back to the campaign bundled with the game and forgets the chosen file.</summary>
+        public CampaignResult UseBundled()
+        {
+            var result = CampaignLoader.LoadFile(BundledPath());
+            if (result.Campaign == null || _store == null) return result;
+            try { File.Delete(Path.Combine(SaveFolder(), CampaignFiles.SavedCopyName)); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Debug.LogError($"The saved campaign copy could not be removed: {e.Message}"); }
+            Use(result.Campaign);
+            CampaignChanged?.Invoke();
+            return result;
+        }
+
+        private static CampaignResult? SavedCopy()
+        {
+            var copy = Path.Combine(SaveFolder(), CampaignFiles.SavedCopyName);
+            return File.Exists(copy) ? CampaignLoader.LoadFile(copy) : null;
         }
 
         /// <summary>Appends an attempt, saves it and shows it on the map at once (the Editor hooks use this).</summary>
@@ -54,6 +107,7 @@ namespace KnowledgeEmpire.Game
         public void Save(Progress progress)
         {
             Progress = progress;
+            map.ShowFlags(progress);
             try
             {
                 _store?.Save(progress);
@@ -121,9 +175,11 @@ namespace KnowledgeEmpire.Game
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(EditorHooks.CampaignOverride)) return EditorHooks.CampaignOverride;
 #endif
-            // shortcut: WebGL cannot read StreamingAssets with System.IO.File; the WebGL build (M4) needs its own loader.
-            return Path.Combine(Application.streamingAssetsPath, "campaign.json");
+            return BundledPath();
         }
+
+        // shortcut: WebGL cannot read StreamingAssets with System.IO.File; the WebGL build embeds its campaign instead.
+        private static string BundledPath() => Path.Combine(Application.streamingAssetsPath, "campaign.json");
 
         public static string SaveFolder()
         {

@@ -78,5 +78,9 @@ namespace KnowledgeEmpire.Game
         public Sprite? scrollParchment;
         [Tooltip("A wooden roller with end caps (a UI Image, 9-slice across its width).")]
         public GameObject? scrollRoller;
+
+        [Header("Notes for the lecturer")]
+        [Tooltip("The note pin on a tile whose concept has an escalation.")]
+        public GameObject? flagMarker;
     }
 }

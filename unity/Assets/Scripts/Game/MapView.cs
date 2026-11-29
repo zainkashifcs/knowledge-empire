@@ -39,6 +39,7 @@ namespace KnowledgeEmpire.Game
         private GameObject? _cursor;
         private Coroutine? _playing;
         private float _nextRevisitCheck;
+        private HashSet<string> _flagged = new();
 
         /// <summary>Enter, Space or a click on a playable tile. M3 opens its question panel here.</summary>
         public event Action<string>? TileChosen;
@@ -59,6 +60,19 @@ namespace KnowledgeEmpire.Game
 
         /// <summary>The guidance line naming tiles ready to revisit now, or null.</summary>
         public string? RevisitLine { get; private set; }
+
+        public bool IsFlagged(string conceptId) => _flagged.Contains(conceptId);
+
+        /// <summary>Pins a note flag on every tile whose concept has an escalation (derived from the log, nothing stored).</summary>
+        public void ShowFlags(Progress progress)
+        {
+            if (_campaign == null) return;
+            var flagged = new HashSet<string>(EscalationNotes.FlaggedConcepts(_campaign, progress));
+            foreach (var pair in _tiles) pair.Value.SetFlag(flagged.Contains(pair.Key));
+            if (flagged.SetEquals(_flagged)) return;
+            _flagged = flagged;
+            Select(Selected);
+        }
 
         public Tier TierOf(string conceptId) => _tiles.TryGetValue(conceptId, out var tile) ? tile.Upgrade?.Current ?? Tier.none : Tier.none;
 
@@ -114,6 +128,8 @@ namespace KnowledgeEmpire.Game
             _attempts = progress.Attempts;
             BuildWorld(campaign);
             SnapTo(ProgressRules.HexStates(campaign, _attempts));
+            _flagged = new HashSet<string>();
+            ShowFlags(progress);
             Select(Selection.Initial(campaign, _states, ScholarOn));
         }
 

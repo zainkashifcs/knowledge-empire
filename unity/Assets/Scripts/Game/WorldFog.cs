@@ -30,6 +30,8 @@ namespace KnowledgeEmpire.Game
         private IReadOnlyDictionary<string, HexState>? _shown;
         private int _minColumn, _minRow, _columns, _rows;
         private MapLayout? _layout;
+        private GameObject? _plane;
+        private Texture2D? _ink;
 
         public WorldGrid? Grid => _grid;
 
@@ -55,6 +57,7 @@ namespace KnowledgeEmpire.Game
             var maxY = cells.Max(c => c.Y) + _grid.Spacing;
 
             var plane = Instantiate(set.worldFog!, transform);
+            _plane = plane;
             // With terrain the plane floats above the tallest peak and the shader projects it down onto the land.
             var height = map.Terrain == null ? Height : map.WorldTop + 0.12f;
             plane.transform.SetPositionAndRotation(ToWorld((minX + maxX) / 2, (minY + maxY) / 2, height), Quaternion.Euler(90f, 0f, 0f));
@@ -72,7 +75,8 @@ namespace KnowledgeEmpire.Game
                 (float)(((minX - _grid.HalfWidth) / _grid.HalfWidth - _minColumn + 0.5) / _columns),
                 (float)(((maxY - _grid.Spacing) / _grid.RowHeight - _minRow + 0.5) / _rows)));
             _material.SetVector("_TexelSize", new Vector4(1f / _columns, 1f / _rows, 0f, 0f));
-            _material.SetTexture("_Ink", FogInk.Draw(_grid, map.Terrain, minX, maxX, minY, maxY));
+            _ink = FogInk.Draw(_grid, map.Terrain, minX, maxX, minY, maxY);
+            _material.SetTexture("_Ink", _ink);
             var corner = ToWorld(minX, maxY, 0f);
             _material.SetVector("_PlaneRect", new Vector4(corner.x, corner.z, (float)dx, (float)dy));
             _material.SetFloat("_GroundY", map.Terrain == null ? height : TerrainBuilder.Step);
@@ -90,8 +94,24 @@ namespace KnowledgeEmpire.Game
         private void Update()
         {
             if (_grid == null) return;
+            // Another campaign was loaded: the map built a new grid, so the parchment is rebuilt for it.
+            if (map.Grid != null && !ReferenceEquals(map.Grid, _grid) && boot.Campaign != null)
+            {
+                Teardown();
+                Build(boot.Campaign);
+                return;
+            }
             if (!ReferenceEquals(map.States, _shown)) Follow(animate: true);
             Animate();
+        }
+
+        private void Teardown()
+        {
+            if (_plane != null) Destroy(_plane);
+            if (_material != null) Destroy(_material);
+            if (_mask != null) Destroy(_mask);
+            if (_ink != null) Destroy(_ink);
+            _shown = null;
         }
 
         // Newly explored cells start burning after the banner, one hex step later per ring outward.

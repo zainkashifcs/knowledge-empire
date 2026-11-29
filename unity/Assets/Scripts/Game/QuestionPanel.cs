@@ -41,6 +41,16 @@ namespace KnowledgeEmpire.Game
         private int _shownFrame = -1;
         private Action? _close;
         private ScrollChrome? _scroll;
+        private TextCapture? _capture;
+
+        private sealed class TextCapture
+        {
+            public string Text = "";
+            public int Max;
+            public Action<string> Changed = _ => { };
+            public Action<string> Submit = _ => { };
+            public Action Cancel = () => { };
+        }
         private bool _closing;
 
         public bool IsOpen => gameObject.activeSelf && !_closing;
@@ -57,6 +67,7 @@ namespace KnowledgeEmpire.Game
         /// <summary>Replaces everything on the panel. The first `numbered` buttons answer to the number keys.</summary>
         public void Show(string heading, IReadOnlyList<PanelBlock> blocks, IReadOnlyList<PanelButton> buttons, int numbered, Action close, int focus = 0)
         {
+            StopCapture();
             if (_closing) _scroll?.Unroll();
             _closing = false;
             gameObject.SetActive(true);
@@ -75,6 +86,42 @@ namespace KnowledgeEmpire.Game
         }
 
         public void SetHints(string text) => hints.text = text;
+
+        /// <summary>Replaces the text of the given block (for a field that updates as the student types).</summary>
+        public void SetBlockText(int index, string text)
+        {
+            if (index < 0 || index >= content.childCount) return;
+            var label = content.GetChild(index).GetComponentInChildren<TextMeshProUGUI>();
+            if (label != null) label.text = text;
+        }
+
+        /// <summary>
+        /// A one-line text field: typed characters go to it (nothing else reacts to letters or digits), Backspace
+        /// deletes, Enter submits, Escape cancels. Ends when the panel shows something else or hides.
+        /// </summary>
+        public void CaptureText(int max, Action<string> changed, Action<string> submit, Action cancel)
+        {
+            StopCapture();
+            _capture = new TextCapture { Max = max, Changed = changed, Submit = submit, Cancel = cancel };
+            if (Keyboard.current != null) Keyboard.current.onTextInput += Typed;
+            changed("");
+        }
+
+        private void Typed(char c)
+        {
+            if (_capture == null || char.IsControl(c) || _capture.Text.Length >= _capture.Max) return;
+            _capture.Text += c;
+            _capture.Changed(_capture.Text);
+        }
+
+        private void StopCapture()
+        {
+            if (_capture == null) return;
+            if (Keyboard.current != null) Keyboard.current.onTextInput -= Typed;
+            _capture = null;
+        }
+
+        private void OnDisable() => StopCapture();
 
         public void Hide()
         {
@@ -116,6 +163,18 @@ namespace KnowledgeEmpire.Game
             // The key that opened or changed the panel must not also act on it.
             if (_closing || Time.frameCount == _shownFrame || Keyboard.current == null) return;
             var keys = Keyboard.current;
+            if (_capture != null)
+            {
+                var capture = _capture;
+                if (keys.backspaceKey.wasPressedThisFrame && capture.Text.Length > 0)
+                {
+                    capture.Text = capture.Text.Substring(0, capture.Text.Length - 1);
+                    capture.Changed(capture.Text);
+                }
+                if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) { StopCapture(); capture.Submit(capture.Text); }
+                else if (keys.escapeKey.wasPressedThisFrame) { StopCapture(); capture.Cancel(); }
+                return;
+            }
             if (keys.escapeKey.wasPressedThisFrame) { _close?.Invoke(); return; }
             if (keys.upArrowKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame || keys.leftArrowKey.wasPressedThisFrame || keys.aKey.wasPressedThisFrame) SetFocus((_focus - 1 + _buttons.Count) % Math.Max(1, _buttons.Count));
             if (keys.downArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame || keys.rightArrowKey.wasPressedThisFrame || keys.dKey.wasPressedThisFrame) SetFocus((_focus + 1) % Math.Max(1, _buttons.Count));

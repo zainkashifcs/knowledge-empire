@@ -28,6 +28,13 @@ namespace KnowledgeEmpire.Game
         /// <summary>Loads this campaign file instead of StreamingAssets/campaign.json ("" goes back).</summary>
         public static void UseCampaign(string path) => SessionState.SetString(CampaignKey, path);
 
+        /// <summary>Editor only: the folder the start screen lists campaign files from ("" resets to Documents and the exe folder).</summary>
+        public static void UseCampaignFolder(string folder) => SessionState.SetString(CampaignFolderKey, folder);
+
+        public static string CampaignFolderOverride => SessionState.GetString(CampaignFolderKey, "");
+
+        private const string CampaignFolderKey = "KnowledgeEmpire.CampaignFolderOverride";
+
         /// <summary>Records a right (or wrong) answer to the selected tile's next question.</summary>
         public static string AnswerSelected(bool correct)
         {

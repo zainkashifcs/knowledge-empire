@@ -199,6 +199,33 @@ namespace KnowledgeEmpire.EditorTools
             return $"Props: {prefabs.Length} kinds, bird, cloud shadows, chimney smoke; PlaceholderSet updated.";
         }
 
+        // Notes for the lecturer: a note pin (a small white card on a red pin), unlike the banner, the contested
+        // marker and the revisit pennant. Menu: Knowledge Empire > Night 2 > Build Flag.
+        // CLI: unity command script eval --project-path unity -- --code 'return KnowledgeEmpire.EditorTools.Night2Builder.BuildFlag();' --timeout 120000
+        [MenuItem("Knowledge Empire/Night 2/Build Flag")]
+        public static void BuildFlagFromMenu() => Debug.Log(BuildFlag());
+
+        public static string BuildFlag()
+        {
+            var pin = PlaceholderMaterials.Lit("note-pin", null, new Color(0.78f, 0.16f, 0.14f));
+            var card = PlaceholderMaterials.Lit("note-card", null, new Color(0.97f, 0.96f, 0.9f), emission: new Color(0.25f, 0.25f, 0.22f));
+            var ink = PlaceholderMaterials.Lit("note-ink", null, new Color(0.15f, 0.2f, 0.3f));
+            var root = new GameObject("NotePin");
+            PlaceholderPrefabs.Part("Pin", PrimitiveType.Cylinder, root.transform, new Vector3(0f, 0.25f, 0f), new Vector3(0.025f, 0.25f, 0.025f), pin);
+            PlaceholderPrefabs.Part("Head", PrimitiveType.Sphere, root.transform, new Vector3(0f, 0.52f, 0f), new Vector3(0.09f, 0.09f, 0.09f), pin);
+            PlaceholderPrefabs.Part("Card", PrimitiveType.Cube, root.transform, new Vector3(0f, 0.36f, -0.02f), new Vector3(0.24f, 0.18f, 0.015f), card, euler: new Vector3(0f, 0f, -8f));
+            foreach (var y in new[] { 0.4f, 0.36f, 0.32f })
+                PlaceholderPrefabs.Part("Line", PrimitiveType.Cube, root.transform, new Vector3(0f, y, -0.03f), new Vector3(0.16f, 0.012f, 0.005f), ink, shadows: false, euler: new Vector3(0f, 0f, -8f));
+            root.transform.localScale = Vector3.one * 1.7f; // big enough to read beside the contested marker
+            var prefab = PlaceholderPrefabs.Save<GameObject>(root);
+            var set = AssetDatabase.LoadAssetAtPath<PlaceholderSet>(PlaceholderBuilder.SetPath);
+            var so = new SerializedObject(set);
+            so.FindProperty("flagMarker").objectReferenceValue = prefab;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            return "Flag: note pin prefab; PlaceholderSet updated.";
+        }
+
         // Scroll UI: a 9-slice parchment body with a darker deckled edge and a wooden roller with end caps,
         // both drawn here. Touches no existing prefab: the panels apply the scroll at runtime from PlaceholderSet.
         // Menu: Knowledge Empire > Night 2 > Build Scroll.

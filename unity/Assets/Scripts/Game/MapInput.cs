@@ -19,6 +19,12 @@ namespace KnowledgeEmpire.Game
             if (mouse != null && mouse.leftButton.wasPressedThisFrame) Click(mouse.position.ReadValue());
         }
 
+        /// <summary>Escape on the map: back to the start screen (to load another campaign, or change mode).</summary>
+        public event System.Action? MenuRequested;
+
+        /// <summary>J on the map: open the journal.</summary>
+        public event System.Action? JournalRequested;
+
         private void ReadKeys(Keyboard keys)
         {
             if (keys.upArrowKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame) map.Move(Direction.Up);
@@ -27,6 +33,8 @@ namespace KnowledgeEmpire.Game
             if (keys.rightArrowKey.wasPressedThisFrame || keys.dKey.wasPressedThisFrame) map.Move(Direction.Right);
             if (keys.tabKey.wasPressedThisFrame) map.Cycle(keys.shiftKey.isPressed ? -1 : 1);
             if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame) map.Choose();
+            if (keys.escapeKey.wasPressedThisFrame) MenuRequested?.Invoke();
+            if (keys.jKey.wasPressedThisFrame) JournalRequested?.Invoke();
         }
 
         private void Click(Vector2 screen)

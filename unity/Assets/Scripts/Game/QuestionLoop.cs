@@ -4,6 +4,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using KnowledgeEmpire.Core;
 using UnityEngine;
 
@@ -33,6 +34,9 @@ namespace KnowledgeEmpire.Game
             _panel.UseScroll(set);
             _panel.Hide();
             map.TileChosen += Open;
+            var journal = Instantiate(set.questionPanel, canvas);
+            journal.UseScroll(set);
+            gameObject.AddComponent<JournalView>().Init(boot, mapInput, caption, journal);
         }
 
         private void Open(string conceptId)
@@ -86,6 +90,8 @@ namespace KnowledgeEmpire.Game
             blocks.Add(new PanelBlock(BlockKind.Info, view.Matched == true
                 ? "Thanks. Noted that this was your thinking."
                 : $"Your lecturer will see that this explanation did not match your thinking. A note for your lecturer was saved on this device: {_escalationFile ?? "(could not be saved)"}"));
+            if (view.Matched == false && _noteSaved) blocks.Add(new PanelBlock(BlockKind.Info, "Saved for your lecturer."));
+            _noteSaved = false;
             _panel!.Show(view.ConceptTitle, blocks, new[]
             {
                 new PanelButton("Try another question", Another),
@@ -122,8 +128,59 @@ namespace KnowledgeEmpire.Game
             {
                 var path = boot.ExportEscalations();
                 _escalationFile = path == null ? null : Path.GetFileName(path);
+                _session = step.Session;
+                AskForNote();
+                return;
             }
             Render(step.Session);
+        }
+
+        // After "No, something else": an optional one-line note for the lecturer, typed straight into the scroll.
+        private void AskForNote()
+        {
+            var blocks = new[]
+            {
+                new PanelBlock(BlockKind.Heading, "Add a note for your lecturer (optional)"),
+                new PanelBlock(BlockKind.Info, $"Type one line (up to {EscalationNotes.MaxLength} characters). Enter saves it; Escape or Skip leaves it empty."),
+                new PanelBlock(BlockKind.Explanation, "> _"),
+            };
+            _typed = "";
+            _panel!.Show(ConceptTitle(), blocks, new[]
+            {
+                new PanelButton("Save note", () => SaveNote(_typed)),
+                new PanelButton("Skip", SkipNote),
+            }, 0, SkipNote);
+            // Shown as plain text: <noparse> keeps anything typed from being read as markup.
+            _panel.CaptureText(EscalationNotes.MaxLength, text =>
+            {
+                _typed = text;
+                _panel.SetBlockText(2, $"> <noparse>{text.Replace("</noparse>", "")}</noparse>_");
+            }, SaveNote, SkipNote);
+            _panel.SetHints("Type your note   Enter: save   Esc: skip");
+        }
+
+        private string _typed = "";
+        private bool _noteSaved;
+
+        private string ConceptTitle() =>
+            boot.Campaign?.Concepts.FirstOrDefault(c => _session != null && c.Id == _session.Question.ConceptId)?.Title ?? "";
+
+        private void SaveNote(string text)
+        {
+            if (_session == null || boot.Progress == null || boot.Progress.Escalations.Count == 0) return;
+            var note = EscalationNotes.Clean(text);
+            if (note != null)
+            {
+                boot.Save(EscalationNotes.WithNote(boot.Progress, boot.Progress.Escalations[boot.Progress.Escalations.Count - 1], note));
+                boot.ExportEscalations();
+                _noteSaved = true;
+            }
+            Render(_session);
+        }
+
+        private void SkipNote()
+        {
+            if (_session != null) Render(_session);
         }
 
         private void Another()

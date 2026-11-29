@@ -14,6 +14,7 @@ namespace KnowledgeEmpire.Game
         private GameObject? _rubble;
         private FogVolume? _fog;
         private BannerRaise? _banner;
+        private GameObject? _flag;
 
         public TileVisuals(PlaceholderSet set, Concept concept, HexTile tile, TileLabel label, float radius)
         {
@@ -103,6 +104,13 @@ namespace KnowledgeEmpire.Game
             var mast = Upgrade?.MastTop;
             _banner.transform.position = mast ?? new Vector3(Centre.x - 0.5f * Radius, Tile.TopY, Centre.z + 0.42f * Radius);
             _banner.transform.localScale = Vector3.one * (mast == null ? 1f : 0.4f);
+        }
+
+        /// <summary>The note pin, front-left on the tile, while the concept has an escalation.</summary>
+        public void SetFlag(bool on)
+        {
+            if (_set.flagMarker == null) return;
+            _flag = Toggle(_flag, on, _set.flagMarker, new Vector3(-0.55f * Radius, 0f, -0.3f * Radius));
         }
 
         private GameObject? Toggle(GameObject? current, bool on, GameObject prefab, Vector3 offset)

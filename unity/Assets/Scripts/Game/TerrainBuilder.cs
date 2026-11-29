@@ -68,7 +68,7 @@ namespace KnowledgeEmpire.Game
             }
             for (var b = 0; b < tops.Length; b++) Part(root, $"Tops {(Biome)b}", tops[b].ToMesh(), set.terrainTops[b]);
             if (set.terrainSides != null) Part(root, "Cliffs", sides.ToMesh(), set.terrainSides);
-            var water = set.water == null ? null : new Material(set.water);
+            var water = set.water == null ? null : RuntimeAssets.Track(parent, new Material(set.water));
             if (water != null && Motion.Reduced) water.SetFloat("_Speed", 0f);
             if (water != null) Part(root, "Sea", Sea(top(0)), water, shadows: false);
             if (set.foam != null) Part(root, "Shore foam", Foam(grid, terrain, top, radius), set.foam, shadows: false);
@@ -199,7 +199,7 @@ namespace KnowledgeEmpire.Game
             Material? clouds = null;
             if (set.cloudShadow != null)
             {
-                clouds = new Material(set.cloudShadow);
+                clouds = RuntimeAssets.Track(parent, new Material(set.cloudShadow));
                 var data = new MeshData();
                 var c = new Vector3(area.center.x, area.max.y + 1.0f, area.center.z);
                 const float half = 40f;
@@ -228,6 +228,7 @@ namespace KnowledgeEmpire.Game
             var mesh = new Mesh();
             mesh.CombineMeshes(meshes.Select(m => new CombineInstance { mesh = m, transform = Matrix4x4.identity }).ToArray(), true, true);
             mesh.RecalculateBounds();
+            foreach (var m in meshes) UnityEngine.Object.Destroy(m);
             return mesh;
         }
 
@@ -235,7 +236,7 @@ namespace KnowledgeEmpire.Game
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(root, false);
-            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            go.GetComponent<MeshFilter>().sharedMesh = RuntimeAssets.Track(go.transform, mesh);
             var renderer = go.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
