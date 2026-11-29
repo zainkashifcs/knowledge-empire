@@ -2,14 +2,15 @@
 //   node --env-file=.env.local scripts/bundle-campaign.mjs <campaign.json> [--out DIR] [--limit N] [--yes]
 // Writes DIR/campaign.json (DIR defaults to public/) and DIR/audio/<key>.mp3 per text, generating only missing files
 // with ElevenLabs, two at a time. It prints the characters it would spend and spends them only with --yes.
+// Clips are made in, and keyed by, the voice in ELEVENLABS_VOICE_ID (the default voice when that is absent or blank).
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { VOICE_ID, checkPinnedKey, clipKey, narrationTexts } from "./narration.mjs";
+import { MP3_FORMAT, ttsRequest } from "../lib/tts-request.ts";
+import { checkPinnedKey, clipKey, narrationTexts, voiceIdFrom } from "./narration.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const MODEL = "eleven_flash_v2_5";
 const BUSY = new Set(["too_many_concurrent_requests", "system_busy"]);
 const say = (message) => process.stdout.write(`${message}\n`);
 
@@ -32,21 +33,16 @@ async function readCampaign(path) {
   return campaign;
 }
 
-async function clipsOf(campaign) {
+async function clipsOf(campaign, voice) {
   const texts = [...new Set(campaign.questions.flatMap(narrationTexts))];
-  return Promise.all(texts.map(async (text) => ({ text, key: await clipKey(text) })));
+  return Promise.all(texts.map(async (text) => ({ text, key: await clipKey(text, voice) })));
 }
 
-async function synthesise(text, apiKey) {
-  const url = `https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}?output_format=mp3_22050_32`;
+async function synthesise(text, apiKey, voice) {
+  const { url, init } = ttsRequest(text, voice, apiKey, MP3_FORMAT);
   const signal = AbortSignal.timeout(30_000);
   for (let attempt = 0; ; attempt++) {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "xi-api-key": apiKey, "Content-Type": "application/json", Accept: "audio/mpeg" },
-      body: JSON.stringify({ text, model_id: MODEL, language_code: "en" }),
-      signal,
-    });
+    const response = await fetch(url, { ...init, signal });
     if (response.ok) return Buffer.from(await response.arrayBuffer());
     const detail = (await response.json().catch(() => null))?.detail;
     const code = detail?.status ?? detail?.code ?? null;
@@ -56,13 +52,13 @@ async function synthesise(text, apiKey) {
 }
 
 /** Makes every clip, two at a time; stops taking new ones at the first failure and rethrows it. */
-async function generate(clips, audioDir, apiKey) {
+async function generate(clips, audioDir, apiKey, voice) {
   const queue = [...clips];
   let failure = null;
   const worker = async () => {
     for (let clip = queue.shift(); clip && !failure; clip = queue.shift()) {
       try {
-        await writeFile(join(audioDir, `${clip.key}.mp3`), await synthesise(clip.text, apiKey));
+        await writeFile(join(audioDir, `${clip.key}.mp3`), await synthesise(clip.text, apiKey, voice));
         say(`  made ${clip.key}.mp3 (${clip.text.length} characters)`);
       } catch (error) {
         failure ??= error;
@@ -78,7 +74,8 @@ async function main() {
   const { input, out, limit, yes } = parseArgs(process.argv.slice(2));
   const campaign = await readCampaign(input);
   const audioDir = join(out, "audio");
-  const clips = await clipsOf(campaign);
+  const voice = voiceIdFrom(process.env.ELEVENLABS_VOICE_ID);
+  const clips = await clipsOf(campaign, voice);
   const missing = clips.filter((clip) => !existsSync(join(audioDir, `${clip.key}.mp3`))).slice(0, limit);
   const chars = missing.reduce((sum, clip) => sum + clip.text.length, 0);
   say(`${clips.length} clips for ${campaign.questions.length} questions; ${missing.length} to generate now, ${chars} ElevenLabs characters.`);
@@ -90,11 +87,11 @@ async function main() {
   if (missing.length > 0) {
     const apiKey = process.env.ELEVENLABS_API_KEY;
     if (!apiKey) throw new Error("ELEVENLABS_API_KEY is not set. Run with node --env-file=.env.local.");
-    await generate(missing, audioDir, apiKey);
+    await generate(missing, audioDir, apiKey, voice);
   }
   const present = clips.map((clip) => clip.key).filter((key) => existsSync(join(audioDir, `${key}.mp3`)));
   const rest = Object.fromEntries(Object.entries(campaign).filter(([field]) => field !== "narration"));
-  const bundled = present.length === 0 ? rest : { ...rest, narration: { provider: "elevenlabs", voice: VOICE_ID, clips: present } };
+  const bundled = present.length === 0 ? rest : { ...rest, narration: { provider: "elevenlabs", voice, clips: present } };
   await writeFile(join(out, "campaign.json"), `${JSON.stringify(bundled, null, 2)}\n`);
   say(`Wrote ${join(out, "campaign.json")} listing ${present.length} of ${clips.length} clips.`);
 }

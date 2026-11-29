@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { audioPlan, clipsFor, runInPairs, type Clip } from "@/lib/read-aloud";
 import { passedChecks } from "@/lib/review";
 import type { Draft } from "@/lib/schema";
-import { cachedClipKeys, canKeepAudio, playClip, storeClip } from "./audio-cache";
-import { fetchClip, fetchRemaining } from "./lecturer-api";
+import { cachedClipKeys, canKeepAudio, playClip, rememberVoice, rememberedVoice, storeClip } from "./audio-cache";
+import { fetchBalance, fetchClip, type Balance } from "./lecturer-api";
 
 export type Notice = { text: string; failed: boolean };
 
@@ -16,6 +16,8 @@ export function useReadAloud(draft: Draft | null, sessionCode: string | null, an
   const [clips, setClips] = useState<Clip[]>([]);
   const [ready, setReady] = useState<ReadonlySet<string>>(new Set());
   const [remaining, setRemaining] = useState<number | null>(null);
+  // Clip keys depend on the voice the server uses; only the server knows it, so it is learnt with the balance.
+  const [voice, setVoice] = useState(rememberedVoice);
   // Asked for only when a reload has cleared the code the generate form held.
   const [enteredCode, setEnteredCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,7 +27,7 @@ export function useReadAloud(draft: Draft | null, sessionCode: string | null, an
 
   useEffect(() => {
     let active = true;
-    Promise.all([clipsFor(questions), cachedClipKeys()]).then(([next, keys]) => {
+    Promise.all([clipsFor(questions, voice), cachedClipKeys()]).then(([next, keys]) => {
       if (!active) return;
       setClips(next);
       setReady(new Set(keys));
@@ -33,19 +35,25 @@ export function useReadAloud(draft: Draft | null, sessionCode: string | null, an
     return () => {
       active = false;
     };
-  }, [questions]);
+  }, [questions, voice]);
+
+  const learn = useCallback((balance: Balance) => {
+    rememberVoice(balance.voice);
+    setVoice(balance.voice);
+    setRemaining(balance.remaining);
+  }, []);
 
   useEffect(() => {
     if (!code) return;
     let active = true;
-    fetchRemaining(code).then(
-      (left) => active && setRemaining(left),
+    fetchBalance(code).then(
+      (balance) => active && learn(balance),
       (error: unknown) => active && setNotice({ text: messageOf(error, "The balance could not be read."), failed: true }),
     );
     return () => {
       active = false;
     };
-  }, [code]);
+  }, [code, learn]);
 
   function report(text: string, failed = false) {
     setNotice({ text, failed });
@@ -53,9 +61,10 @@ export function useReadAloud(draft: Draft | null, sessionCode: string | null, an
   }
 
   async function makeMissing(current: string) {
-    const left = await fetchRemaining(current);
-    setRemaining(left);
-    const plan = audioPlan(clips, new Set(await cachedClipKeys()), left);
+    const balance = await fetchBalance(current);
+    learn(balance);
+    // Keyed afresh by the voice the server has just named: the clips in state may predate that answer.
+    const plan = audioPlan(await clipsFor(questions, balance.voice), new Set(await cachedClipKeys()), balance.remaining);
     if (plan.blocked) return report(`Not started: ${plan.blocked}`, true);
     const count = plan.missing.length;
     let made = 0;
@@ -68,7 +77,7 @@ export function useReadAloud(draft: Draft | null, sessionCode: string | null, an
     });
     if (failure) return report(`Stopped after ${made} of ${count} clips: ${failure} The clips made so far are kept; press Generate read-aloud audio to resume.`, true);
     report(`All ${plan.total} read-aloud clips are ready.`);
-    setRemaining(await fetchRemaining(current).catch(() => null));
+    setRemaining((await fetchBalance(current).catch(() => null))?.remaining ?? null);
   }
 
   async function generate() {

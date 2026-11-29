@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { clipKey, narrationTexts } from "./narration.mjs";
+import { clipKey, narrationTexts, voiceIdFrom } from "./narration.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const CODE = process.env.LECTURER_CODE ?? "";
@@ -90,7 +90,9 @@ async function launchBrowser() {
   throw new Error(`Could not launch Edge or Chrome.\n${errors.join("\n")}`);
 }
 
-const keysOf = async (questions) => Promise.all([...new Set(questions.flatMap(narrationTexts))].map(clipKey));
+// The server reads the same .env.local, so its clips are keyed by the same voice.
+const VOICE = voiceIdFrom(process.env.ELEVENLABS_VOICE_ID);
+const keysOf = async (questions) => Promise.all([...new Set(questions.flatMap(narrationTexts))].map((text) => clipKey(text, VOICE)));
 const charsOf = (questions) => [...new Set(questions.flatMap(narrationTexts))].reduce((sum, text) => sum + text.length, 0);
 
 /** The two passing questions of the first concept that cost the fewest characters to read aloud. */

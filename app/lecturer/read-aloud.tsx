@@ -1,7 +1,6 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { NARRATION_VOICE } from "@/lib/narration";
 import type { Draft } from "@/lib/schema";
 import { button } from "./styles";
 import { useReadAloud } from "./use-read-aloud";
@@ -41,7 +40,7 @@ export function ReadAloud({ draft, code, announce }: Props) {
       </h2>
       <div className="panel space-y-3 px-4 py-3 sm:px-6">
         <p className="text-sm text-ink-soft">
-          Students can hear each approved question, option and explanation read by {NARRATION_VOICE.name}, an ElevenLabs voice. Clips are
+          Students can hear each approved question, option and explanation read by an ElevenLabs voice. Clips are
           made once and kept in this browser; Publish lists the ones that are ready and never waits for audio.
         </p>
         <p className="font-bold" data-testid="audio-readiness">

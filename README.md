@@ -111,6 +111,9 @@ Unity 6000.6.9f1 with URP, driven through the Unity command-line tool; Blender 5
 - The free Gemini tier allows 20 requests a day per model. One full run uses about 15.
 - Read-aloud clips are stored in the browser that made them. A campaign file moved to another device plays with that device's own voice unless the clips are bundled with the site (`npm run bundle:campaign`).
 
+  Voice: generated with ElevenLabs. The server takes the voice from `ELEVENLABS_VOICE_ID` and uses a stock voice when that is not set.
+- `npm run export:unity -- <published campaign.json> --out <folder>` writes that campaign with one WAV per read-aloud text and a manifest, for the Unity client. It prints the clip count and character total first and requests nothing without `--yes --max-chars <n>`; `--one` makes a single clip to listen to, and `--tone` writes test tones with no request at all. No audio has been generated for the Unity client yet.
+
 ## Credits
 
 The lecture text comes from Pat Morin’s *Open Data Structures (in pseudocode)*, used under its Creative Commons Attribution licence. This project contains text from opendatastructures.org. [Open Data Structures](https://opendatastructures.org/)

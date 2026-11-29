@@ -107,23 +107,30 @@ function toQuestion(c: Candidate): Question {
   return { id, conceptId, prompt, options, correctOptionId, sourceQuote, sourcePage, approvedBy: c.approvedBy ?? "", approvedAt: c.approvedAt ?? "" };
 }
 
-/** The read-aloud clips of `questions` that are in `ready`, in reading order; no narration field when there are none. */
-async function narration(questions: Question[], ready: readonly string[]): Promise<Pick<Campaign, "narration">> {
-  const keys = await Promise.all(questions.flatMap(narrationTexts).map(clipKey));
+/** The read-aloud clips of `questions` in `voice` that are in `ready`, in reading order; no narration field when there are none. */
+async function narration(questions: Question[], ready: readonly string[], voice: string): Promise<Pick<Campaign, "narration">> {
+  const keys = await Promise.all(questions.flatMap(narrationTexts).map((text) => clipKey(text, voice)));
   const clips = [...new Set(keys)].filter((key) => ready.includes(key));
-  return clips.length === 0 ? {} : { narration: { provider: NARRATION_VOICE.provider, voice: NARRATION_VOICE.id, clips } };
+  return clips.length === 0 ? {} : { narration: { provider: NARRATION_VOICE.provider, voice, clips } };
 }
 
 /**
  * The campaign to publish: approved questions only, plus the clip keys in `readyClips` that belong to them.
+ * `voice` is the voice those clips were made with; it is recorded in the campaign so a student page can name them.
  * Throws a readable error if it is not valid.
  */
-export async function buildCampaign(draft: Draft, lecturer: string, at: string, readyClips: readonly string[]): Promise<Campaign> {
+export async function buildCampaign(
+  draft: Draft,
+  lecturer: string,
+  at: string,
+  readyClips: readonly string[],
+  voice: string = NARRATION_VOICE.id,
+): Promise<Campaign> {
   // A draft can arrive as an imported file, so "approved" alone is not trusted:
   // a question that failed a check is never published, whatever its status says.
   const questions = draft.candidates.filter((c) => c.status === "approved" && passedChecks(c)).map(toQuestion);
   const parsed = CampaignSchema.safeParse({
-    ...(await narration(questions, readyClips)),
+    ...(await narration(questions, readyClips, voice)),
     version: 1,
     id: draft.id,
     title: draft.title,
