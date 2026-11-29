@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clipKey, textHash } from "@/lib/narration";
 import {
   clipsOf,
+  firstQuestionsPerConcept,
   exportCampaign,
   manifestOf,
   parseArgs,
@@ -56,6 +57,14 @@ const TEXTS = [
 const TOTAL_CHARS = TEXTS.reduce((sum, text) => sum + text.length, 0);
 const KEY = "test-key-never-real";
 const VOICE = "wizard-voice";
+
+describe("firstQuestionsPerConcept", () => {
+  it("keeps the first two per concept in campaign order without changing the bank", () => {
+    const questions = [question("s1", "one"), { ...question("q1", "two"), conceptId: "queue" }, question("s2", "three"), question("s3", "four")];
+    expect(firstQuestionsPerConcept(questions, 2).map((q: { id: string }) => q.id)).toEqual(["s1", "q1", "s2"]);
+    expect(questions).toHaveLength(4);
+  });
+});
 
 describe("wavFile", () => {
   it("wraps raw samples in a 16-bit mono PCM header", () => {

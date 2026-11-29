@@ -5,6 +5,7 @@
 //
 //   node scripts/export-unity.mjs <campaign.json> --out DIR --tone
 //   node --env-file=.env.local scripts/export-unity.mjs <campaign.json> --out DIR --yes --max-chars N [--one]
+//   Add --questions-per-concept 2 to make audio for only the first two questions per concept; the campaign stays complete.
 //
 // The texts are each question's prompt, each option and each wrong option's explanation (lib/narration.ts
 // narrationTexts). No clip says which option is correct, and the manifest does not mark it.
@@ -27,7 +28,7 @@ import { PCM_FORMAT, PCM_SAMPLE_RATE, ttsRequest } from "../lib/tts-request.ts";
 
 const USAGE = "Usage: export-unity.mjs <campaign.json> --out DIR (--tone | --yes --max-chars N [--one])";
 const FLAGS = ["--tone", "--one", "--yes"];
-const VALUED = ["--out", "--max-chars"];
+const VALUED = ["--out", "--max-chars", "--questions-per-concept"];
 // Tone files are keyed as if "tone" were the voice, so one can never be taken for a real clip that already exists.
 const TONE_VOICE = "tone";
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -71,6 +72,8 @@ export function parseArgs(argv) {
   const out = value("--out");
   if (!out || out.startsWith("--")) throw new Error(`--out needs a folder. ${USAGE}`);
   const max = value("--max-chars");
+  const perConcept = value("--questions-per-concept");
+  if (argv.includes("--questions-per-concept") && !/^[1-9]\d*$/.test(perConcept ?? "")) throw new Error("--questions-per-concept needs a positive whole number.");
   if (argv.includes("--max-chars") && !/^\d+$/.test(max ?? "")) throw new Error("--max-chars needs a whole number of characters.");
   return {
     input,
@@ -79,6 +82,7 @@ export function parseArgs(argv) {
     one: argv.includes("--one"),
     yes: argv.includes("--yes"),
     maxChars: max === undefined ? undefined : Number(max),
+    ...(perConcept === undefined ? {} : { questionsPerConcept: Number(perConcept) }),
   };
 }
 
@@ -109,6 +113,10 @@ export function readCampaign(text, path) {
 }
 
 /** Every text read aloud, once each, in reading order: its words-only hash and the file that holds it. */
+export function firstQuestionsPerConcept(questions, limit) {
+  return questions.filter((question, index) => questions.slice(0, index).filter((previous) => previous.conceptId === question.conceptId).length < limit);
+}
+
 export async function clipsOf(campaign, voice) {
   const texts = [...new Set(campaign.questions.flatMap(narrationTexts))];
   return Promise.all(texts.map(async (text) => ({ text, hash: await textHash(text), file: `${await clipKey(text, voice)}.wav` })));
@@ -162,10 +170,11 @@ export async function exportCampaign(argv, { env, fetch: fetcher, say }) {
   const campaign = readCampaign(bytes.toString("utf8"), args.input);
   const voice = args.tone ? TONE_VOICE : voiceIdFrom(env.ELEVENLABS_VOICE_ID);
   const clips = await clipsOf(campaign, voice);
+  const selected = args.questionsPerConcept === undefined ? clips : await clipsOf({ ...campaign, questions: firstQuestionsPerConcept(campaign.questions, args.questionsPerConcept) }, voice);
   const dir = join(resolve(args.out), campaign.id);
   const audioDir = join(dir, "audio");
   const count = (list) => `${list.length} ${list.length === 1 ? "clip" : "clips"}, ${list.reduce((sum, clip) => sum + clip.text.length, 0)} characters`;
-  const missing = (args.one ? clips.slice(0, 1) : clips).filter((clip) => !existsSync(join(audioDir, clip.file)));
+  const missing = (args.one ? selected.slice(0, 1) : selected).filter((clip) => !existsSync(join(audioDir, clip.file)));
   const chars = missing.reduce((sum, clip) => sum + clip.text.length, 0);
   say(`${campaign.questions.length} approved questions read as ${count(clips)} in all.`);
   say(`To make now: ${count(missing)}${args.tone ? " as local tones; no request is made and nothing is spent." : " of ElevenLabs quota."}`);
