@@ -26,7 +26,15 @@ const GUARD = [
 ].join(" ");
 
 export type JsonSchema = Record<string, unknown>;
-export type ModelRequest = { model: ModelName; pdf: Uint8Array; task: string; data?: string; schema: JsonSchema };
+export type ModelRequest = {
+  model: ModelName;
+  pdf: Uint8Array;
+  task: string;
+  data?: string;
+  schema: JsonSchema;
+  // Told the model name before every HTTP attempt, retries and fallback included; throwing stops the call before that attempt.
+  onAttempt?: (model: string) => void;
+};
 /** PDF + task + JSON schema in, parsed JSON out. Injected so the pipeline can be tested. */
 export type CallModel = (request: ModelRequest) => Promise<unknown>;
 
@@ -73,7 +81,7 @@ function client(): GoogleGenAI {
   return new GoogleGenAI({ apiKey });
 }
 
-export const callGemini: CallModel = async ({ model, pdf, task, data, schema }) => {
+export const callGemini: CallModel = async ({ model, pdf, task, data, schema, onAttempt }) => {
   const ai = client();
   const parts = [
     { inlineData: { mimeType: "application/pdf", data: Buffer.from(pdf).toString("base64") } },
@@ -84,8 +92,9 @@ export const callGemini: CallModel = async ({ model, pdf, task, data, schema }) 
   let text: string | undefined;
   try {
     const ask = (name: string) =>
-      withRetry(() =>
-        ai.models.generateContent({
+      withRetry(() => {
+        onAttempt?.(name);
+        return ai.models.generateContent({
           model: name,
           contents: [{ role: "user", parts }],
           config: {
@@ -94,8 +103,8 @@ export const callGemini: CallModel = async ({ model, pdf, task, data, schema }) 
             responseJsonSchema: schema,
             abortSignal,
           },
-        }),
-      );
+        });
+      });
     const response = await ask(model).catch((error: unknown) => {
       if (!(error instanceof ApiError) || (error.status !== 503 && error.status !== 429)) throw error;
       return ask(FALLBACK[model]);

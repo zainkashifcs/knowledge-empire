@@ -34,6 +34,10 @@ The lecture PDF is sent to Google’s Gemini API during generation.
 
 The six-page lecture extract yielded 30 candidate questions in about three minutes and 11 model requests. Of those questions, 28 passed both checks. Both rejections came from the quote check. A page header interrupted one genuine quote in the extracted text, so the check rejected it. This is the safer kind of error. [`content/last-run.ndjson`](content/last-run.ndjson)
 
+## A second extract and a reserve bank
+
+[`content/ods-background.pdf`](content/ods-background.pdf) is a second extract: sections 1.3.1 to 1.5 of *Open Data Structures (in pseudocode)* (original PDF pages 22 to 33, printed pages 10 to 21, 12 pages), under the same Creative Commons Attribution licence and credit as the first. [`content/ods-background.claude-bank.draft.json`](content/ods-background.claude-bank.draft.json) is a reserve bank of questions on it written by Claude (model: Claude Opus 5.5), not by the pipeline. Every question carries `origin: "claude-bank"`, and the lecturer card says "Written by Claude, not by the pipeline". The bank went through the same quote, wording and blind checks as pipeline output (`npm run check:bank`, which records each check in [`content/ods-background.claude-bank.log.ndjson`](content/ods-background.claude-bank.log.ndjson)). Of 36 questions written, 36 passed the quote and wording checks and 35 passed the blind check. The blind check rejected one, saying it could not tell the answer from the document. The bank is used only if the second Gemini run on this extract fails or yields too few questions, and each question still needs a person's approval. Nothing from this extract is published yet.
+
 ## Run it
 
 1. Run `npm ci` with Node.js 24.

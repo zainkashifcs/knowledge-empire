@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CampaignSchema, DraftSchema, type Campaign } from "@/lib/schema";
+import { CampaignSchema, CandidateSchema, DraftSchema, originOf, type Campaign } from "@/lib/schema";
 
 const question = (id: string, conceptId: string) => ({
   id,
@@ -120,5 +120,21 @@ describe("DraftSchema", () => {
     expect(DraftSchema.safeParse(draft([{ id: "a", buildsOn: [] }, { id: "b", buildsOn: ["a"] }])).success).toBe(true);
     expect(DraftSchema.safeParse(draft([{ id: "a", buildsOn: ["b"] }, { id: "b", buildsOn: ["a"] }])).success).toBe(false);
     expect(DraftSchema.safeParse(draft([{ id: "a", buildsOn: ["a"] }])).success).toBe(false);
+  });
+});
+
+describe("question origin", () => {
+  it("accepts gemini-run, claude-bank or no origin, and rejects any other string", () => {
+    const withOrigin = (origin: unknown) => ({ ...valid(), questions: [{ ...question("q1", "interface"), origin }] });
+    expect(CampaignSchema.safeParse(withOrigin("gemini-run")).success).toBe(true);
+    expect(CampaignSchema.safeParse(withOrigin("claude-bank")).success).toBe(true);
+    expect(CampaignSchema.safeParse(valid()).success).toBe(true);
+    expect(CampaignSchema.safeParse(withOrigin("human")).success).toBe(false);
+    expect(CandidateSchema.safeParse({ ...question("q1", "interface"), origin: "gpt", verdict: { quoteFound: true, blindAnswerMatched: null }, status: "pending" }).success).toBe(false);
+  });
+
+  it("defaults an absent origin to gemini-run", () => {
+    expect(originOf({})).toBe("gemini-run");
+    expect(originOf({ origin: "claude-bank" })).toBe("claude-bank");
   });
 });

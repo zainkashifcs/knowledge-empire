@@ -55,7 +55,7 @@ const GeneratedSchema = z.object({
 const BlindSchema = z.object({ answers: z.array(z.object({ questionId: z.string(), choice: z.string() })) });
 
 type Generated = z.infer<typeof GeneratedSchema>["questions"][number];
-type Call = (model: ModelName, task: string, schema: JsonSchema, data: unknown) => Promise<unknown>;
+export type Call = (model: ModelName, task: string, schema: JsonSchema, data: unknown) => Promise<unknown>;
 
 function parsed<T>(schema: ZodType<T>, value: unknown, what: string): T {
   const result = schema.safeParse(value);
@@ -117,10 +117,15 @@ function quoteRejection(quote: string, page: number | null): string | null {
   return page === null ? "the source quote is not in the document" : null;
 }
 
+/** The deterministic checks every candidate meets: the page its quote was found on, and the first rejection reason or null. */
+export function questionChecks(draft: QuestionDraft, pages: string[]): { page: number | null; reason: string | null } {
+  const page = findQuote(pages, draft.sourceQuote);
+  return { page, reason: questionRejection(draft) ?? quoteRejection(draft.sourceQuote, page) };
+}
+
 function toCandidate(id: string, conceptId: string, q: Generated, pages: string[]): Candidate {
   const draft = toDraft(q);
-  const page = findQuote(pages, q.sourceQuote);
-  const reason = questionRejection(draft) ?? quoteRejection(q.sourceQuote, page);
+  const { page, reason } = questionChecks(draft, pages);
   return {
     id,
     conceptId,
@@ -155,7 +160,8 @@ function blindItem(candidate: Candidate, index: number) {
   return { item, labelled };
 }
 
-async function blindCheck(pending: Candidate[], call: Call): Promise<Candidate[]> {
+/** One verifier call answers every pending candidate blind; a mismatch rejects the candidate. */
+export async function blindCheck(pending: Candidate[], call: Call): Promise<Candidate[]> {
   const items = pending.map(blindItem);
   const raw = await call(VERIFIER_MODEL, BLIND_TASK, BLIND_SCHEMA, { questions: items.map(({ item }) => item) });
   const answers = parsed(BlindSchema, raw, "blind answers").answers;

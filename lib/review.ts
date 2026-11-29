@@ -104,7 +104,8 @@ export function readiness(draft: Draft): Readiness[] {
 /** Only the fields students see. Verdicts, statuses, reasons and editors stay with the lecturer. */
 function toQuestion(c: Candidate): Question {
   const { id, conceptId, prompt, options, correctOptionId, sourceQuote, sourcePage } = c;
-  return { id, conceptId, prompt, options, correctOptionId, sourceQuote, sourcePage, approvedBy: c.approvedBy ?? "", approvedAt: c.approvedAt ?? "" };
+  const origin = c.origin === undefined ? {} : { origin: c.origin };
+  return { id, conceptId, prompt, options, correctOptionId, sourceQuote, sourcePage, ...origin, approvedBy: c.approvedBy ?? "", approvedAt: c.approvedAt ?? "" };
 }
 
 /** The read-aloud clips of `questions` that are in `ready`, in reading order; no narration field when there are none. */

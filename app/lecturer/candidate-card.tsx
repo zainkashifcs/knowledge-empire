@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { FLAG_LABEL, type ItemFlag } from "@/lib/item-flags";
 import { rejectedByChecks } from "@/lib/review";
-import type { Candidate } from "@/lib/schema";
+import { originOf, type Candidate } from "@/lib/schema";
 
 /** `hints` are advisory (lib/item-flags.ts): they never block approval, they tell the lecturer where to look. */
 type Props = { candidate: Candidate; checking: boolean; hints?: readonly ItemFlag[]; children?: ReactNode };
@@ -81,6 +81,11 @@ export function CandidateCard({ candidate, checking, hints = [], children }: Pro
         <h4 className="min-w-0 flex-1 basis-72 font-bold leading-snug">{candidate.prompt}</h4>
         <StatusPill candidate={candidate} byChecks={byChecks} />
       </div>
+      {originOf(candidate) === "claude-bank" && (
+        <p className="text-sm font-bold" data-origin="claude-bank">
+          <span aria-hidden="true">✍ </span>Written by Claude, not by the pipeline
+        </p>
+      )}
       {correct && (
         <p className="text-sm">
           <span aria-hidden="true">✓ </span>

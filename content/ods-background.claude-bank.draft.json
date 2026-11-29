@@ -1,0 +1,1320 @@
+{
+  "id": "ods-background-claude-bank-v1",
+  "title": "Mathematical Background (reserve bank written by Claude)",
+  "source": {
+    "title": "Open Data Structures (in pseudocode), sections 1.3 to 1.5",
+    "attribution": "Pat Morin, opendatastructures.org, Creative Commons Attribution licence",
+    "url": "https://opendatastructures.org/"
+  },
+  "concepts": [
+    {
+      "id": "logarithms",
+      "title": "Logarithms",
+      "summary": "The base-b logarithm of k is the power b must be raised to to give k; informally, how many times k can be divided by b before reaching 1 or less.",
+      "buildsOn": []
+    },
+    {
+      "id": "factorials-and-binomials",
+      "title": "Factorials and Binomials",
+      "summary": "n! counts the orderings of n distinct elements, and the binomial coefficient n choose k counts the subsets of size k of an n-element set.",
+      "buildsOn": []
+    },
+    {
+      "id": "big-oh-notation",
+      "title": "Big-Oh Notation",
+      "summary": "Big-Oh notation describes running times up to constant factors and lower-order terms, so growth rates can be compared without machine-specific constants.",
+      "buildsOn": [
+        "logarithms"
+      ]
+    },
+    {
+      "id": "expected-values",
+      "title": "Expected Values",
+      "summary": "A randomized structure's running time is a random variable; linearity of expectation and indicator variables make its expected value easy to compute.",
+      "buildsOn": [
+        "factorials-and-binomials"
+      ]
+    },
+    {
+      "id": "word-ram-model",
+      "title": "Word-RAM Model",
+      "summary": "In the w-bit word-RAM model, basic operations on words take constant time, w is at least log n, and space is counted in words.",
+      "buildsOn": [
+        "logarithms",
+        "big-oh-notation"
+      ]
+    },
+    {
+      "id": "running-time-guarantees",
+      "title": "Running-Time Guarantees",
+      "summary": "Worst-case, amortized and expected running times are different kinds of guarantee, with worst-case the strongest.",
+      "buildsOn": [
+        "big-oh-notation",
+        "expected-values"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "id": "logarithms-cb-1",
+      "conceptId": "logarithms",
+      "prompt": "Thinking of log₂ 64 as repeated division, how many times must 64 be divided by 2 before the result is at most 1?",
+      "options": [
+        {
+          "id": "a",
+          "text": "5",
+          "whyWrong": "Stops one division early, at 2, which is still greater than 1."
+        },
+        {
+          "id": "b",
+          "text": "7",
+          "whyWrong": "Counts the starting value 64 as a step as well as each division."
+        },
+        {
+          "id": "c",
+          "text": "6"
+        },
+        {
+          "id": "d",
+          "text": "32",
+          "whyWrong": "Halves 64 once and reports the result instead of counting divisions."
+        }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "the number of times we have to divide k by b before the result is less than or equal to 1.",
+      "sourcePage": 1,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "logarithms-cb-2",
+      "conceptId": "logarithms",
+      "prompt": "When a running time is written with log n and no base, which base is meant?",
+      "options": [
+        {
+          "id": "a",
+          "text": "10",
+          "whyWrong": "Assumes the calculator convention, where an unmarked log is base 10."
+        },
+        {
+          "id": "b",
+          "text": "2"
+        },
+        {
+          "id": "c",
+          "text": "e",
+          "whyWrong": "Confuses the unmarked log with the natural logarithm, which is written ln."
+        },
+        {
+          "id": "d",
+          "text": "n",
+          "whyWrong": "Mistakes the argument of the logarithm for its base."
+        }
+      ],
+      "correctOptionId": "b",
+      "sourceQuote": "Most of the logarithms in this book are base 2 (binary logarithms).",
+      "sourcePage": 1,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "logarithms-cb-3",
+      "conceptId": "logarithms",
+      "prompt": "Binary search starts with 8 possible answers, and each comparison halves the possibilities. At most how many comparisons until at most one possible answer is left?",
+      "options": [
+        {
+          "id": "a",
+          "text": "7",
+          "whyWrong": "Assumes each comparison removes a single possible answer rather than half of them."
+        },
+        {
+          "id": "b",
+          "text": "8",
+          "whyWrong": "Uses the number of possible answers itself as the count of comparisons."
+        },
+        {
+          "id": "c",
+          "text": "4",
+          "whyWrong": "Adds an extra comparison after only one possible answer is left."
+        },
+        {
+          "id": "d",
+          "text": "3"
+        }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "each comparison reduces the number of possible answers by a factor of 2.",
+      "sourcePage": 1,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "logarithms-cb-4",
+      "conceptId": "logarithms",
+      "prompt": "The number of possible answers to a binary search doubles from 1,024 to 2,048. How does the maximum number of comparisons change?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It doubles",
+          "whyWrong": "Assumes the count grows in step with the size of the search space, as a linear scan's would."
+        },
+        {
+          "id": "b",
+          "text": "It stays the same",
+          "whyWrong": "Treats binary search as taking a fixed number of comparisons whatever the input size."
+        },
+        {
+          "id": "c",
+          "text": "It goes up by one"
+        },
+        {
+          "id": "d",
+          "text": "It goes up by 1,024",
+          "whyWrong": "Counts a comparison for every new possible answer, ignoring that each comparison discards half of them."
+        }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "This is repeated until there is at most one possible answer.",
+      "sourcePage": 1,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "logarithms-cb-5",
+      "conceptId": "logarithms",
+      "prompt": "Which statement describes log_b k?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The number k divided by b",
+          "whyWrong": "Mixes up the logarithm with a single division by the base."
+        },
+        {
+          "id": "b",
+          "text": "The value of b multiplied by itself k times",
+          "whyWrong": "Describes a power of b, which is the inverse of what is asked."
+        },
+        {
+          "id": "c",
+          "text": "The value of k raised to the power b",
+          "whyWrong": "Swaps the roles of base and argument and computes a power."
+        },
+        {
+          "id": "d",
+          "text": "The power x for which b to the x equals k"
+        }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "That is, the unique value x that satisfies",
+      "sourcePage": 1,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "logarithms-cb-6",
+      "conceptId": "logarithms",
+      "prompt": "Computing 3⁵ as 3 multiplied by itself, how many multiplications are performed?",
+      "options": [
+        {
+          "id": "a",
+          "text": "4"
+        },
+        {
+          "id": "b",
+          "text": "5",
+          "whyWrong": "Counts the factors of 3 rather than the multiplication signs between them."
+        },
+        {
+          "id": "c",
+          "text": "15",
+          "whyWrong": "Multiplies the base by the exponent instead of multiplying the base by itself."
+        },
+        {
+          "id": "d",
+          "text": "243",
+          "whyWrong": "Gives the value of the power instead of the number of multiplications."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "If x is a positive integer, then this is just the value of b multiplied by itself x − 1",
+      "sourcePage": 1,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "factorials-and-binomials-cb-1",
+      "conceptId": "factorials-and-binomials",
+      "prompt": "In how many different orders can 4 distinct books be placed on a shelf?",
+      "options": [
+        {
+          "id": "a",
+          "text": "256",
+          "whyWrong": "Lets the same book fill more than one position, as if repeats were allowed."
+        },
+        {
+          "id": "b",
+          "text": "10",
+          "whyWrong": "Adds the numbers from one to four instead of multiplying them."
+        },
+        {
+          "id": "c",
+          "text": "4",
+          "whyWrong": "Counts only which book goes first, ignoring how the rest can be arranged."
+        },
+        {
+          "id": "d",
+          "text": "24"
+        }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "Factorials appear because n! counts the number of distinct permutations,",
+      "sourcePage": 2,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "factorials-and-binomials-cb-2",
+      "conceptId": "factorials-and-binomials",
+      "prompt": "What does Stirling's Approximation approximate?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Euler's constant e",
+          "whyWrong": "e appears inside the approximation's formula, which is easy to mistake for what it approximates."
+        },
+        {
+          "id": "b",
+          "text": "The factorial n!"
+        },
+        {
+          "id": "c",
+          "text": "The base-2 logarithm of n",
+          "whyWrong": "Associates any approximation involving n with logarithms; logarithms appear only in one of its forms."
+        },
+        {
+          "id": "d",
+          "text": "The number of subsets of size k",
+          "whyWrong": "Mixes it up with the binomial coefficient, which is built from factorials but is a different quantity."
+        }
+      ],
+      "correctOptionId": "b",
+      "sourceQuote": "The quantity n! can be approximated using Stirling’s Approximation:",
+      "sourcePage": 2,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "factorials-and-binomials-cb-3",
+      "conceptId": "factorials-and-binomials",
+      "prompt": "A committee of 2 is chosen from 5 people, and the order of choosing does not matter. How many different committees are possible?",
+      "options": [
+        {
+          "id": "a",
+          "text": "10"
+        },
+        {
+          "id": "b",
+          "text": "20",
+          "whyWrong": "Treats choosing Ann then Bo as different from choosing Bo then Ann."
+        },
+        {
+          "id": "c",
+          "text": "25",
+          "whyWrong": "Lets the same person be chosen twice, with five choices for each seat."
+        },
+        {
+          "id": "d",
+          "text": "32",
+          "whyWrong": "Counts every possible subset of the 5 people, of any size."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "the number of ways of choosing k distinct integers from the set",
+      "sourcePage": 3,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "factorials-and-binomials-cb-4",
+      "conceptId": "factorials-and-binomials",
+      "prompt": "Which of these counts is a binomial coefficient rather than a factorial or something else?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Ways to line up 8 runners at a start line",
+          "whyWrong": "All 8 runners are used and only their order changes, which is what a factorial counts."
+        },
+        {
+          "id": "b",
+          "text": "Ways to rank the top 3 of 8 toppings in order",
+          "whyWrong": "Once the chosen toppings are put in order, the count is no longer a count of subsets."
+        },
+        {
+          "id": "c",
+          "text": "Ways to pick 3 toppings from a menu of 8"
+        },
+        {
+          "id": "d",
+          "text": "Ways to form a 4-digit PIN where digits may repeat",
+          "whyWrong": "Digits can repeat in a PIN, so it is not a choice of distinct elements."
+        }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "of subsets of an n element set that have size k, i.e., the number of ways",
+      "sourcePage": 3,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "factorials-and-binomials-cb-5",
+      "conceptId": "factorials-and-binomials",
+      "prompt": "How many subsets of size 0 does a set of 4 elements have?",
+      "options": [
+        {
+          "id": "a",
+          "text": "0",
+          "whyWrong": "Assumes that choosing nothing gives no subset at all, overlooking the empty set."
+        },
+        {
+          "id": "b",
+          "text": "4",
+          "whyWrong": "Counts the subsets of size one, a different size."
+        },
+        {
+          "id": "c",
+          "text": "16",
+          "whyWrong": "Counts all subsets of every size."
+        },
+        {
+          "id": "d",
+          "text": "1"
+        }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "For the special case n = 0, 0! is defined as 1.",
+      "sourcePage": 2,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "factorials-and-binomials-cb-6",
+      "conceptId": "factorials-and-binomials",
+      "prompt": "Choosing which 2 of 6 friends go on a trip also decides which 4 stay at home. Which count is always equal to the number of ways to choose the 2?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The ways to line up all 6 friends",
+          "whyWrong": "Counts orderings of the whole group, far more than the ways to choose a pair."
+        },
+        {
+          "id": "b",
+          "text": "The ways to choose 2 from the 4 who stay",
+          "whyWrong": "Shrinks the set being chosen from, which changes the count."
+        },
+        {
+          "id": "c",
+          "text": "The ways to choose the 4 who stay"
+        },
+        {
+          "id": "d",
+          "text": "Twice the ways to choose 1 of the 6",
+          "whyWrong": "Treats the two places as picked one at a time and adds them, which ignores how pairs form."
+        }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "of subsets of an n element set that have size k",
+      "sourcePage": 3,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "big-oh-notation-cb-1",
+      "conceptId": "big-oh-notation",
+      "prompt": "What is the simplest big-Oh form of 7n log n + 4n + 50?",
+      "options": [
+        {
+          "id": "a",
+          "text": "O(n)",
+          "whyWrong": "Assumes the linear term dominates; for large n the other term outgrows it."
+        },
+        {
+          "id": "b",
+          "text": "O(log n)",
+          "whyWrong": "Drops the factor n from the leading term along with the constants."
+        },
+        {
+          "id": "c",
+          "text": "O(n² log n)",
+          "whyWrong": "Multiplies the terms together instead of keeping the fastest-growing one."
+        },
+        {
+          "id": "d",
+          "text": "O(n log n)"
+        }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "We generally use asymptotic notation to simplify functions.",
+      "sourcePage": 3,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "big-oh-notation-cb-2",
+      "conceptId": "big-oh-notation",
+      "prompt": "Algorithm A runs in O(n) time and algorithm B in O(n log n) time. Which conclusion is justified?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A will be faster once n is large enough"
+        },
+        {
+          "id": "b",
+          "text": "A is faster for every input size",
+          "whyWrong": "Ignores the constants: for small inputs the other algorithm can still win."
+        },
+        {
+          "id": "c",
+          "text": "B wins for large n because log n grows slowly",
+          "whyWrong": "Reads the slow growth of log n as making n log n smaller than n."
+        },
+        {
+          "id": "d",
+          "text": "Neither can be compared without timing tests",
+          "whyWrong": "Applies what holds for two equal big-Oh times to two different ones."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "can be certain that the one with the smaller running time will be faster for large enough values of n.",
+      "sourcePage": 5,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "big-oh-notation-cb-3",
+      "conceptId": "big-oh-notation",
+      "prompt": "Two algorithms both run in O(n²) time. Timed on one laptop, the first is faster. What can be concluded?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It is faster on every machine",
+          "whyWrong": "Treats one machine's timing as a property of the algorithm, though the constants change from machine to machine."
+        },
+        {
+          "id": "b",
+          "text": "It has a smaller big-Oh running time",
+          "whyWrong": "Mixes up a measured speed-up with a different growth rate; both are still O(n²)."
+        },
+        {
+          "id": "c",
+          "text": "The second must win for large n",
+          "whyWrong": "Assumes a timing win reverses at scale, which only a different big-Oh time could predict."
+        },
+        {
+          "id": "d",
+          "text": "Only that it is faster on that laptop"
+        }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "Even if we make the effort to determine these constants (say, through timing tests), then our conclusion will only be valid for the machine we run our tests on.",
+      "sourcePage": 5,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "big-oh-notation-cb-4",
+      "conceptId": "big-oh-notation",
+      "prompt": "In T(n) = 2 log n + O(1), what does the O(1) stand for?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Exactly one extra step",
+          "whyWrong": "Reads the 1 inside O(1) as a count of steps rather than as a constant bound."
+        },
+        {
+          "id": "b",
+          "text": "Some function bounded by a constant"
+        },
+        {
+          "id": "c",
+          "text": "A term that grows like log n",
+          "whyWrong": "Treats the leftover term as the same size as the main term."
+        },
+        {
+          "id": "d",
+          "text": "A term in some unnamed variable that grows without bound",
+          "whyWrong": "Takes the missing variable to mean the term can grow; with no variable it is bounded."
+        }
+      ],
+      "correctOptionId": "b",
+      "sourceQuote": "Since there is no variable in this expression, it may not be clear which variable is getting arbitrarily large.",
+      "sourcePage": 4,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "big-oh-notation-cb-5",
+      "conceptId": "big-oh-notation",
+      "prompt": "Compare 15n and 2n log n (log base 2) at n = 16 and at n = 1,024. Which is correct?",
+      "options": [
+        {
+          "id": "a",
+          "text": "15n is larger at both sizes",
+          "whyWrong": "Compares only the constants 15 and 2 and forgets that log n keeps growing."
+        },
+        {
+          "id": "b",
+          "text": "2n log n is larger at both sizes",
+          "whyWrong": "Assumes the faster-growing function is already ahead at small sizes."
+        },
+        {
+          "id": "c",
+          "text": "15n is larger at 16; 2n log n is larger at 1,024"
+        },
+        {
+          "id": "d",
+          "text": "2n log n is larger at 16; 15n is larger at 1,024",
+          "whyWrong": "Swaps which function leads at small sizes and which leads at large sizes."
+        }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "Analysis using big-Oh notation told us that this would happen",
+      "sourcePage": 6,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "big-oh-notation-cb-6",
+      "conceptId": "big-oh-notation",
+      "prompt": "Starting from O(log n) ⊂ O(n), multiplying both sides by n gives which inclusion?",
+      "options": [
+        {
+          "id": "a",
+          "text": "O(n log n) ⊂ O(n²)"
+        },
+        {
+          "id": "b",
+          "text": "O(n²) ⊂ O(n log n)",
+          "whyWrong": "Multiplying by a positive value keeps the direction of an inclusion; this reverses it."
+        },
+        {
+          "id": "c",
+          "text": "O(n log n) ⊂ O(n)",
+          "whyWrong": "Multiplies only the left side by n."
+        },
+        {
+          "id": "d",
+          "text": "O(n log n) ⊂ O(log n)",
+          "whyWrong": "Puts the factor n on the smaller set and takes it away from the larger one."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "These inclusion relations can be multiplied by any positive value, and they still hold.",
+      "sourcePage": 4,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "expected-values-cb-1",
+      "conceptId": "expected-values",
+      "prompt": "A fair six-sided die is rolled 12 times. Using one indicator variable per roll, what is the expected number of sixes?",
+      "options": [
+        {
+          "id": "a",
+          "text": "3",
+          "whyWrong": "Treats each roll as a success half the time, as with a fair coin."
+        },
+        {
+          "id": "b",
+          "text": "6",
+          "whyWrong": "Takes the number of faces as the expected count."
+        },
+        {
+          "id": "c",
+          "text": "2"
+        },
+        {
+          "id": "d",
+          "text": "1/6",
+          "whyWrong": "Gives the chance for a single roll rather than the expected total over all rolls."
+        }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "Suppose we toss a fair coin k times and we want to know the expected number of times the coin turns up as heads.",
+      "sourcePage": 8,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "expected-values-cb-2",
+      "conceptId": "expected-values",
+      "prompt": "Random variables X and Y are not independent, with E[X] = 3 and E[Y] = 5. What is E[X + Y]?",
+      "options": [
+        {
+          "id": "a",
+          "text": "15",
+          "whyWrong": "Multiplies the expectations, as if the question asked for the expected product."
+        },
+        {
+          "id": "b",
+          "text": "It cannot be found without knowing how X and Y depend on each other",
+          "whyWrong": "Assumes linearity of expectation needs independence; the rule holds for any random variables."
+        },
+        {
+          "id": "c",
+          "text": "4",
+          "whyWrong": "Takes the mean of the two expectations."
+        },
+        {
+          "id": "d",
+          "text": "8"
+        }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "One of the most important properties of expected values is linearity of expectation.",
+      "sourcePage": 8,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "expected-values-cb-3",
+      "conceptId": "expected-values",
+      "prompt": "A randomized structure runs the same 1,000 operations twice on identical data, and the two running times differ. What explains this?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The structure made different random choices in each run"
+        },
+        {
+          "id": "b",
+          "text": "The data must have been stored in a random order",
+          "whyWrong": "Places the randomness in the data, but the data were identical both times."
+        },
+        {
+          "id": "c",
+          "text": "One of the operations must have given a wrong answer",
+          "whyWrong": "Confuses a change in time with a change in result."
+        },
+        {
+          "id": "d",
+          "text": "The expected running time changed between the runs",
+          "whyWrong": "The expected value is a fixed property of the structure; it is the actual time that varies."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "the same set of operations more than once using these structures could result in different running times.",
+      "sourcePage": 6,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "expected-values-cb-4",
+      "conceptId": "expected-values",
+      "prompt": "A classmate claims: \"An expected running time assumes the operations arrive in a random order.\" Is the claim right?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Yes: the expectation is taken over random inputs",
+          "whyWrong": "Assumes the average is over inputs, as in average-case analysis of a fixed algorithm."
+        },
+        {
+          "id": "b",
+          "text": "No: the only randomness is the structure's own choices"
+        },
+        {
+          "id": "c",
+          "text": "Yes, but only for search operations",
+          "whyWrong": "Invents a split by operation type; the kind of operation does not change where the randomness comes from."
+        },
+        {
+          "id": "d",
+          "text": "No: an expected running time involves no probability",
+          "whyWrong": "Overcorrects: an expected value is defined through probabilities."
+        }
+      ],
+      "correctOptionId": "b",
+      "sourceQuote": "the data stored in the structure, nor the sequence of operations performed on the data structure, is random.",
+      "sourcePage": 8,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "expected-values-cb-5",
+      "conceptId": "expected-values",
+      "prompt": "What is an indicator random variable?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A variable that records the probability of an event",
+          "whyWrong": "Confuses the variable with its expected value."
+        },
+        {
+          "id": "b",
+          "text": "A variable that counts every event in a trial",
+          "whyWrong": "Mixes up one indicator with the sum of many indicators."
+        },
+        {
+          "id": "c",
+          "text": "A variable that is 1 if an event occurs and 0 if not"
+        },
+        {
+          "id": "d",
+          "text": "A variable that can take any real value",
+          "whyWrong": "Treats it like a general random variable such as a running time."
+        }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "These binary variables are useful when we want to count something",
+      "sourcePage": 8,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "expected-values-cb-6",
+      "conceptId": "expected-values",
+      "prompt": "Why is the expected number of heads in k fair tosses easier to find with indicator variables than from the definition of expected value?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It works out the chance of each exact head count first",
+          "whyWrong": "Describes the direct calculation from the definition, which needs binomial identities."
+        },
+        {
+          "id": "b",
+          "text": "It assumes the tosses depend on one another",
+          "whyWrong": "Linearity of expectation makes no assumption about dependence, so this is not the reason."
+        },
+        {
+          "id": "c",
+          "text": "It gives an estimate close to k/2, not the exact value",
+          "whyWrong": "The method gives the exact answer, not an estimate."
+        },
+        {
+          "id": "d",
+          "text": "It adds one simple expectation per toss"
+        }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "This is a bit more long-winded, but doesn’t require that we know any magical identities or compute any non-trivial probabilities.",
+      "sourcePage": 9,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "word-ram-model-cb-1",
+      "conceptId": "word-ram-model",
+      "prompt": "With a word size of w = 8 bits, what is the largest integer one memory cell can represent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "256",
+          "whyWrong": "Gives the number of distinct values instead of the largest value."
+        },
+        {
+          "id": "b",
+          "text": "8",
+          "whyWrong": "Gives the number of bits rather than the largest value they can hold."
+        },
+        {
+          "id": "c",
+          "text": "127",
+          "whyWrong": "Reserves a bit for a sign, but a cell holds the non-negative range starting at 0."
+        },
+        {
+          "id": "d",
+          "text": "255"
+        }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "This implies that a memory cell can represent, for example, any integer in the set",
+      "sourcePage": 9,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "word-ram-model-cb-2",
+      "conceptId": "word-ram-model",
+      "prompt": "A structure stores n = 1,000,000 elements. Under the model's assumption on w, what is the smallest word size allowed?",
+      "options": [
+        {
+          "id": "a",
+          "text": "20 bits"
+        },
+        {
+          "id": "b",
+          "text": "7 bits",
+          "whyWrong": "Counts the decimal digits of a million instead of the bits needed."
+        },
+        {
+          "id": "c",
+          "text": "1,000,000 bits",
+          "whyWrong": "Asks for one bit per element instead of enough bits to count them."
+        },
+        {
+          "id": "d",
+          "text": "64 bits",
+          "whyWrong": "Picks a typical hardware word; the model sets only a lower bound tied to n."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "This is a fairly modest assumption, since otherwise a word is not even big enough to count the number of elements stored in the data structure.",
+      "sourcePage": 10,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": false
+      },
+      "status": "rejected",
+      "reason": "the blind check could not tell the answer from the document"
+    },
+    {
+      "id": "word-ram-model-cb-3",
+      "conceptId": "word-ram-model",
+      "prompt": "A structure keeps n elements of a generic type T in an array plus 3 extra words of bookkeeping. How much space does it use?",
+      "options": [
+        {
+          "id": "a",
+          "text": "n·w + 3 words",
+          "whyWrong": "Counts the bits in each element and calls them words."
+        },
+        {
+          "id": "b",
+          "text": "n + 3 words"
+        },
+        {
+          "id": "c",
+          "text": "8n + 3 words",
+          "whyWrong": "Assumes each element takes 8 bytes and counts bytes as words."
+        },
+        {
+          "id": "d",
+          "text": "3 words",
+          "whyWrong": "Leaves out the elements themselves."
+        }
+      ],
+      "correctOptionId": "b",
+      "sourceQuote": "we assume an element of type T occupies one word of memory.",
+      "sourcePage": 10,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "word-ram-model-cb-4",
+      "conceptId": "word-ram-model",
+      "prompt": "In the word-RAM model, which of these does NOT take constant time?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Comparing two words with <",
+          "whyWrong": "Comparisons between words are among the basic operations the model charges as constant."
+        },
+        {
+          "id": "b",
+          "text": "Reading a memory cell far from the last one read",
+          "whyWrong": "Assumes distant cells cost more to reach, but any cell is reached in the same time."
+        },
+        {
+          "id": "c",
+          "text": "Allocating a block of n words"
+        },
+        {
+          "id": "d",
+          "text": "Taking the bitwise AND of two words",
+          "whyWrong": "Treats bitwise operations as slower than arithmetic, but they are basic word operations too."
+        }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "takes O(k) time and returns a reference (a pointer) to the newly-allocated memory block.",
+      "sourcePage": 10,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "word-ram-model-cb-5",
+      "conceptId": "word-ram-model",
+      "prompt": "How much memory does a reference (a pointer) to a newly allocated block take?",
+      "options": [
+        {
+          "id": "a",
+          "text": "As many words as the block",
+          "whyWrong": "Confuses the pointer with the block it points to."
+        },
+        {
+          "id": "b",
+          "text": "w words",
+          "whyWrong": "Mixes up the word size in bits with a count of words."
+        },
+        {
+          "id": "c",
+          "text": "log n words",
+          "whyWrong": "Applies the bound on the word size as if it counted words."
+        },
+        {
+          "id": "d",
+          "text": "One word"
+        }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "This reference is small enough to be represented by a single word.",
+      "sourcePage": 10,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "word-ram-model-cb-6",
+      "conceptId": "word-ram-model",
+      "prompt": "A design stores up to 100,000 elements on a machine with 16-bit words. Does it meet the model's assumption on w?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Yes: 16 bits reach well past 100,000",
+          "whyWrong": "Overestimates the range of 16 bits; work out the largest count they hold."
+        },
+        {
+          "id": "b",
+          "text": "Yes: the model assumes nothing about w",
+          "whyWrong": "Overlooks the one lower bound the model places on the word size."
+        },
+        {
+          "id": "c",
+          "text": "No: 16 bits cannot count to 100,000"
+        },
+        {
+          "id": "d",
+          "text": "No: the model requires 64-bit words",
+          "whyWrong": "Invents a fixed word size; the model sets only a lower bound tied to n."
+        }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "The only assumption we will make about w is the lower-bound",
+      "sourcePage": 10,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "running-time-guarantees-cb-1",
+      "conceptId": "running-time-guarantees",
+      "prompt": "An operation has an amortized running time of 5 steps. A program performs 100 of these operations. What is guaranteed?",
+      "options": [
+        {
+          "id": "a",
+          "text": "No single operation takes more than 5 steps",
+          "whyWrong": "Treats an amortized bound as a worst-case bound on each operation."
+        },
+        {
+          "id": "b",
+          "text": "Every operation takes exactly 5 steps",
+          "whyWrong": "Reads an upper bound on the average as a fixed cost for every operation."
+        },
+        {
+          "id": "c",
+          "text": "The 100 operations take at most 500 steps in all"
+        },
+        {
+          "id": "d",
+          "text": "The total is about 500 steps with high probability",
+          "whyWrong": "Confuses amortized with expected: no randomness is involved in an amortized bound."
+        }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "Amortized running times: If we say that the amortized running time of",
+      "sourcePage": 11,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "running-time-guarantees-cb-2",
+      "conceptId": "running-time-guarantees",
+      "prompt": "A gym membership costs either £40 every month or one payment of £360 for the year. What is the amortized monthly cost of paying once?",
+      "options": [
+        {
+          "id": "a",
+          "text": "£40",
+          "whyWrong": "Takes the price of the monthly plan instead of spreading the single payment."
+        },
+        {
+          "id": "b",
+          "text": "£360",
+          "whyWrong": "Gives the cost in the month of the payment, its worst month."
+        },
+        {
+          "id": "c",
+          "text": "£3",
+          "whyWrong": "Spreads the payment over 120 months, as in a ten-year mortgage, instead of 12."
+        },
+        {
+          "id": "d",
+          "text": "£30"
+        }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "If we have enough cash on hand, we might choose to buy the house outright, with one payment of $120 000.",
+      "sourcePage": 11,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "running-time-guarantees-cb-3",
+      "conceptId": "running-time-guarantees",
+      "prompt": "A phone repair plan costs £8 a month; without it, the expected repair cost is £5 a month. Which statement is right?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Going without costs less on average, but one month could cost far more than £8"
+        },
+        {
+          "id": "b",
+          "text": "Going without costs exactly £5 every month",
+          "whyWrong": "Reads an expected cost as the cost of every month."
+        },
+        {
+          "id": "c",
+          "text": "The plan is the cheaper choice on average",
+          "whyWrong": "Compares the two monthly figures the wrong way round."
+        },
+        {
+          "id": "d",
+          "text": "The two figures measure the same kind of cost, so the cheaper one is always better",
+          "whyWrong": "Forgets that the plan's fixed price is a worst-case cost while the other figure is an average."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Clearly, the $10 per month costs less in expectation, but we have to be able to accept the possibility that the actual cost may be much higher.",
+      "sourcePage": 12,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "running-time-guarantees-cb-4",
+      "conceptId": "running-time-guarantees",
+      "prompt": "A structure guarantees that every search, without exception, takes at most 20 steps. Which kind of guarantee is that?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Amortized",
+          "whyWrong": "An amortized bound limits the total over a sequence, not each search on its own."
+        },
+        {
+          "id": "b",
+          "text": "Worst-case"
+        },
+        {
+          "id": "c",
+          "text": "Expected",
+          "whyWrong": "No randomness or averaging appears in the guarantee."
+        },
+        {
+          "id": "d",
+          "text": "Space complexity",
+          "whyWrong": "Mixes up time and memory: the bound counts steps, not words."
+        }
+      ],
+      "correctOptionId": "b",
+      "sourceQuote": "If a data structure operation has a worst-case running time of",
+      "sourcePage": 11,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "running-time-guarantees-cb-5",
+      "conceptId": "running-time-guarantees",
+      "prompt": "Why might a designer accept an amortized or expected bound instead of a worst-case one?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It is a stronger guarantee than a worst-case bound",
+          "whyWrong": "Reverses the ranking: worst-case guarantees are the strongest kind."
+        },
+        {
+          "id": "b",
+          "text": "It removes the need to analyse running times",
+          "whyWrong": "An amortized or expected bound is still a running-time analysis."
+        },
+        {
+          "id": "c",
+          "text": "It guarantees the structure answers correctly",
+          "whyWrong": "Correctness is taken as a given whichever kind of guarantee a structure has."
+        },
+        {
+          "id": "d",
+          "text": "It often allows a simpler structure or a lower bound"
+        }
+      ],
+      "correctOptionId": "d",
+      "sourceQuote": "At the very least, it is very often possible to get a much simpler data structure if one is willing to settle for amortized or expected running times.",
+      "sourcePage": 12,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    },
+    {
+      "id": "running-time-guarantees-cb-6",
+      "conceptId": "running-time-guarantees",
+      "prompt": "A real-time controller needs every single operation to finish quickly. Structure A is worst-case O(log n) per operation; B is amortized O(log n). Which fits?",
+      "options": [
+        {
+          "id": "a",
+          "text": "B: amortized bounds are the stronger kind",
+          "whyWrong": "Reverses the ranking of the two kinds of guarantee."
+        },
+        {
+          "id": "b",
+          "text": "Either: both bounds are O(log n)",
+          "whyWrong": "Looks only at the function inside the O and ignores what kind of guarantee it is."
+        },
+        {
+          "id": "c",
+          "text": "A: its bound holds for each operation"
+        },
+        {
+          "id": "d",
+          "text": "B: some of its operations run faster",
+          "whyWrong": "Fast operations on average do not stop an individual one from being slow."
+        }
+      ],
+      "correctOptionId": "c",
+      "sourceQuote": "Worst-case running times: These are the strongest kind of running time guarantees.",
+      "sourcePage": 11,
+      "origin": "claude-bank",
+      "verdict": {
+        "quoteFound": true,
+        "blindAnswerMatched": true
+      },
+      "status": "pending"
+    }
+  ]
+}

@@ -38,7 +38,13 @@ const questionFields = {
   // Verbatim from the lecture PDF. Code checks it is a substring of the PDF text.
   sourceQuote: text,
   sourcePage: z.number().int().min(1),
+  // Who wrote the question. Absent means "gemini-run"; read it through originOf.
+  origin: z.enum(["gemini-run", "claude-bank"]).optional(),
 };
+
+export type Origin = "gemini-run" | "claude-bank";
+/** A question's origin, with the default for files written before the field existed. */
+export const originOf = (question: { origin?: Origin }): Origin => question.origin ?? "gemini-run";
 
 /** An approved question, as students see it. */
 export const QuestionSchema = z.object({
