@@ -68,8 +68,12 @@ namespace KnowledgeEmpire.Game
                     else problems.Add((file, loaded.Problems));
                 }
             FileProblems = problems;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             World = RegionWorld.Build(RegionWorld.Order(_bundled.Campaign, others), map.Spacing);
+            StartupTiming.Log("regions laid out", watch);
+            watch.Restart();
             RegionClips = World.Regions.Select(r => ClipsFor(r.Campaign.Id, others)).ToArray();
+            StartupTiming.Log("audio manifests", watch);
             Debug.Log($"Read-aloud clips: {string.Join(", ", World.Regions.Select((r, k) => $"region {k + 1} {RegionClips[k].Count}"))}");
             _saved = World.Regions.Select(r => _store.Load(r.Campaign.Id)).ToArray();
             Campaign = World.Merged;
@@ -77,7 +81,9 @@ namespace KnowledgeEmpire.Game
             var states = ProgressRules.HexStates(Campaign, Progress.Attempts);
             foreach (var concept in Campaign.Concepts) Debug.Log($"{concept.Id}: {states[concept.Id]}");
             Debug.Log($"Regions: {World.Regions.Count} ({string.Join(", ", World.Regions.Select(r => r.Campaign.Id))}); files skipped: {problems.Count}");
+            watch.Restart();
             map.Show(World, Progress);
+            StartupTiming.Log("world build (map.Show)", watch);
             _shownAttempts = Progress.Attempts.Count;
             ShowHeader(map.Selected);
         }

@@ -22,7 +22,8 @@ namespace KnowledgeEmpire.Game
 
     public sealed record PanelBlock(BlockKind Kind, string Text);
 
-    public sealed record PanelButton(string Label, Action Press);
+    /// <summary>A disabled button is shown dimmed as a plain row: never focused, numbered or pressed.</summary>
+    public sealed record PanelButton(string Label, Action Press, bool Enabled = true);
 
     public sealed class QuestionPanel : MonoBehaviour
     {
@@ -84,7 +85,9 @@ namespace KnowledgeEmpire.Game
             foreach (Transform child in content) Destroy(child.gameObject);
             _buttons.Clear();
             foreach (var block in blocks) AddBlock(block);
-            for (var i = 0; i < buttons.Count; i++) AddButton(buttons[i], i);
+            foreach (var spec in buttons)
+                if (spec.Enabled) AddButton(spec, _buttons.Count);
+                else AddDisabled(spec);
             SetFocus(focus);
         }
 
@@ -149,6 +152,19 @@ namespace KnowledgeEmpire.Game
             button.GetComponentInChildren<TextMeshProUGUI>().text = index < _numbered ? $"{index + 1}.  {spec.Label}" : spec.Label;
             button.onClick.AddListener(() => Press(index, spec.Press));
             _buttons.Add(button);
+        }
+
+        // Dimmed (light grey rows) but the text stays at least 4.5:1 as rendered, after post-processing, with no listener and no focus.
+        private void AddDisabled(PanelButton spec)
+        {
+            var button = Instantiate(buttonTemplate, content);
+            button.gameObject.SetActive(true);
+            button.transition = Selectable.Transition.None;
+            button.interactable = false;
+            if (button.targetGraphic != null) button.targetGraphic.color = new Color(0.9f, 0.9f, 0.9f);
+            var label = button.GetComponentInChildren<TextMeshProUGUI>();
+            label.text = spec.Label;
+            label.color = new Color32(0x30, 0x36, 0x40, 0xFF);
         }
 
         // A click selects the button in the EventSystem; clear it so a later Enter is never handled twice.

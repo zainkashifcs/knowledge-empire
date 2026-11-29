@@ -65,11 +65,12 @@ namespace KnowledgeEmpire.Core
                 yield break;
             }
             if (nearWater && u() > 0.5) yield return theme == RegionTheme.DryScrub ? PropKind.Cactus : PropKind.Reeds;
-            var dense = biome == Biome.forest ? 2 + (u() > 0.5 ? 1 : 0) : u() > 0.35 ? 1 : 0;
+            var dense = biome == Biome.forest ? 2 + (u() > 0.5 ? 1 : 0) : u() > (theme == RegionTheme.Harbour ? 0.15 : 0.35) ? 1 : 0;
             for (var k = 0; k < dense; k++)
                 yield return theme switch
                 {
-                    RegionTheme.Harbour => biome == Biome.beach ? One(PropKind.TreePalm, PropKind.TreePalm, PropKind.Reeds) : One(PropKind.TreePalm, PropKind.TreeRound, PropKind.Bush, PropKind.Flowers),
+                    // Harbour: palms dominant and large rocks (region 1 has small ones), so it reads apart without colour alone.
+                    RegionTheme.Harbour => biome == Biome.beach ? One(PropKind.TreePalm, PropKind.TreePalm, PropKind.Reeds, PropKind.Bush) : One(PropKind.TreePalm, PropKind.TreePalm, PropKind.TreePalm, PropKind.RockLarge, PropKind.Bush, PropKind.Reeds),
                     RegionTheme.ForestRiver => One(PropKind.TreeConifer, PropKind.TreeBirch, PropKind.TreeRound, PropKind.TreeBirch, PropKind.Bush),
                     RegionTheme.Highland => One(PropKind.TreeConifer, PropKind.TreeConifer, PropKind.RockSnowy, PropKind.TreeDead, PropKind.RockLarge),
                     RegionTheme.DryScrub => One(PropKind.Cactus, PropKind.TreeDead, PropKind.RockSmall, PropKind.Cactus, PropKind.Bush),
