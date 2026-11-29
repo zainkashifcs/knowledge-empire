@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLIP_KEY, NARRATION_VOICE, clean, clipKey, clipUrl, narrationTexts, textHash, voiceIdFrom } from "@/lib/narration";
+import { CLIP_KEY, NARRATION_VOICE, clean, clipKey, clipUrl, narrationLabel, narrationTexts, textHash, voiceIdFrom } from "@/lib/narration";
 
 describe("clipKey", () => {
   it("gives the same 32-hex key for the same words, whatever the spacing", async () => {
@@ -60,5 +60,23 @@ describe("textHash", () => {
     expect(await textHash("A stack removes the newest item.")).toBe("dbe69af9fa62778b891b757f1ade4be2eebd58e3a1e47d76fcb68e811e9e72b6");
     expect(await textHash("  Which  structure\nremoves the newest item first? ")).toBe("c1e3eafbef9b1dcc025cf78943b139a8fbd58f920ec2a80da7c1fbc508c7339d");
     expect(await textHash("Ünïcode ﬁ  spacing\n")).toBe("a5a1a4af7678ae2860941f3bc3c66d53eff87804bd4ff6869b45d92ec95f53c5");
+  });
+});
+
+describe("narrationLabel", () => {
+  it("names the default voice when the campaign names none or names the default", () => {
+    expect(narrationLabel(undefined)).toBe("ElevenLabs (Alice)");
+    expect(narrationLabel(NARRATION_VOICE.id)).toBe("ElevenLabs (Alice)");
+  });
+
+  it("names no voice it cannot name", () => {
+    expect(narrationLabel("someOtherVoiceId")).toBe("ElevenLabs");
+  });
+});
+
+describe("clipKey with a campaign voice", () => {
+  it("keys a missing voice exactly as the default voice", async () => {
+    expect(await clipKey("A stack.", undefined)).toBe(await clipKey("A stack.", NARRATION_VOICE.id));
+    expect(await clipKey("A stack.", "someOtherVoiceId")).not.toBe(await clipKey("A stack."));
   });
 });

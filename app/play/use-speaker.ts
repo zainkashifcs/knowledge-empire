@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { preferredDeviceVoice } from "@/lib/device-voice";
-import { NARRATION_VOICE } from "@/lib/narration";
+import { narrationLabel } from "@/lib/narration";
 import { hasPromptClip, readClip } from "./audio-cache";
 
 function deviceSpeech() {
@@ -27,7 +27,7 @@ function speakOnDevice(text: string, done: () => void): void {
   done();
 }
 
-function useVoice(prompt: string | undefined, clips: readonly string[]) {
+function useVoice(prompt: string | undefined, clips: readonly string[], narrationVoice: string | undefined) {
   const [available, setAvailable] = useState<{ prompt: string; clips: readonly string[] }>();
 
   useEffect(() => {
@@ -39,15 +39,15 @@ function useVoice(prompt: string | undefined, clips: readonly string[]) {
       // A clip can still play without a speech engine.
     }
     let active = true;
-    void hasPromptClip(prompt, clips).then((found) => {
+    void hasPromptClip(prompt, clips, narrationVoice).then((found) => {
       if (active) setAvailable(found ? { prompt, clips } : undefined);
     });
     return () => { active = false; };
-  }, [prompt, clips]);
+  }, [prompt, clips, narrationVoice]);
 
   if (prompt === undefined) return undefined;
   if (available?.prompt === prompt && available.clips === clips) {
-    return `ElevenLabs (${NARRATION_VOICE.name})`;
+    return narrationLabel(narrationVoice);
   }
   return deviceSpeech() ? "this device" : undefined;
 }
@@ -56,11 +56,12 @@ export function useSpeaker(
   audioRef: RefObject<HTMLAudioElement | null>,
   prompt: string | undefined,
   clips: readonly string[],
+  narrationVoice: string | undefined,
 ) {
   const [playing, setPlaying] = useState<string>();
   const pending = useRef<AbortController | null>(null);
   const releaseClip = useRef<(() => void) | null>(null);
-  const voice = useVoice(prompt, clips);
+  const voice = useVoice(prompt, clips, narrationVoice);
 
   const cancel = useCallback(() => {
     pending.current?.abort();
@@ -78,7 +79,7 @@ export function useSpeaker(
     setPlaying(undefined);
   }, [cancel]);
 
-  useLayoutEffect(() => cancel, [cancel, prompt, clips]);
+  useLayoutEffect(() => cancel, [cancel, prompt, clips, narrationVoice]);
 
   async function speak(text: string, control: string) {
     stop();
@@ -90,7 +91,7 @@ export function useSpeaker(
       if (!request.signal.aborted) stop();
     }
 
-    const clip = await readClip(text, clips, request.signal);
+    const clip = await readClip(text, clips, narrationVoice, request.signal);
     if (request.signal.aborted) return;
     const audio = audioRef.current;
     if (!clip?.size || !audio) {

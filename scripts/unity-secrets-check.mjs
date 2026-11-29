@@ -32,9 +32,6 @@ export function secretRules(env) {
 export const ALLOWED = {
   // The rule against network calls has to name what it bans.
   "unity/README.md": ["No `UnityWebRequest`, `HttpClient`, sockets"],
-  // The campaign format's narration.provider value, which the loader checks and then ignores. Not a way to reach the service.
-  "unity/Assets/Scripts/Core/CampaignLoader.cs": ['\\"elevenlabs\\"', '"elevenlabs"'],
-  "unity/Assets/Tests/EditMode/CampaignLoaderTests.cs": ['provider = "elevenlabs"'],
 };
 
 /** The names of the rules `text` breaks as the file `path` (repo-relative, forward slashes). */

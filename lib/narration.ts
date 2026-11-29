@@ -9,6 +9,9 @@ import type { Option } from "@/lib/schema";
 export const NARRATION_VOICE = { provider: "elevenlabs", id: "Xb7hH8MSUJpSbSDYk0k2", name: "Alice" } as const;
 /** The voice id a server or script should use: its ELEVENLABS_VOICE_ID, or the default when that is absent or blank. */
 export const voiceIdFrom = (configured: string | undefined): string => configured?.trim() || NARRATION_VOICE.id;
+/** What the student sees as the voice: the default voice by name; any other id has no name in the campaign. */
+export const narrationLabel = (voice: string | undefined): string =>
+  (voice ?? NARRATION_VOICE.id) === NARRATION_VOICE.id ? `ElevenLabs (${NARRATION_VOICE.name})` : "ElevenLabs";
 /** The Cache Storage bucket both modes read and write. */
 export const AUDIO_CACHE = "ke-audio-v1";
 /** Longest text sent for one clip. A question, an option or an explanation is far shorter. */

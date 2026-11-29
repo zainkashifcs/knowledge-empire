@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { CampaignSchema, CandidateSchema, DraftSchema, originOf, type Campaign } from "@/lib/schema";
+import {
+  AttemptSchema,
+  CampaignSchema,
+  CandidateSchema,
+  DraftSchema,
+  EscalationReportSchema,
+  EscalationSchema,
+  originOf,
+  type Campaign,
+} from "@/lib/schema";
 
 const question = (id: string, conceptId: string) => ({
   id,
@@ -145,5 +154,27 @@ describe("question origin", () => {
     expect(DraftSchema.parse(draft)).not.toHaveProperty("models");
     expect(DraftSchema.parse({ ...draft, models: { writer: "a/b", verifier: "c/d" } }).models).toEqual({ writer: "a/b", verifier: "c/d" });
     expect(DraftSchema.safeParse({ ...draft, models: { verifier: "c/d" } }).success).toBe(false);
+  });
+});
+
+describe("confidence on attempts and escalations", () => {
+  const attempt = { questionId: "q1", conceptId: "c1", chosenOptionId: "b", correct: false, at: "2026-11-29T09:00:00.000Z", explanationMatched: null };
+  const escalation = { questionId: "q1", optionId: "b", at: "2026-11-29T09:00:00.000Z" };
+
+  it("accepts no confidence, sure and guessing", () => {
+    for (const schema of [AttemptSchema, EscalationSchema] as const) {
+      const base = schema === AttemptSchema ? attempt : escalation;
+      expect(schema.safeParse(base).success).toBe(true);
+      expect(schema.parse({ ...base, confidence: "sure" })).toMatchObject({ confidence: "sure" });
+      expect(schema.parse({ ...base, confidence: "guessing" })).toMatchObject({ confidence: "guessing" });
+      expect(schema.safeParse({ ...base, confidence: "unsure" }).success).toBe(false);
+      expect(schema.safeParse({ ...base, confidence: 0.5 }).success).toBe(false);
+    }
+  });
+
+  it("keeps a Unity escalation's confidence when the lecturer imports the report", () => {
+    const report = EscalationReportSchema.parse({ campaignId: "c1", escalations: [{ ...escalation, confidence: "guessing" }, escalation] });
+    expect(report.escalations[0].confidence).toBe("guessing");
+    expect(report.escalations[1]).not.toHaveProperty("confidence");
   });
 });

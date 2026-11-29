@@ -205,6 +205,9 @@ export const DraftSchema = z.object({
 
 // ---- Student side (never leaves the student's device) ----
 
+// What the student said before answering. Written by the Unity client, only when "guessing"; absent means sure.
+const Confidence = z.enum(["sure", "guessing"]).optional();
+
 export const AttemptSchema = z.object({
   questionId: id,
   conceptId: id,
@@ -214,6 +217,7 @@ export const AttemptSchema = z.object({
   // The student's answer to "Was that your thinking?" after a wrong answer.
   // null for correct answers and until the student has answered.
   explanationMatched: z.boolean().nullable(),
+  confidence: Confidence,
 });
 
 /** Raised when the offered explanation did not match the student's thinking. */
@@ -222,6 +226,7 @@ export const EscalationSchema = z.object({
   optionId: id,
   note: z.string().max(280).optional(),
   at: text, // ISO 8601
+  confidence: Confidence,
 });
 
 /**

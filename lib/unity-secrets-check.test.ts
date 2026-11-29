@@ -39,10 +39,15 @@ describe("brokenRules", () => {
     expect(broken(sentence, "unity/README.md")).toEqual([]);
     expect(broken(sentence, "unity/Assets/Notes.md")).toEqual(["UnityWebRequest", "HttpClient"]);
     expect(broken(`${sentence}\nUse UnityWebRequest for the leaderboard.`, "unity/README.md")).toEqual(["UnityWebRequest"]);
+    expect(Object.keys(ALLOWED)).toEqual(["unity/README.md"]);
+  });
+
+  it("excuses no occurrence of the provider's name anywhere, quoted or not", () => {
     const loader = "unity/Assets/Scripts/Core/CampaignLoader.cs";
-    expect(broken('(string)provider! == "elevenlabs"\nf.Add("narration.provider", "must be \\"elevenlabs\\"");', loader)).toEqual([]);
-    expect(broken('var api = "https://api.elevenlabs.io";', loader)).toEqual(["names ElevenLabs", "ElevenLabs API address"]);
-    expect(Object.keys(ALLOWED).every((path) => path.startsWith("unity/"))).toBe(true);
+    expect(broken('(string)provider! == "elevenlabs"', loader)).toEqual(["names ElevenLabs"]);
+    expect(broken('f.Add("narration.provider", "must be \\"elevenlabs\\"");', loader)).toEqual(["names ElevenLabs"]);
+    expect(broken('provider = "elevenlabs"', "unity/Assets/Tests/EditMode/CampaignLoaderTests.cs")).toEqual(["names ElevenLabs"]);
+    expect(broken("Read aloud by ElevenLabs.", "unity/README.md")).toEqual(["names ElevenLabs"]);
   });
 });
 

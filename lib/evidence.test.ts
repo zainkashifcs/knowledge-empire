@@ -146,9 +146,17 @@ describe("escalationRollup", () => {
     ]);
     expect(sets.questions[0]).toMatchObject({ questionId: "sets-1", prompt: "Prompt sets-1" });
     expect(sets.questions[0].options).toEqual([
-      { optionId: "b", text: "Remove every key", whyWrong: "Keys belong to maps.", count: 3, notes: ["I mixed up sets and maps", "Same as above"] },
+      { optionId: "b", text: "Remove every key", whyWrong: "Keys belong to maps.", count: 3, guessing: 0, notes: ["I mixed up sets and maps", "Same as above"] },
     ]);
     expect(rollup.orphaned).toEqual([]);
+  });
+
+  it("counts the students who were guessing, and only those", () => {
+    const guess = (optionId: string): Escalation => ({ ...e("sets-1", optionId), confidence: "guessing" });
+    const [option] = escalationRollup(mixed, [guess("b"), e("sets-1", "b"), { ...e("sets-1", "b"), confidence: "sure" }]).concepts[0]
+      .questions[0].options;
+    expect(option).toMatchObject({ count: 3, guessing: 1 });
+    expect(escalationRollup(mixed, [e("sets-1", "c")]).concepts[0].questions[0].options[0].guessing).toBe(0);
   });
 
   it("leaves out concepts with no escalations", () => {
@@ -158,9 +166,9 @@ describe("escalationRollup", () => {
   it("keeps escalations for questions no longer in the draft, and for unknown options", () => {
     const rollup = escalationRollup(mixed, [e("gone-1", "b", "lost"), e("gone-1", "b"), e("sets-1", "z")]);
     expect(rollup.orphaned).toEqual([
-      { questionId: "gone-1", prompt: null, options: [{ optionId: "b", text: null, whyWrong: null, count: 2, notes: ["lost"] }] },
+      { questionId: "gone-1", prompt: null, options: [{ optionId: "b", text: null, whyWrong: null, count: 2, guessing: 0, notes: ["lost"] }] },
     ]);
-    expect(rollup.concepts[0].questions[0].options).toEqual([{ optionId: "z", text: null, whyWrong: null, count: 1, notes: [] }]);
+    expect(rollup.concepts[0].questions[0].options).toEqual([{ optionId: "z", text: null, whyWrong: null, count: 1, guessing: 0, notes: [] }]);
   });
 
   it("is empty with no escalations", () => {

@@ -20,6 +20,14 @@ describe("mergeReport", () => {
     expect(mergeReport(withNote, { campaignId: "c1", escalations: [two] }, "c1")).toBe(withNote);
   });
 
+  it("treats two reports of the same guessing escalation as one, keeping its confidence", () => {
+    const guessing: Escalation = { ...two, confidence: "guessing" };
+    const first = mergeReport([], { campaignId: "c1", escalations: [guessing] }, "c1");
+    expect(mergeReport(first, { campaignId: "c1", escalations: [{ ...guessing }] }, "c1")).toBe(first);
+    const noted = mergeReport(first, { campaignId: "c1", escalations: [{ ...guessing, note: "A guess" }] }, "c1");
+    expect(noted).toEqual([{ ...guessing, note: "A guess" }]);
+  });
+
   it("ignores reports for another campaign", () => {
     const inbox = [one];
     expect(mergeReport(inbox, { campaignId: "other", escalations: [two] }, "c1")).toBe(inbox);

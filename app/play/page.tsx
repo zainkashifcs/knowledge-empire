@@ -130,6 +130,7 @@ export default function PlayPage() {
         session={question.session}
         sourceTitle={source?.title ?? ""}
         clips={clips}
+        narrationVoice={play?.campaign.narration?.voice}
         onAnswer={question.answer}
         onConfirm={question.confirm}
         onAnother={question.another}

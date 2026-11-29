@@ -27,11 +27,12 @@ export function QuestionDialog({
   onAnother,
   onConfirm,
   clips,
-}: Props & { sourceTitle: string; clips: readonly string[] }) {
+  narrationVoice,
+}: Props & { sourceTitle: string; clips: readonly string[]; narrationVoice: string | undefined }) {
   const ref = useRef<HTMLDialogElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const prompt = session?.chosen ? session.chosen.whyWrong : session?.question.prompt;
-  const speaker = useSpeaker(audioRef, prompt, clips);
+  const speaker = useSpeaker(audioRef, prompt, clips, narrationVoice);
   const close = () => { speaker.stop(); onClose(); };
 
   useEffect(() => {
