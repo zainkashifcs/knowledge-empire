@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Agent worktrees are whole copies of the repo.
     ".claude/**",
+    // The Unity project: C#, plus generated JavaScript in its WebGL build output.
+    "unity/**",
   ]),
 ]);
 
