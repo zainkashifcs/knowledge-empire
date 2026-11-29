@@ -266,12 +266,12 @@ namespace KnowledgeEmpire.Game
                     view.Lay(TerrainBuilder.PathPoints(link.Cells, CellTop, 0.02f));
                     view.SetLit(false, animate: false);
                 }
-            // A "Sample" sign beside the first tile of every region made from sample data.
+            // A small "Sample" sign behind and left of the first tile (the top row), clear of every label's clear zone.
             if (_regionWorld != null)
                 foreach (var region in _regionWorld.Regions.Where(r => RegionWorld.IsSample(r.Campaign)))
                 {
                     var first = _tiles[region.Prefix + region.Campaign.Concepts[0].Id];
-                    var sign = Instantiate(set.label, first.Centre + new Vector3(-2.6f * tileRadius, 0.2f, 0.2f), Quaternion.identity, _world);
+                    var sign = Instantiate(set.label, first.Centre + new Vector3(-1.9f * tileRadius, 0.2f, 2.3f * tileRadius), Quaternion.identity, _world);
                     sign.name = "Sample sign";
                     sign.SetSign("Sample", "placeholder questions");
                     _signs.Add((region.Index, sign));
@@ -343,7 +343,7 @@ namespace KnowledgeEmpire.Game
             _tiles.Where(p => (_regionWorld?.RegionOf(p.Key) ?? 0) == region).Select(p => p.Value.Centre).ToArray();
 
         // What the fixed camera must keep in frame for one region: its tiles, banners, labels and a margin.
-        private List<Vector3> MustSee(IReadOnlyList<Vector3> centres)
+        private List<Vector3> MustSee(IReadOnlyList<Vector3> centres, bool moreSea = false)
         {
             var mustSee = centres
                 .SelectMany(c => new[] { -1f, 1f }.SelectMany(sx => new[] { -1f, 1f }.Select(sz => c + new Vector3(sx * tileRadius, 0f, sz * tileRadius))))
@@ -355,6 +355,8 @@ namespace KnowledgeEmpire.Game
             {
                 var min = new Vector3(centres.Min(c => c.x), 0f, centres.Min(c => c.z));
                 var max = new Vector3(centres.Max(c => c.x), 0f, centres.Max(c => c.z));
+                // A harbour region frames a wider strip of sea beyond its first row.
+                if (moreSea) mustSee.Add(new Vector3((min.x + max.x) / 2f, 0f, max.z + 4.6f));
                 mustSee.AddRange(new[] { new Vector3(min.x - 2.4f, 0f, max.z + 2.6f), new Vector3(max.x + 2.4f, 0f, max.z + 2.6f), new Vector3(min.x - 2.4f, 0f, min.z - 1.4f), new Vector3(max.x + 2.4f, 0f, min.z - 1.4f) });
             }
             return mustSee;
@@ -364,7 +366,7 @@ namespace KnowledgeEmpire.Game
         private void FrameRegion(int region, bool animate)
         {
             _cameraRegion = region;
-            var points = MustSee(RegionCentres(region));
+            var points = MustSee(RegionCentres(region), _terrain != null && RegionLooks.ThemeOf(region) == RegionTheme.Harbour);
             var fromPos = view.transform.position;
             var fromRot = view.transform.rotation;
             DioramaCamera.Frame(view, points);
@@ -417,7 +419,7 @@ namespace KnowledgeEmpire.Game
         private void SizeLabels()
         {
             foreach (var tile in _tiles.Values) tile.Label.SizeFor(view, titleEmPixels * 0.8f);
-            foreach (var (_, sign) in _signs) sign.SizeFor(view, titleEmPixels * 0.8f);
+            foreach (var (_, sign) in _signs) sign.SizeFor(view, titleEmPixels * 0.55f); // smaller: the header already says sample
         }
 
         // The middle rows stay sharp; the far top and near bottom of the frame blur like a miniature.

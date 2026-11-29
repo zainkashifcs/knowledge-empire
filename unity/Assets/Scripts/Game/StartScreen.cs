@@ -35,6 +35,7 @@ namespace KnowledgeEmpire.Game
             // Wait for the campaign; if it cannot be loaded the problem screen shows instead and this never opens.
             while (boot.Campaign == null) yield return null;
             _saved = new RivalStore(Bootstrap.SaveFolder()).Load(boot.Campaign.Id);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             _panel = Instantiate(set.questionPanel, canvas);
             _panel.UseScroll(set);
             mapInput.MenuRequested += Reopen;
@@ -45,6 +46,7 @@ namespace KnowledgeEmpire.Game
                 Debug.Log($"Campaign files available: {found.Count} ({string.Join(", ", found.Select(System.IO.Path.GetFileName))}) in {string.Join("; ", CampaignFolder.Folders())}");
             }
             Render(0);
+            StartupTiming.Log("start scroll (panel, folder list, text)", watch);
         }
 
         // Escape on the map brings the start screen back; the map takes no keys until it closes again.

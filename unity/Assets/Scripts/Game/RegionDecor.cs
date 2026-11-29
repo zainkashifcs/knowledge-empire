@@ -17,7 +17,7 @@ namespace KnowledgeEmpire.Game
         {
             RegionTheme.Harbour => biome switch
             {
-                Biome.grassland => (Biome.scrub, new Color(1.0f, 1.06f, 0.92f)),
+                Biome.grassland => (Biome.beach, new Color(1.0f, 0.98f, 0.9f)),
                 Biome.forest => (Biome.scrub, new Color(0.84f, 0.98f, 0.78f)),
                 Biome.hills => (Biome.beach, new Color(0.98f, 0.94f, 0.84f)),
                 Biome.scrub => (Biome.beach, Plain),
@@ -107,6 +107,7 @@ namespace KnowledgeEmpire.Game
                         Put(Kind(PropKind.RockSmall), 0.18f, -0.34f, 0.8f, 200f);
                         break;
                     case Landmark.FishingBoats:
+                        if (set.dock != null) Put(set.dock, 0f, 0.3f, 1f, 180f, TerrainBuilder.WaterY - top(spot.Cell).y);
                         foreach (var (x, z, turn) in new[] { (-0.22f, 0.05f, 30f), (0.24f, -0.1f, 150f) })
                         {
                             var boat = Put(Kind(PropKind.Boat), x, z, 1f, turn);

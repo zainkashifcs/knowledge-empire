@@ -41,7 +41,9 @@ namespace KnowledgeEmpire.Game
         {
             while (boot.Campaign == null || map.States.Count == 0) yield return null;
             if (set.worldFog == null) yield break;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             Build(boot.Campaign);
+            StartupTiming.Log("fog textures and plane", watch);
         }
 
         private void Build(Campaign campaign)

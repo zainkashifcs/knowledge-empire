@@ -44,9 +44,14 @@ namespace KnowledgeEmpire.Game
             var reduced = Motion.Reduced;
             if (reduced != _wasReduced)
             {
+                var wasReduced = _wasReduced == true;
                 _wasReduced = reduced;
                 if (_water != null) _water.SetFloat("_Speed", reduced ? 0f : _waterSpeed);
                 foreach (var b in _birds) if (b != null) b.gameObject.SetActive(!reduced);
+                // Chimney smoke and dust motes anywhere in the world stop (and clear) or start again with the switch.
+                foreach (var particles in GetComponentsInChildren<ParticleSystem>(true))
+                    if (reduced) particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    else if (wasReduced && particles.main.loop) particles.Play(true); // looping ones only: never replay a one-off burst
             }
             if (reduced) return;
             var t = Time.time;

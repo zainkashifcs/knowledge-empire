@@ -111,9 +111,9 @@ namespace KnowledgeEmpire.Game
             var buttons = new List<PanelButton>();
             if (!view.Picked)
             {
-                // The options show, numbered but inert, until the student says Sure or Guessing.
-                blocks.Add(new PanelBlock(BlockKind.Explanation, string.Join("\n", view.Options.Select((o, i) => $"{i + 1}. <noparse>{o.Text}</noparse>"))));
-                blocks.Add(new PanelBlock(BlockKind.Heading, "Sure or guessing?"));
+                // The options show as dimmed, unfocusable rows until the student says Sure or Guessing.
+                blocks.Add(new PanelBlock(BlockKind.Info, "Sure or guessing? Choose one first: the options unlock then."));
+                buttons.AddRange(view.Options.Select((o, i) => new PanelButton($"{i + 1}.  <noparse>{o.Text}</noparse>", () => { }, Enabled: false)));
                 buttons.Add(new PanelButton("Sure (S)", () => PickConfidence(false)));
                 buttons.Add(new PanelButton("Guessing (G)", () => PickConfidence(true)));
             }
