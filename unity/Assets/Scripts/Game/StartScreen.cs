@@ -23,6 +23,7 @@ namespace KnowledgeEmpire.Game
         [SerializeField] private Transform canvas = null!;
 
         private QuestionPanel? _panel;
+        private LecturerScreen? _lecturer;
         private RivalSave? _saved;
         private bool _vs;
         private RivalDifficulty _difficulty = RivalDifficulty.Medium;
@@ -76,6 +77,7 @@ namespace KnowledgeEmpire.Game
             buttons.Add(new PanelButton($"Read aloud: {(ReadAloudSettings.Enabled ? "On" : "Off")}", () => { ReadAloudSettings.Enabled = !ReadAloudSettings.Enabled; Render(readIndex); }));
             buttons.Add(new PanelButton($"Read-aloud volume: {ReadAloudSettings.Volume} of {ReadAloudSettings.VolumeSteps}", () => { ReadAloudSettings.Volume = ReadAloudSettings.Volume % ReadAloudSettings.VolumeSteps + 1; Render(readIndex + 1); }));
             if (_saved != null) buttons.Add(new PanelButton($"Continue VS Rival ({_saved.Difficulty})", Continue));
+            if (!WebGL) buttons.Add(new PanelButton("Lecturer: make questions from a PDF...", () => (_lecturer ??= new LecturerScreen(_panel!, boot, this, () => Render(0))).Open()));
             if (!WebGL) buttons.Add(new PanelButton("Regions and campaign files...", () => RenderList(0)));
             var blocks = new[] { new PanelBlock(BlockKind.Info, $"{(boot.World?.Regions.Count > 1 ? $"{boot.World.Regions.Count} regions, starting with {boot.Campaign!.Title}" : $"Campaign: {boot.Campaign!.Title}")}\nChoose how to play.") };
             _panel!.Show("Knowledge Empire", blocks, buttons, 0, () => { }, focus);

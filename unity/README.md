@@ -62,4 +62,4 @@ It exits 0 when every test passes and 8 when some fail. The NUnit report is writ
 
 **Editor-only hooks** (`KnowledgeEmpire.Game.EditorHooks`, not in builds), for `unity command script eval`: `UseSaveFolder(path)` and `UseCampaign(path)` before Play mode (kept until the Editor closes; `""` resets); in Play mode `AnswerSelected(true|false)`, `ResetProgress()` (also ends a rival game and deletes its file), `SetRivalElapsed(seconds)`, `DescribeRival()`, `Move("Right")`, `Cycle(1)`, `Choose()`, `Describe()`.
 
-**Rule for contributors: no network calls.** No `UnityWebRequest`, `HttpClient`, sockets, analytics, cloud services or Unity Gaming Services packages. The client plays with the wifi off.
+**Rule for contributors: no network calls in student play.** No `UnityWebRequest`, `HttpClient`, sockets, analytics, cloud services or Unity Gaming Services packages in anything a student plays: the client plays with the wifi off. The lecturer screen alone uses `UnityWebRequest` (in `LecturerClient.cs`), and only toward the server address the lecturer types.

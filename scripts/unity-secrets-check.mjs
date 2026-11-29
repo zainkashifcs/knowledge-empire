@@ -31,7 +31,9 @@ export function secretRules(env) {
 // Exact text that may stay, per file. Each entry is removed before the rules run, so nothing else in the file is excused.
 export const ALLOWED = {
   // The rule against network calls has to name what it bans.
-  "unity/README.md": ["No `UnityWebRequest`, `HttpClient`, sockets"],
+  "unity/README.md": ["No `UnityWebRequest`, `HttpClient`, sockets", "The lecturer screen alone uses `UnityWebRequest`"],
+  // The lecturer screen talks to the lecturer's own server; student play still has no network code.
+  "unity/Assets/Scripts/Game/LecturerClient.cs": ["UnityWebRequest"],
 };
 
 /** The names of the rules `text` breaks as the file `path` (repo-relative, forward slashes). */

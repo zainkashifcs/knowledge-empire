@@ -39,7 +39,18 @@ describe("brokenRules", () => {
     expect(broken(sentence, "unity/README.md")).toEqual([]);
     expect(broken(sentence, "unity/Assets/Notes.md")).toEqual(["UnityWebRequest", "HttpClient"]);
     expect(broken(`${sentence}\nUse UnityWebRequest for the leaderboard.`, "unity/README.md")).toEqual(["UnityWebRequest"]);
-    expect(Object.keys(ALLOWED)).toEqual(["unity/README.md"]);
+    expect(broken("The lecturer screen alone uses `UnityWebRequest` (in `LecturerClient.cs`).", "unity/README.md")).toEqual([]);
+    expect(Object.keys(ALLOWED)).toEqual(["unity/README.md", "unity/Assets/Scripts/Game/LecturerClient.cs"]);
+  });
+
+  it("lets only the lecturer client name UnityWebRequest, and holds it to every other rule", () => {
+    const client = "unity/Assets/Scripts/Game/LecturerClient.cs";
+    const code = "using var request = UnityWebRequest.Post(url, form); // UnityWebRequest.Result";
+    expect(broken(code, client)).toEqual([]);
+    expect(broken(code, "unity/Assets/Scripts/Game/MapView.cs")).toEqual(["UnityWebRequest"]);
+    expect(broken(code, "unity/Assets/Scripts/Game/Lecturer.cs")).toEqual(["UnityWebRequest"]);
+    expect(broken(`${code}\nnew HttpClient(); using System.Net;`, client)).toEqual(["HttpClient", "System.Net"]);
+    expect(broken(`${code}\n// read aloud by ElevenLabs, key ${FAKE_KEY}`, client)).toEqual(["names ElevenLabs", "text shaped like an ElevenLabs key"]);
   });
 
   it("excuses no occurrence of the provider's name anywhere, quoted or not", () => {

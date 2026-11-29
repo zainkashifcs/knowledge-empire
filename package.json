@@ -16,6 +16,7 @@
     "check:offline": "node scripts/offline-check.mjs",
     "check:pipeline": "node --env-file-if-exists=.env.local scripts/pipeline-check.mjs",
     "check:unity": "node --env-file-if-exists=.env.local scripts/unity-secrets-check.mjs",
+    "replay:lecturer": "node scripts/replay-lecturer-server.mjs",
     "export:unity": "node --env-file-if-exists=.env.local scripts/export-unity.mjs",
     "make:injection-sample": "node scripts/make-injection-sample.mjs"
   },

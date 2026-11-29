@@ -65,7 +65,7 @@ Run `npm run build` first; the browser checks need Edge or Chrome installed.
 | `npm run lint`, `npm test`, `npm run build` | Static and unit level | Free |
 | `npm run check:offline` | `/play` and `/play/print` play with the server stopped | Free |
 | `npm run check:demo` | Import, approve, publish, live pickup in a second tab | Free |
-| `npm run check:unity` | No ElevenLabs name, key, voice id or network class in any tracked text file under `unity/` | Free |
+| `npm run check:unity` | No ElevenLabs name, key, voice id or network class in any tracked text file under `unity/`, except `UnityWebRequest` in `LecturerClient.cs` | Free |
 | `npm run check:audio` | Real ElevenLabs clips played offline | About 1,000 characters: ask first |
 | `npm run check:pipeline` | A real generation run | 11 to 15 of 20 daily Gemini requests: ask first |
 | `npm run check:pipeline -- --provider openrouter --pdf ... --log ... --draft ...` | A real run through OpenRouter, written to the named files (never over a recorded or existing file without `--force`) | OpenRouter credit, under 2 US dollars: ask first |
@@ -120,3 +120,5 @@ Never generate live on stage. Plan for 60 seconds with no slides (format unconfi
 - Always drive the Editor with `unity command ... --project-path unity` in the shell, never Unity MCP. List commands with `unity command`, check state with `unity status`.
 - If no Editor is running: `unity open unity`, then wait until `unity status` says `ready` (first open takes minutes).
 - After editing C#: `unity recompile`. Tests: `unity test unity`.
+- The start screen has a lecturer entry, "Lecturer: make questions from a PDF...". It posts a PDF from `Documents\Knowledge Empire\lectures` to `/api/outline` and `/api/questions` on the server address the lecturer types, with the lecturer code; the lecturer approves or rejects each question and link in the game, and Publish writes approved questions that passed both checks into the campaigns folder (`unity/Assets/Scripts/Core/Lecturer.cs`, `unity/Assets/Scripts/Game/Lecturer*.cs`). The model keys stay on the server. `LecturerClient.cs` is the only file under `unity/` that may use `UnityWebRequest`; student play has no network code. It cannot edit a question's wording and does not save a draft between sessions.
+- That lecturer screen has been run in the Editor against `npm run replay:lecturer` only: a local server that replays the recorded `content/ods-background.openrouter.draft.json` run and calls no model, whatever PDF is sent. It has not been run against a real server, and its buttons and typed fields were driven from a script, not by hand. Do not describe it as tested live, and say "replay" when showing it with that server.

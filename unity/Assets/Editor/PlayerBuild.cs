@@ -110,6 +110,8 @@ namespace KnowledgeEmpire.EditorTools
             PlayerSettings.resizableWindow = true;
             PlayerSettings.allowFullscreenSwitch = true;
             PlayerSettings.usePlayerLog = true;
+            // The lecturer screen posts to the lecturer's own server, normally plain http://localhost:3000, which players block by default.
+            PlayerSettings.insecureHttpOption = InsecureHttpOption.AlwaysAllowed;
             KeepPostProcessingShaders();
         }
 
