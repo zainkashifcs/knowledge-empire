@@ -1,0 +1,108 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 3013 >>
+stream
+BT
+/F1 9 Tf 1 0 0 1 72 720.0 Tm (Demo lecture - page 1 of 2) Tj
+/F2 17 Tf 1 0 0 1 72 694.0 Tm (Big-O and Counting Loop Operations) Tj
+/F2 12 Tf 1 0 0 1 72 668.0 Tm (1. What we count) Tj
+/F1 10.5 Tf 1 0 0 1 72 653.5 Tm (In this lecture n is the number of tickets in a list called tickets. We count one) Tj
+/F1 10.5 Tf 1 0 0 1 72 639.0 Tm (operation only: a call to stamp, which marks one ticket. To analyse a piece of code we) Tj
+/F1 10.5 Tf 1 0 0 1 72 624.5 Tm (work out exactly how many times stamp is called, as a formula in n. Big-O then keeps) Tj
+/F1 10.5 Tf 1 0 0 1 72 610.0 Tm (the fastest-growing term of that formula and drops constant factors and smaller terms.) Tj
+/F1 10.5 Tf 1 0 0 1 72 595.5 Tm (For example, a count of 3n + 2 is O(n), and a count of n^2 + n is O(n^2).) Tj
+/F2 12 Tf 1 0 0 1 72 566.5 Tm (2. Constant-time operations) Tj
+/F3 10 Tf 1 0 0 1 92 550.5 Tm (stamp(first ticket)) Tj
+/F3 10 Tf 1 0 0 1 92 537.5 Tm (stamp(last ticket)) Tj
+/F1 10.5 Tf 1 0 0 1 72 518.0 Tm (This code calls stamp exactly 2 times, whatever the value of n. With 10 tickets the) Tj
+/F1 10.5 Tf 1 0 0 1 72 503.5 Tm (count is 2, and with 1,000 tickets the count is still 2. A count that does not change) Tj
+/F1 10.5 Tf 1 0 0 1 72 489.0 Tm (when n grows is called constant, and we write it as O(1). O(1) does not mean exactly) Tj
+/F1 10.5 Tf 1 0 0 1 72 474.5 Tm (one operation: any fixed count, such as 2 or 50, is O(1).) Tj
+/F2 12 Tf 1 0 0 1 72 445.5 Tm (3. A single loop) Tj
+/F3 10 Tf 1 0 0 1 92 429.5 Tm (for each ticket in tickets:) Tj
+/F3 10 Tf 1 0 0 1 92 416.5 Tm (    stamp(ticket)) Tj
+/F1 10.5 Tf 1 0 0 1 72 397.0 Tm (The loop body runs once for each ticket, so this code calls stamp exactly n times.) Tj
+/F1 10.5 Tf 1 0 0 1 72 382.5 Tm (With 10 tickets the count is 10, and with 1,000 tickets the count is 1,000. The count) Tj
+/F1 10.5 Tf 1 0 0 1 72 368.0 Tm (grows in step with n, so a single loop over the list is O(n). If the loop body called) Tj
+/F1 10.5 Tf 1 0 0 1 72 353.5 Tm (stamp 3 times for each ticket, the count would be 3n, which is still O(n) because) Tj
+/F1 10.5 Tf 1 0 0 1 72 339.0 Tm (Big-O drops the constant factor 3.) Tj
+/F2 12 Tf 1 0 0 1 72 310.0 Tm (4. Two loops in sequence) Tj
+/F3 10 Tf 1 0 0 1 92 294.0 Tm (for each ticket in tickets:) Tj
+/F3 10 Tf 1 0 0 1 92 281.0 Tm (    stamp(ticket)) Tj
+/F3 10 Tf 1 0 0 1 92 268.0 Tm (for each ticket in tickets:) Tj
+/F3 10 Tf 1 0 0 1 92 255.0 Tm (    stamp(ticket)) Tj
+/F1 10.5 Tf 1 0 0 1 72 235.5 Tm (Here the second loop starts only after the first loop has finished. The first loop) Tj
+/F1 10.5 Tf 1 0 0 1 72 221.0 Tm (calls stamp n times and the second loop calls stamp n times, so the total is n + n =) Tj
+/F1 10.5 Tf 1 0 0 1 72 206.5 Tm (2n. With 10 tickets the count is 20, and with 1,000 tickets the count is 2,000. The) Tj
+/F1 10.5 Tf 1 0 0 1 72 192.0 Tm (counts of loops in sequence are added together. Because 2n is only a constant factor) Tj
+/F1 10.5 Tf 1 0 0 1 72 177.5 Tm (times n, two loops in sequence are O(n), not O(n^2).) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 2195 >>
+stream
+BT
+/F1 9 Tf 1 0 0 1 72 720.0 Tm (Demo lecture - page 2 of 2) Tj
+/F2 12 Tf 1 0 0 1 72 694.0 Tm (5. Nested loops) Tj
+/F3 10 Tf 1 0 0 1 92 678.0 Tm (for each ticket a in tickets:) Tj
+/F3 10 Tf 1 0 0 1 92 665.0 Tm (    for each ticket b in tickets:) Tj
+/F3 10 Tf 1 0 0 1 92 652.0 Tm (        stamp(b)) Tj
+/F1 10.5 Tf 1 0 0 1 72 632.5 Tm (Here the inner loop runs in full during every pass of the outer loop. One pass of the) Tj
+/F1 10.5 Tf 1 0 0 1 72 618.0 Tm (outer loop calls stamp n times, and the outer loop makes n passes, so the total is n *) Tj
+/F1 10.5 Tf 1 0 0 1 72 603.5 Tm (n = n^2. With 10 tickets the count is 100, and with 1,000 tickets the count is) Tj
+/F1 10.5 Tf 1 0 0 1 72 589.0 Tm (1,000,000. The counts of nested loops are multiplied together, so this code is O(n^2).) Tj
+/F2 12 Tf 1 0 0 1 72 560.0 Tm (6. Misconception: "two loops always means O(n^2)") Tj
+/F1 10.5 Tf 1 0 0 1 72 545.5 Tm (A common mistake is to count the loops in a piece of code and say that two loops) Tj
+/F1 10.5 Tf 1 0 0 1 72 531.0 Tm (always means O(n^2). This is wrong because the Big-O depends on how the loops are) Tj
+/F1 10.5 Tf 1 0 0 1 72 516.5 Tm (arranged, not on how many loops there are. Two loops in sequence call stamp n + n = 2n) Tj
+/F1 10.5 Tf 1 0 0 1 72 502.0 Tm (times, which is O(n). Two loops give O(n^2) only when one loop is inside the other, so) Tj
+/F1 10.5 Tf 1 0 0 1 72 487.5 Tm (that the inner loop repeats in full for every pass of the outer loop.) Tj
+/F1 10.5 Tf 1 0 0 1 72 470.0 Tm (The difference is large. For 1,000 tickets, two loops in sequence call stamp 2,000) Tj
+/F1 10.5 Tf 1 0 0 1 72 455.5 Tm (times, while two nested loops call stamp 1,000,000 times. Before choosing a Big-O,) Tj
+/F1 10.5 Tf 1 0 0 1 72 441.0 Tm (check whether the second loop starts after the first loop ends or runs inside it.) Tj
+/F2 12 Tf 1 0 0 1 72 412.0 Tm (7. Summary) Tj
+/F1 10.5 Tf 1 0 0 1 72 397.5 Tm (Code with no loop that calls stamp 2 times is O(1). A single loop that calls stamp n) Tj
+/F1 10.5 Tf 1 0 0 1 72 383.0 Tm (times is O(n). Two loops in sequence that call stamp 2n times are O(n). Two nested) Tj
+/F1 10.5 Tf 1 0 0 1 72 368.5 Tm (loops that call stamp n^2 times are O(n^2).) Tj
+ET
+endstream
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000415 00000 n 
+0000000561 00000 n 
+0000003626 00000 n 
+0000003772 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+6019
+%%EOF

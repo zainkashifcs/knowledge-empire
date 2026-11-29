@@ -1,0 +1,932 @@
+{
+  "version": 1,
+  "id": "85818460-8e5d-40b1-ade3-d14fba8fd298",
+  "title": "Big-O and Counting Loop Operations",
+  "source": {
+    "title": "Demo lecture: Big-O and Counting Loop Operations",
+    "attribution": "Knowledge Empire team, original demo lecture"
+  },
+  "publishedBy": "Claude (AI reviewer, for Zain Kashif)",
+  "publishedAt": "2026-11-29T10:36:56.454Z",
+  "concepts": [
+    {
+      "id": "counting-operations-and-big-o-notation",
+      "title": "Counting Operations and Big-O Notation",
+      "summary": "Code analysis involves counting specific operation executions as a formula of input size n, then using Big-O to keep only the fastest-growing term while dropping constant factors.",
+      "buildsOn": []
+    },
+    {
+      "id": "constant-time-operations",
+      "title": "Constant-Time Operations",
+      "summary": "Code with a fixed number of operations regardless of input size n has constant time complexity, denoted as O(1).",
+      "buildsOn": [
+        "counting-operations-and-big-o-notation"
+      ]
+    },
+    {
+      "id": "single-loops-and-linear-time",
+      "title": "Single Loops and Linear Time",
+      "summary": "A single loop iterating over a list of size n executes its body n times, resulting in a linear time complexity of O(n).",
+      "buildsOn": [
+        "counting-operations-and-big-o-notation"
+      ]
+    },
+    {
+      "id": "sequential-loops",
+      "title": "Sequential Loops",
+      "summary": "Executing multiple loops one after another adds their operation counts together, which still yields O(n) time complexity after dropping constant multipliers.",
+      "buildsOn": [
+        "counting-operations-and-big-o-notation",
+        "single-loops-and-linear-time"
+      ]
+    },
+    {
+      "id": "nested-loops-and-quadratic-time",
+      "title": "Nested Loops and Quadratic Time",
+      "summary": "Placing one loop inside another multiplies their operation counts, resulting in an n-squared count and quadratic time complexity of O(n^2).",
+      "buildsOn": [
+        "counting-operations-and-big-o-notation",
+        "single-loops-and-linear-time"
+      ]
+    },
+    {
+      "id": "distinguishing-sequential-from-nested-lo",
+      "title": "Distinguishing Sequential from Nested Loops",
+      "summary": "Time complexity depends on loop structure rather than loop quantity, because sequential loops add counts to remain O(n) while nested loops multiply counts to become O(n^2).",
+      "buildsOn": [
+        "sequential-loops",
+        "nested-loops-and-quadratic-time"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "counting-operations-and-big-o-notation-1",
+      "conceptId": "counting-operations-and-big-o-notation",
+      "prompt": "What is the primary process described for analyzing a piece of code's time complexity?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Work out the exact operation count as a formula in n, then drop constant factors and smaller terms to keep the fastest-growing term."
+        },
+        {
+          "id": "b",
+          "text": "Count every possible programming instruction and add them together without simplifying the formula.",
+          "whyWrong": "Unsimplified instruction counts fail to reduce the formula to its dominant growth rate."
+        },
+        {
+          "id": "c",
+          "text": "Divide the total execution time by the number of tickets in the list to determine average time per item.",
+          "whyWrong": "Calculating average time per item produces a rate measurement rather than an asymptotic complexity class."
+        },
+        {
+          "id": "d",
+          "text": "Measure the physical runtime in seconds for a specific input size n and round it to the nearest integer.",
+          "whyWrong": "Empirical measurement of physical seconds measures hardware performance rather than deriving a theoretical mathematical formula."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "To analyse a piece of code we work out exactly how many times stamp is called, as a formula in n. Big-O then keeps the fastest-growing term of that formula and drops constant factors and smaller terms.",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.376Z"
+    },
+    {
+      "id": "counting-operations-and-big-o-notation-2",
+      "conceptId": "counting-operations-and-big-o-notation",
+      "prompt": "When simplifying an exact operation count formula like 3n + 2 into Big-O notation, how are constant factors treated?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Constant factors are dropped so that the expression focuses solely on the fastest-growing term."
+        },
+        {
+          "id": "b",
+          "text": "Constant factors are multiplied by n to ensure the complexity formula remains upper-bounded.",
+          "whyWrong": "Scaling terms by n alters the fundamental growth rate of the function."
+        },
+        {
+          "id": "c",
+          "text": "Constant factors are retained inside the Big-O parenthesis to show exact resource usage.",
+          "whyWrong": "Retaining exact multipliers conflicts with simplifying expressions to their primary growth order."
+        },
+        {
+          "id": "d",
+          "text": "Constant factors replace the n term whenever n is smaller than 1,000.",
+          "whyWrong": "Replacing variables based on arbitrary thresholds like 1,000 misinterprets asymptotic analysis rules."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Big-O then keeps the fastest-growing term of that formula and drops constant factors and smaller terms.",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.421Z"
+    },
+    {
+      "id": "counting-operations-and-big-o-notation-3",
+      "conceptId": "counting-operations-and-big-o-notation",
+      "prompt": "According to the document, why does an operation count formula of n^2 + n simplify to O(n^2)?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Big-O keeps only the fastest-growing term and drops smaller terms from the formula."
+        },
+        {
+          "id": "b",
+          "text": "The variable n is automatically set to zero whenever n^2 is present.",
+          "whyWrong": "Input variables represent sizes and cannot be evaluated as zero during growth rate simplification."
+        },
+        {
+          "id": "c",
+          "text": "Adding terms of different powers converts the entire expression into a constant value.",
+          "whyWrong": "Combining algebraic terms of different powers simplifies to a function of n rather than a constant scalar."
+        },
+        {
+          "id": "d",
+          "text": "The smaller term n is multiplied by n^2 to create a single combined power.",
+          "whyWrong": "Additive components are not combined via multiplication during simplification."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Big-O then keeps the fastest-growing term of that formula and drops constant factors and smaller terms. For example, a count of 3n + 2 is O(n), and a count of n^2 + n is O(n^2).",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.463Z"
+    },
+    {
+      "id": "counting-operations-and-big-o-notation-4",
+      "conceptId": "counting-operations-and-big-o-notation",
+      "prompt": "In the lecture's analysis framework, what specific item does n represent, and what operation is being counted?",
+      "options": [
+        {
+          "id": "a",
+          "text": "n represents the number of tickets in a list, and the counted operation is a single call to stamp."
+        },
+        {
+          "id": "b",
+          "text": "n represents the execution time in seconds, and the counted operation is total memory allocation.",
+          "whyWrong": "Input size n relates to item count in the input data, while memory allocation is an unrelated system metric."
+        },
+        {
+          "id": "c",
+          "text": "n represents the number of loops, and the counted operation is variable assignment.",
+          "whyWrong": "The symbol n quantifies input data volume rather than structural loop count."
+        },
+        {
+          "id": "d",
+          "text": "n represents the number of functions, and the counted operation is list creation.",
+          "whyWrong": "The variable n measures list element count rather than routine declarations."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "In this lecture n is the number of tickets in a list called tickets. We count one operation only: a call to stamp, which marks one ticket.",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.504Z"
+    },
+    {
+      "id": "counting-operations-and-big-o-notation-5",
+      "conceptId": "counting-operations-and-big-o-notation",
+      "prompt": "If a code segment executes the target operation 3n times, why is its Big-O classification still O(n)?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The coefficient 3 is a constant factor, which Big-O drops during simplification."
+        },
+        {
+          "id": "b",
+          "text": "Any code involving linear loops automatically changes its operation count to 1.",
+          "whyWrong": "Operation counts reflect total executions, which vary based on input length rather than becoming fixed at 1."
+        },
+        {
+          "id": "c",
+          "text": "The number 3 is smaller than n, so it is automatically converted into an exponent.",
+          "whyWrong": "Numerical coefficients remain multipliers rather than shifting into exponent positions."
+        },
+        {
+          "id": "d",
+          "text": "Big-O notation rounds all odd numerical multipliers up to the next even integer.",
+          "whyWrong": "Complexity classification simplifies expressions rather than performing parity rounding on coefficients."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "If the loop body called stamp 3 times for each ticket, the count would be 3n, which is still O(n) because Big-O drops the constant factor 3.",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.546Z"
+    },
+    {
+      "id": "counting-operations-and-big-o-notation-6",
+      "conceptId": "counting-operations-and-big-o-notation",
+      "prompt": "What is the primary purpose of deriving an operation count formula in terms of n before applying Big-O?",
+      "options": [
+        {
+          "id": "a",
+          "text": "To determine how many times a key operation runs so that the fastest-growing term can be identified."
+        },
+        {
+          "id": "b",
+          "text": "To calculate the exact financial cost of executing code on a specific server architecture.",
+          "whyWrong": "Mathematical operation counts evaluate algorithmic growth rather than monetary hardware expenses."
+        },
+        {
+          "id": "c",
+          "text": "To ensure that all loops in a program execute the exact same number of steps.",
+          "whyWrong": "Analyzing performance does not enforce identical step counts across distinct control structures."
+        },
+        {
+          "id": "d",
+          "text": "To eliminate the need for writing loops in the source code.",
+          "whyWrong": "Counting operations measures execution behavior without removing control structures from program code."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "To analyse a piece of code we work out exactly how many times stamp is called, as a formula in n.",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.587Z"
+    },
+    {
+      "id": "constant-time-operations-1",
+      "conceptId": "constant-time-operations",
+      "prompt": "What does it mean for code to have a constant time complexity of O(1)?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The total number of operations remains fixed regardless of how large the input size n becomes."
+        },
+        {
+          "id": "b",
+          "text": "The code performs one operation for every element in the input list.",
+          "whyWrong": "Performing an operation for every element describes linear scaling based on list size."
+        },
+        {
+          "id": "c",
+          "text": "The number of operations grows in direct proportion to the size of n.",
+          "whyWrong": "Operations growing in direct proportion to n defines linear complexity."
+        },
+        {
+          "id": "d",
+          "text": "The total number of operations executed must equal exactly one.",
+          "whyWrong": "A notation of O(1) is not restricted to executing only a single operation."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "A count that does not change when n grows is called constant, and we write it as O(1).",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.648Z"
+    },
+    {
+      "id": "constant-time-operations-3",
+      "conceptId": "constant-time-operations",
+      "prompt": "How does the number of times stamp is called change when increasing the number of tickets from 10 to 1,000 in a code block that stamps only the first and last tickets?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The count remains unchanged at exactly 2 operations."
+        },
+        {
+          "id": "b",
+          "text": "The count increases from 10 to 1,000 operations.",
+          "whyWrong": "Scaling from 10 to 1,000 operations occurs when execution calls stamp once for every ticket."
+        },
+        {
+          "id": "c",
+          "text": "The count increases from 2 operations to 200 operations.",
+          "whyWrong": "Scaling up by a factor of 100 occurs in linear code where operation counts depend on n."
+        },
+        {
+          "id": "d",
+          "text": "The count increases from 2 operations to 2,000 operations.",
+          "whyWrong": "Increasing to 2,000 operations describes running two full sequential loops over 1,000 tickets."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "With 10 tickets the count is 2, and with 1,000 tickets the count is still 2.",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.677Z"
+    },
+    {
+      "id": "constant-time-operations-4",
+      "conceptId": "constant-time-operations",
+      "prompt": "Why does code without loops that performs a fixed set of commands evaluate to O(1) Big-O notation?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Because its execution count does not change when the input size n grows."
+        },
+        {
+          "id": "b",
+          "text": "Because Big-O notation ignores any code that lacks explicit loop constructs.",
+          "whyWrong": "Big-O categorizes non-loop code based on its growth behavior, not by ignoring it."
+        },
+        {
+          "id": "c",
+          "text": "Because it executes in less than one microsecond on modern computer hardware.",
+          "whyWrong": "Big-O measures count scaling relative to input size n, not physical execution speed in microseconds."
+        },
+        {
+          "id": "d",
+          "text": "Because the number of operations is multiplied by n to establish a baseline.",
+          "whyWrong": "Multiplying operation counts by n creates linear growth rather than non-growing complexity."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "This code calls stamp exactly 2 times, whatever the value of n.",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.711Z"
+    },
+    {
+      "id": "constant-time-operations-5",
+      "conceptId": "constant-time-operations",
+      "prompt": "Which of the following statements correctly clarifies a common misunderstanding regarding O(1) complexity?",
+      "options": [
+        {
+          "id": "a",
+          "text": "O(1) represents any fixed count of operations, not strictly a count of one single operation."
+        },
+        {
+          "id": "b",
+          "text": "O(1) guarantees that code contains at least one loop structure.",
+          "whyWrong": "Loop structures typically cause operation counts to vary with input size."
+        },
+        {
+          "id": "c",
+          "text": "O(1) indicates that the operation count increases proportionally with input size.",
+          "whyWrong": "An operation count increasing proportionally with input size describes linear complexity."
+        },
+        {
+          "id": "d",
+          "text": "O(1) means that code execution takes at most one unit of actual clock time.",
+          "whyWrong": "Big-O measures how operation counts scale with input size, not wall-clock duration."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "O(1) does not mean exactly one operation: any fixed count, such as 2 or 50, is O(1).",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.755Z"
+    },
+    {
+      "id": "single-loops-and-linear-time-2",
+      "conceptId": "single-loops-and-linear-time",
+      "prompt": "How does the total count of operation calls grow when executing a single loop over a list of size n?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It grows in step with n."
+        },
+        {
+          "id": "b",
+          "text": "It stays completely constant regardless of n.",
+          "whyWrong": "Constant execution count occurs when code has fixed calls with no loop running over the input list."
+        },
+        {
+          "id": "c",
+          "text": "It grows quadratically as n squared.",
+          "whyWrong": "Quadratic growth occurs when two loops are nested inside each other."
+        },
+        {
+          "id": "d",
+          "text": "It doubles with each pass of the loop.",
+          "whyWrong": "Exponential doubling is not how a single iteration pass over a list behaves."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "The count grows in step with n, so a single loop over the list is O(n).",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.795Z"
+    },
+    {
+      "id": "single-loops-and-linear-time-4",
+      "conceptId": "single-loops-and-linear-time",
+      "prompt": "Assuming the loop body calls an operation once per iteration, how many total times is the operation called by a single loop iterating over n tickets?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Exactly n times."
+        },
+        {
+          "id": "b",
+          "text": "Exactly 1 time total.",
+          "whyWrong": "Executing 1 time total corresponds to constant-time code running outside of any loop over the list."
+        },
+        {
+          "id": "c",
+          "text": "Exactly n squared times.",
+          "whyWrong": "Running n squared times occurs when executing two nested loops over the list."
+        },
+        {
+          "id": "d",
+          "text": "Exactly 2n times.",
+          "whyWrong": "Running 2n times occurs when executing two separate single loops in sequence."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "The loop body runs once for each ticket, so this code calls stamp exactly n times.",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.830Z"
+    },
+    {
+      "id": "single-loops-and-linear-time-6",
+      "conceptId": "single-loops-and-linear-time",
+      "prompt": "Why is a single loop iterating over a list described as O(n)?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Because the loop body runs once for each ticket, making the operation count grow in step with n."
+        },
+        {
+          "id": "b",
+          "text": "Because the loop runs in full during every pass of a second outer loop.",
+          "whyWrong": "Running in full inside an outer loop describes nested loops rather than a single loop."
+        },
+        {
+          "id": "c",
+          "text": "Because the count of operations remains fixed at a constant value regardless of n.",
+          "whyWrong": "Fixed operation counts describe constant-time code where n does not affect execution."
+        },
+        {
+          "id": "d",
+          "text": "Because counts from two sequential loops are added together to form 2n.",
+          "whyWrong": "Adding counts from sequential loops describes two separate loops executing one after the other."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "A single loop that calls stamp n times is O(n).",
+      "sourcePage": 2,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.864Z"
+    },
+    {
+      "id": "sequential-loops-1",
+      "conceptId": "sequential-loops",
+      "prompt": "What happens to the operation counts when two loops execute one after another in sequence?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The operation counts of the individual loops are added together to find the total count."
+        },
+        {
+          "id": "b",
+          "text": "The operation counts of the individual loops are multiplied together to find the total count.",
+          "whyWrong": "Multiplying operation counts occurs when loops are nested inside one another rather than executed one after another."
+        },
+        {
+          "id": "c",
+          "text": "The operation count of the second loop overrides and replaces the count of the first loop.",
+          "whyWrong": "Both loops run to completion, so the operations performed in the first loop are still counted toward the total."
+        },
+        {
+          "id": "d",
+          "text": "The total operation count remains fixed regardless of list size because the loops execute independently.",
+          "whyWrong": "Executing loops over a list whose length varies with input size results in a count that scales with input size rather than remaining fixed."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "The counts of loops in sequence are added together.",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.899Z"
+    },
+    {
+      "id": "sequential-loops-2",
+      "conceptId": "sequential-loops",
+      "prompt": "Why are two sequential loops over a list of size n classified as O(n) rather than O(n^2)?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The total count of 2n differs from n only by a constant factor, which Big-O drops."
+        },
+        {
+          "id": "b",
+          "text": "The second loop cancels out the execution time of the first loop.",
+          "whyWrong": "Executing a second loop adds additional operations to the total count rather than erasing previous work."
+        },
+        {
+          "id": "c",
+          "text": "Sequential loops execute simultaneously so only one loop's operations are counted.",
+          "whyWrong": "Code executes sequentially step by step, meaning every operation in both loops is performed and counted."
+        },
+        {
+          "id": "d",
+          "text": "Big-O notation automatically rounds any count below n^2 down to O(1).",
+          "whyWrong": "Counts that grow proportionally with input size are categorized as linear rather than constant."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Because 2n is only a constant factor times n, two loops in sequence are O(n), not O(n^2).",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.934Z"
+    },
+    {
+      "id": "sequential-loops-3",
+      "conceptId": "sequential-loops",
+      "prompt": "If a list contains 1,000 tickets, how many total times will the target operation be called by two sequential loops that each iterate over the list once?",
+      "options": [
+        {
+          "id": "a",
+          "text": "2,000 times"
+        },
+        {
+          "id": "b",
+          "text": "1,000,000 times",
+          "whyWrong": "A result of 1,000,000 operations occurs when two loops are nested so that one runs completely inside every iteration of another."
+        },
+        {
+          "id": "c",
+          "text": "1,000 times",
+          "whyWrong": "A count of 1,000 operations corresponds to running a single loop once over 1,000 items."
+        },
+        {
+          "id": "d",
+          "text": "2 times",
+          "whyWrong": "A fixed count of 2 operations occurs when performing constant-time statements without looping over the list items."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "With 10 tickets the count is 20, and with 1,000 tickets the count is 2,000.",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:55.969Z"
+    },
+    {
+      "id": "sequential-loops-4",
+      "conceptId": "sequential-loops",
+      "prompt": "When analyzing code containing two sequential loops over a list, when does the second loop begin its execution?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Only after the first loop has completely finished running."
+        },
+        {
+          "id": "b",
+          "text": "In parallel while the first loop is processing its middle elements.",
+          "whyWrong": "Code executes sequentially in order, so execution does not overlap between separate loops."
+        },
+        {
+          "id": "c",
+          "text": "Before the first loop starts, to pre-allocate required resources.",
+          "whyWrong": "Sequential execution dictates that statements written first run to completion before subsequent statements begin."
+        },
+        {
+          "id": "d",
+          "text": "Inside each pass of the first loop for every individual element.",
+          "whyWrong": "Executing inside each pass of an outer loop describes nested loop behavior rather than sequential loop structure."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Here the second loop starts only after the first loop has finished.",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:56.010Z"
+    },
+    {
+      "id": "sequential-loops-5",
+      "conceptId": "sequential-loops",
+      "prompt": "If code consists of two separate sequential loops where each loop performs n operations, what is the exact formula for the total number of operations?",
+      "options": [
+        {
+          "id": "a",
+          "text": "n + n = 2n"
+        },
+        {
+          "id": "b",
+          "text": "n * n = n^2",
+          "whyWrong": "Multiplying n by n represents nested loops where an inner loop runs n times for each pass of an outer loop."
+        },
+        {
+          "id": "c",
+          "text": "n / 2",
+          "whyWrong": "Dividing n by 2 would imply processing only half the elements of a list in a single pass."
+        },
+        {
+          "id": "d",
+          "text": "n + 2",
+          "whyWrong": "Adding a constant 2 would represent performing two extra standalone operations outside of a loop."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "The first loop calls stamp n times and the second loop calls stamp n times, so the total is n + n = 2n.",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:56.052Z"
+    },
+    {
+      "id": "nested-loops-and-quadratic-time-1",
+      "conceptId": "nested-loops-and-quadratic-time",
+      "prompt": "How is the total number of operations calculated when one loop is nested inside another loop that both iterate over a list of size n?",
+      "options": [
+        {
+          "id": "a",
+          "text": "By multiplying the operation counts of the inner and outer loops, resulting in n * n = n^2 total operations."
+        },
+        {
+          "id": "b",
+          "text": "By adding the operation counts of the two loops together, resulting in n + n = 2n total operations.",
+          "whyWrong": "Addition of operation counts applies to loops running in sequence rather than nested loops."
+        },
+        {
+          "id": "c",
+          "text": "By taking only the operation count of the inner loop, resulting in exactly n total operations.",
+          "whyWrong": "Ignoring the outer loop passes fails to account for the inner loop repeating across every pass of the outer loop."
+        },
+        {
+          "id": "d",
+          "text": "By squaring the constant factors of the loop body while leaving the loop count linear at 2n.",
+          "whyWrong": "Nesting affects the number of times the inner loop repeats with respect to n rather than modifying constant terms."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "The counts of nested loops are multiplied together, so this code is O(n^2).",
+      "sourcePage": 2,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:56.086Z"
+    },
+    {
+      "id": "nested-loops-and-quadratic-time-2",
+      "conceptId": "nested-loops-and-quadratic-time",
+      "prompt": "If a nested loop structure runs over a list of 1,000 tickets where the inner loop executes in full for each pass of the outer loop, how many total times is the inner operation called?",
+      "options": [
+        {
+          "id": "a",
+          "text": "1,000,000 times"
+        },
+        {
+          "id": "b",
+          "text": "2,000 times",
+          "whyWrong": "A total count of 2,000 is produced by two loops executing in sequence (1,000 + 1,000) rather than nested loops."
+        },
+        {
+          "id": "c",
+          "text": "1,000 times",
+          "whyWrong": "A total count of 1,000 is the number of times an operation runs in a single loop over 1,000 tickets."
+        },
+        {
+          "id": "d",
+          "text": "100 times",
+          "whyWrong": "A total count of 100 is the operation count for nested loops running over a list of only 10 tickets."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "With 10 tickets the count is 100, and with 1,000 tickets the count is 1,000,000.",
+      "sourcePage": 2,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:56.121Z"
+    },
+    {
+      "id": "nested-loops-and-quadratic-time-3",
+      "conceptId": "nested-loops-and-quadratic-time",
+      "prompt": "Why does placing one loop inside another loop result in a quadratic operation count of n^2?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The inner loop executes its full cycle of n iterations during every single pass of the outer loop."
+        },
+        {
+          "id": "b",
+          "text": "The outer loop automatically doubles the size of the input list before the inner loop begins.",
+          "whyWrong": "The outer loop does not alter or double the size of the underlying input list."
+        },
+        {
+          "id": "c",
+          "text": "The inner loop only begins executing after the outer loop has completed all of its passes.",
+          "whyWrong": "An inner loop starting after the outer loop completes describes sequential loops rather than nested loops."
+        },
+        {
+          "id": "d",
+          "text": "Big-O rules automatically convert all addition operations into squared terms when loops are present.",
+          "whyWrong": "Big-O notation reflects actual execution structure rather than arbitrarily converting addition into squaring."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Here the inner loop runs in full during every pass of the outer loop.",
+      "sourcePage": 2,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:56.164Z"
+    },
+    {
+      "id": "nested-loops-and-quadratic-time-4",
+      "conceptId": "nested-loops-and-quadratic-time",
+      "prompt": "What happens to the operation count of a nested loop structure when the input list size n increases from 10 tickets to 1,000 tickets?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The operation count increases from 100 to 1,000,000."
+        },
+        {
+          "id": "b",
+          "text": "The operation count increases from 20 to 2,000.",
+          "whyWrong": "A total count going from 20 to 2,000 describes sequential loops rather than nested execution."
+        },
+        {
+          "id": "c",
+          "text": "The operation count increases from 10 to 1,000.",
+          "whyWrong": "A total count going from 10 to 1,000 represents linear growth in a single loop structure."
+        },
+        {
+          "id": "d",
+          "text": "The operation count stays fixed at 2 regardless of list size.",
+          "whyWrong": "A fixed operation count describes constant-time operations O(1) that do not scale with input size."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "With 10 tickets the count is 100, and with 1,000 tickets the count is 1,000,000.",
+      "sourcePage": 2,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:56.205Z"
+    },
+    {
+      "id": "nested-loops-and-quadratic-time-5",
+      "conceptId": "nested-loops-and-quadratic-time",
+      "prompt": "In a nested loop scenario where the outer loop makes n passes and one pass of the outer loop calls an operation n times inside the inner loop, what is the mathematical formula for the total operation count?",
+      "options": [
+        {
+          "id": "a",
+          "text": "n * n = n^2"
+        },
+        {
+          "id": "b",
+          "text": "n + n = 2n",
+          "whyWrong": "The expression n + n = 2n represents two sequential loops executed one after another."
+        },
+        {
+          "id": "c",
+          "text": "n / n = 1",
+          "whyWrong": "Dividing n by n does not calculate total operations for repetitive nested loops."
+        },
+        {
+          "id": "d",
+          "text": "3n + 2",
+          "whyWrong": "The formula 3n + 2 represents a linear expression with constant factors rather than nested iterations."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "One pass of the outer loop calls stamp n times, and the outer loop makes n passes, so the total is n * n = n^2.",
+      "sourcePage": 2,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:56.239Z"
+    },
+    {
+      "id": "distinguishing-sequential-from-nested-lo-1",
+      "conceptId": "distinguishing-sequential-from-nested-lo",
+      "prompt": "Why is it incorrect to assume that any piece of code containing two loops must have a time complexity of O(n^2)?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Big-O depends on how the loops are arranged relative to one another rather than the total count of loops."
+        },
+        {
+          "id": "b",
+          "text": "Big-O only counts operations inside the first loop and completely ignores subsequent loops.",
+          "whyWrong": "This is incorrect because Big-O accounts for all executed operations across all loops rather than ignoring later loops."
+        },
+        {
+          "id": "c",
+          "text": "Two loops automatically cancel out each other's execution counts to revert back to linear growth.",
+          "whyWrong": "This is incorrect because loops do not cancel each other out during execution."
+        },
+        {
+          "id": "d",
+          "text": "Having two loops reduces the overall constant factor, causing complexity to drop to O(1).",
+          "whyWrong": "This is incorrect because adding loops increases overall operations rather than reducing complexity to constant time."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "This is wrong because the Big-O depends on how the loops are arranged, not on how many loops there are.",
+      "sourcePage": 2,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:56.274Z"
+    },
+    {
+      "id": "distinguishing-sequential-from-nested-lo-3",
+      "conceptId": "distinguishing-sequential-from-nested-lo",
+      "prompt": "What key structural feature determines whether a second loop will result in O(n^2) complexity rather than O(n)?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Whether the second loop runs inside the first loop or starts only after the first loop ends."
+        },
+        {
+          "id": "b",
+          "text": "Whether the second loop processes a completely different list of tickets than the first loop.",
+          "whyWrong": "This is incorrect because analyzing time complexity does not depend on whether different data lists are referenced."
+        },
+        {
+          "id": "c",
+          "text": "Whether the second loop contains more total statements than the first loop.",
+          "whyWrong": "This is incorrect because adding extra statements inside a loop body only modifies constant multipliers."
+        },
+        {
+          "id": "d",
+          "text": "Whether the loop variable in the second loop is named differently from the first loop.",
+          "whyWrong": "This is incorrect because identifier names for loop variables do not affect execution structure."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Before choosing a Big-O, check whether the second loop starts after the first loop ends or runs inside it.",
+      "sourcePage": 2,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:56.309Z"
+    },
+    {
+      "id": "distinguishing-sequential-from-nested-lo-4",
+      "conceptId": "distinguishing-sequential-from-nested-lo",
+      "prompt": "For an input size of 1,000 tickets, how does the number of operations compare between two sequential loops and two nested loops?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Two sequential loops perform 2,000 operations, whereas two nested loops perform 1,000,000 operations."
+        },
+        {
+          "id": "b",
+          "text": "Two sequential loops perform 1,000,000 operations, whereas two nested loops perform 2,000 operations.",
+          "whyWrong": "This is incorrect because sequential loops execute fewer total operations than nested loops."
+        },
+        {
+          "id": "c",
+          "text": "Both loop arrangements perform 2,000 operations because both use exactly two loops.",
+          "whyWrong": "This is incorrect because loop structure changes how operation counts grow relative to input size."
+        },
+        {
+          "id": "d",
+          "text": "Both loop arrangements perform 1,000,000 operations because Big-O always assumes the worst-case setup.",
+          "whyWrong": "This is incorrect because sequential loops finish independently rather than multiplying iterations."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "For 1,000 tickets, two loops in sequence call stamp 2,000 times, while two nested loops call stamp 1,000,000 times.",
+      "sourcePage": 2,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:56.344Z"
+    },
+    {
+      "id": "distinguishing-sequential-from-nested-lo-5",
+      "conceptId": "distinguishing-sequential-from-nested-lo",
+      "prompt": "Why does a code block with two loops in sequence remain O(n) instead of becoming O(n^2)?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The total count of 2n operations is only a constant factor times n, which Big-O simplifies to O(n)."
+        },
+        {
+          "id": "b",
+          "text": "The second loop is ignored during analysis because it executes after the primary loop completes.",
+          "whyWrong": "This is incorrect because analysis includes all loops regardless of execution order."
+        },
+        {
+          "id": "c",
+          "text": "Sequential loops reduce the dataset size by half during each iteration, offsetting the extra loop.",
+          "whyWrong": "This is incorrect because sequential loops process the full input set without reducing input size."
+        },
+        {
+          "id": "d",
+          "text": "Big-O notation automatically rounds down any polynomial terms that do not feature nested variables.",
+          "whyWrong": "This is incorrect because Big-O classification follows mathematical growth rules rather than arbitrary rounding logic."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Because 2n is only a constant factor times n, two loops in sequence are O(n), not O(n^2).",
+      "sourcePage": 1,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:56.371Z"
+    },
+    {
+      "id": "distinguishing-sequential-from-nested-lo-6",
+      "conceptId": "distinguishing-sequential-from-nested-lo",
+      "prompt": "What misconception do people commonly have when determining the Big-O complexity of code with two loops?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Counting the loops and assuming that having two loops always results in O(n^2)."
+        },
+        {
+          "id": "b",
+          "text": "Assuming that any code with two loops automatically runs in constant O(1) time.",
+          "whyWrong": "This is incorrect because multiple loops increase execution steps rather than reducing time to constant operations."
+        },
+        {
+          "id": "c",
+          "text": "Forgetting to count operations that occur outside of loop bodies.",
+          "whyWrong": "This is incorrect because non-loop operations are separate from the misconception regarding multi-loop efficiency."
+        },
+        {
+          "id": "d",
+          "text": "Calculating Big-O by adding loop variables together instead of evaluating execution counts.",
+          "whyWrong": "This is incorrect because variable names do not form the basis of the common complexity misconception."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "A common mistake is to count the loops in a piece of code and say that two loops always means O(n^2).",
+      "sourcePage": 2,
+      "approvedBy": "Claude (AI reviewer, for Zain Kashif)",
+      "approvedAt": "2026-11-29T10:36:56.399Z"
+    }
+  ]
+}
