@@ -18,6 +18,7 @@ namespace KnowledgeEmpire.EditorTools
         public static string BuildAll()
         {
             if (!FontAssets.EnsureEssentials()) return "Imported TMP Essential Resources; run the builder again once the import finishes.";
+            var missingGlyphs = FontAssets.BakeStatic();
             var pixel = FontAssets.Get(FontAssets.Pixel);
             var regular = FontAssets.Get(FontAssets.Regular);
             var bold = FontAssets.Get(FontAssets.Bold);
@@ -44,7 +45,7 @@ namespace KnowledgeEmpire.EditorTools
             AssetDatabase.SaveAssets();
             MapSceneBuilder.Build(SetPath);
             AssetDatabase.SaveAssets();
-            return $"Built {set.props.Length + 16} prefabs, the PlaceholderSet and {MapSceneBuilder.ScenePath}.";
+            return $"Built {set.props.Length + 16} prefabs, the PlaceholderSet and {MapSceneBuilder.ScenePath}. {missingGlyphs}";
         }
 
         private static PlaceholderSet LoadOrCreateSet()

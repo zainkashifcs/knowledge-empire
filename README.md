@@ -60,6 +60,37 @@ The team chose the scope, review structure and rules of play. The team hand-chec
 
 AI coding agents wrote the code under human direction and review. The team used Claude (Fable 5.2 for planning and review, Opus 5.5 for implementation, Sonnet 5.5 for research) and OpenAI GPT-6.2 through Codex, run in T3 Code. Gemini is the model inside the product. Sessions are recorded with the Entire CLI.
 
+## Unity student client
+
+`unity/` holds a second student client, built in Unity 6 (URP) on the `feat/unity-client` branch: pixel sprites standing in a small 3D diorama, one hex tile per concept. It replaces only the student map. The lecturer page, generation and publishing stay in the web app, and the web `/play` page stays as the fallback.
+
+The rules are the same code path ported to C#: hex states derived from the attempt log, the same next-question order, the same hex placement. [`unity/Assets/Scripts/Core`](unity/Assets/Scripts/Core) has no Unity types and 122 edit-mode tests, including every case in `lib/progress.test.ts`. [`unity/README.md`](unity/README.md) has the test and build commands and the controls.
+
+**Getting a lecturer's campaign into it**
+
+1. On `/lecturer`, approve questions and publish, then press **Download campaign.json**.
+2. Copy the file over `unity/Builds/Windows/Knowledge Empire_Data/StreamingAssets/campaign.json` in a built player, or over `unity/Assets/StreamingAssets/campaign.json` before building.
+3. Start the player. It validates the file with the same rules as the web app. A file it cannot use gets a full-screen message saying what is wrong.
+
+The client only reads a campaign. It never writes one, and it makes no network calls. Answers are saved to `progress-<campaign id>.json` and escalations to `escalations-<campaign id>.json` in the player's save folder, in the shapes the web app uses.
+
+**What is a placeholder**
+
+All art: the low-poly kit (modelled for this project in Blender, source in `unity/ArtSource/placeholders.blend`), the code-drawn scholar sprite, textures, fog and panel frame. Each is one prefab in `unity/Assets/Placeholders`, reached through one `PlaceholderSet` asset. The fonts are real ones under the SIL Open Font License. [`ASSETS.md`](ASSETS.md) lists every third-party file.
+
+**What the Unity client does not do**
+
+- No read-aloud.
+- No service worker: it is a Windows program, not a page.
+- No screen-reader support. It is playable by keyboard alone, and every tile shows its state as a word and an icon.
+- No optional note with an escalation, and no live delivery to the lecturer tab: the escalation is a file.
+- No list view, printable field sheet or in-app campaign import.
+- Keyboard and mouse were exercised in the Unity editor, not yet by a person in the built player.
+
+**Tools**
+
+Unity 6000.6.9f1 with URP, driven through the Unity command-line tool; Blender 5.3 for the kit; the same Claude models as the web app (Fable 5.2 planning and review, Opus 5.5 building, Sonnet 5.5 research).
+
 ## Known limits
 
 - The quote check and the blind check run when a question is generated. If the lecturer edits the wording afterwards, the checks are not run again; the card says it was edited and the lecturer must approve it again.

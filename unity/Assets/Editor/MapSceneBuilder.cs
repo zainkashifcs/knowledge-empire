@@ -53,6 +53,9 @@ namespace KnowledgeEmpire.EditorTools
             Wire(boot, "map", mapView);
             var (canvas, caption) = CaptionCanvas(mapView, pixel, regular, bold);
             Wire(boot, "header", Header(canvas, pixel, regular));
+            var (problemScreen, problemText) = ProblemScreen(canvas, regular);
+            Wire(boot, "problemScreen", problemScreen);
+            Wire(boot, "problemText", problemText);
             var loop = map.AddComponent<QuestionLoop>();
             Wire(loop, "boot", boot);
             Wire(loop, "map", mapView);
@@ -141,6 +144,26 @@ namespace KnowledgeEmpire.EditorTools
             module.move = null;
             module.submit = null;
             module.cancel = null;
+        }
+
+        // Hidden until campaign.json cannot be used; then it covers everything with what is wrong and where the file goes.
+        private static (GameObject Screen, TextMeshProUGUI Text) ProblemScreen(Transform canvas, TMP_FontAsset regular)
+        {
+            var screen = new GameObject("Problem Screen", typeof(RectTransform), typeof(Image));
+            screen.transform.SetParent(canvas, false);
+            var rect = screen.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            screen.GetComponent<Image>().color = new Color(0.07f, 0.08f, 0.11f, 0.97f);
+            var text = UiText("Message", screen.transform, regular, 24f, Vector2.zero, Color.white);
+            text.rectTransform.anchorMin = new Vector2(0.1f, 0.1f);
+            text.rectTransform.anchorMax = new Vector2(0.9f, 0.9f);
+            text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
+            text.textWrappingMode = TextWrappingModes.Normal;
+            text.alignment = TextAlignmentOptions.MidlineLeft;
+            screen.SetActive(false);
+            return (screen, text);
         }
 
         private static CampaignHeader Header(Transform canvas, TMP_FontAsset pixel, TMP_FontAsset regular)

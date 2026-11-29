@@ -11,6 +11,9 @@ namespace KnowledgeEmpire.Game
     {
         [SerializeField] private MapView map = null!;
         [SerializeField] private CampaignHeader header = null!;
+        [Tooltip("A full-screen message shown instead of an empty world when campaign.json cannot be used.")]
+        [SerializeField] private GameObject problemScreen = null!;
+        [SerializeField] private TMPro.TextMeshProUGUI problemText = null!;
 
         private ProgressStore? _store;
         private int _shownAttempts;
@@ -20,10 +23,12 @@ namespace KnowledgeEmpire.Game
 
         private void Start()
         {
-            var result = CampaignLoader.LoadFile(CampaignPath());
+            var path = CampaignPath();
+            var result = CampaignLoader.LoadFile(path);
             if (result.Campaign == null)
             {
                 foreach (var problem in result.Problems) Debug.LogError($"campaign.json: {problem}");
+                ShowProblem(path, result.Problems);
                 return;
             }
             Campaign = result.Campaign;
@@ -95,6 +100,18 @@ namespace KnowledgeEmpire.Game
             header.Show(Campaign);
         }
 #endif
+
+        private void ShowProblem(string path, System.Collections.Generic.IReadOnlyList<string> problems)
+        {
+            var shown = string.Join("\n", System.Linq.Enumerable.Take(problems, 5));
+            var more = problems.Count > 5 ? $"\n(and {problems.Count - 5} more)" : "";
+            problemText.text =
+                "The campaign file could not be used.\n\n" +
+                $"{shown}{more}\n\n" +
+                "Put a valid campaign.json (the file the lecturer page publishes) here and start again:\n" +
+                path;
+            problemScreen.SetActive(true);
+        }
 
         private static string CampaignPath()
         {

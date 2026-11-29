@@ -14,6 +14,8 @@ It exits 0 when every test passes and 8 when some fail. The NUnit report is writ
 
 **Default campaign:** `Assets/StreamingAssets/campaign.json`, a byte-for-byte copy of `public/fixture-campaign.json`.
 
+**Windows build** (close the Editor first): `unity build unity --target StandaloneWindows64 --execute-method KnowledgeEmpire.EditorTools.PlayerBuild.BuildWindows --output "<repo>\unity\Builds\Windows\Knowledge Empire.exe"`. It lands in `unity/Builds/Windows/` (git-ignored) and opens a resizable 1280x720 window; Alt+Enter toggles fullscreen. To play a lecturer's campaign, replace `Builds/Windows/Knowledge Empire_Data/StreamingAssets/campaign.json`; a file that cannot be used gets a full-screen message saying what is wrong and where the file goes. The player's log is `Player.log` in the save folder below.
+
 **Files on the device** (`Application.persistentDataPath`, on Windows `%USERPROFILE%\AppData\LocalLow\Knowledge Empire team\Knowledge Empire\`):
 - `progress-<campaign id>.json`: the attempt log, in the web app's `ProgressSchema` shape. A corrupt file is renamed to `*.corrupt-<time>` and play starts empty.
 - `escalations-<campaign id>.json`: written by `ProgressStore.ExportEscalations`, in the same shape as the web page's "Export for your lecturer" file.

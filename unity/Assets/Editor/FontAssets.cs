@@ -14,8 +14,34 @@ namespace KnowledgeEmpire.EditorTools
         public const string Regular = "Assets/Fonts/AtkinsonHyperlegible/AtkinsonHyperlegible-Regular.ttf";
         public const string Bold = "Assets/Fonts/AtkinsonHyperlegible/AtkinsonHyperlegible-Bold.ttf";
 
+        // ASCII, the punctuation and symbols campaigns use (curly quotes, dashes, the section sign, maths signs)
+        // and common accented letters. Baked once into a static atlas, so play mode never rewrites the asset.
         private const string Characters =
-            " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~·–—’“”…";
+            " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~" +
+            "·•–—‘’“”…§°×÷±−≤≥€£" +
+            "àáâäãåæçèéêëìíîïñòóôöõøœùúûüýÿßÀÁÂÄÃÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÖÕØŒÙÚÛÜÝ";
+
+        /// <summary>
+        /// Rebuilds each font asset's atlas from the fixed character list and makes it static, so a player
+        /// build renders the same glyphs and play mode never grows the atlas and dirties the asset.
+        /// Returns the characters a font lacks (they fall back to TextMesh Pro's default font).
+        /// </summary>
+        public static string BakeStatic()
+        {
+            var report = "";
+            foreach (var path in new[] { Pixel, Regular, Bold })
+            {
+                var asset = Get(path);
+                asset.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+                asset.ClearFontAssetData(true);
+                asset.TryAddCharacters(Characters, out var missing);
+                asset.atlasPopulationMode = AtlasPopulationMode.Static;
+                EditorUtility.SetDirty(asset);
+                if (!string.IsNullOrEmpty(missing)) report += $"{asset.name} lacks {missing}. ";
+            }
+            AssetDatabase.SaveAssets();
+            return report;
+        }
 
         /// <summary>
         /// True once TextMeshPro's shaders are in the project. The first call imports Unity's
