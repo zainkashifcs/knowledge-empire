@@ -32,6 +32,8 @@ namespace KnowledgeEmpire.Game
         private MapLayout? _layout;
         private GameObject? _plane;
         private Texture2D? _ink;
+        private int _tiersShown = -1;
+        private bool[] _capped = new bool[0];
 
         public WorldGrid? Grid => _grid;
 
@@ -101,7 +103,7 @@ namespace KnowledgeEmpire.Game
                 Build(boot.Campaign);
                 return;
             }
-            if (!ReferenceEquals(map.States, _shown)) Follow(animate: true);
+            if (!ReferenceEquals(map.States, _shown) || map.TierVersion != _tiersShown) Follow(animate: true);
             Animate();
         }
 
@@ -118,7 +120,8 @@ namespace KnowledgeEmpire.Game
         private void Follow(bool animate)
         {
             _shown = map.States;
-            var now = FogRules.ExploredFrom(_grid!, map.States);
+            _tiersShown = map.TierVersion;
+            var now = FogRules.ExploredFrom(_grid!, map.States, map.States.Keys.ToDictionary(id => id, map.TierOf));
             // Explored never shrinks in play; it can only after progress is reset, and then the map starts over.
             if (Enumerable.Range(0, now.Count).Any(i => _explored[i] && !now[i]))
             {
@@ -127,6 +130,8 @@ namespace KnowledgeEmpire.Game
                 _start = Enumerable.Repeat(float.NaN, now.Count).ToArray();
                 animate = false;
             }
+            // A fogged or unavailable tile keeps a fully opaque cap, so its silhouette never shows through the soft edge.
+            _capped = _grid!.Cells.Select(c => c.ConceptId != null && map.States.TryGetValue(c.ConceptId, out var s) && !Selection.IsPlayable(s)).ToArray();
             var sources = Enumerable.Range(0, now.Count).Where(i => now[i] && !_explored[i] && _grid!.Cells[i].ConceptId != null).ToArray();
             for (var i = 0; i < now.Count; i++)
             {
@@ -159,12 +164,15 @@ namespace KnowledgeEmpire.Game
                 {
                     var value = ValueAt(_minColumn + c, _minRow + r)
                         ?? ((ValueAt(_minColumn + c - 1, _minRow + r) ?? 0f) + (ValueAt(_minColumn + c + 1, _minRow + r) ?? 0f)) / 2f;
-                    pixels[r * _columns + c] = new Color32((byte)(value * 255), 0, 0, 255);
+                    var cap = Capped(_minColumn + c, _minRow + r) || Capped(_minColumn + c - 1, _minRow + r) || Capped(_minColumn + c + 1, _minRow + r);
+                    pixels[r * _columns + c] = new Color32((byte)(value * 255), cap ? (byte)255 : (byte)0, 0, 255);
                 }
             _mask!.SetPixels32(pixels);
             _mask.Apply();
             HideUnexploredProps();
         }
+
+        private bool Capped(int column, int row) => _grid!.TryGetIndex(column, row, out var i) && i < _capped.Length && _capped[i];
 
         private float? ValueAt(int column, int row) => _grid!.TryGetIndex(column, row, out var i) ? _value[i] : (float?)null;
 

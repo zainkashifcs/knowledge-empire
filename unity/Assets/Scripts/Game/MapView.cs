@@ -74,6 +74,9 @@ namespace KnowledgeEmpire.Game
             Select(Selected);
         }
 
+        /// <summary>Goes up whenever any tile's tier changes, so the fog can follow tiers as well as states.</summary>
+        public int TierVersion { get; private set; }
+
         public Tier TierOf(string conceptId) => _tiles.TryGetValue(conceptId, out var tile) ? tile.Upgrade?.Current ?? Tier.none : Tier.none;
 
         /// <summary>The word a tile shows: its tier for a cleared tile with one, else its state.</summary>
@@ -349,7 +352,32 @@ namespace KnowledgeEmpire.Game
                 points.Add(new Vector3(b.Centre.x, b.Tile.TopY, b.Centre.z) - dir * 0.8f * tileRadius);
             }
             points.Add(_tiles[tiles[tiles.Count - 1]].StandPoint);
-            return points;
+            return OverBridges(points);
+        }
+
+        // The bridge deck arches over the river: points on a bridge rise to the deck, so the scholar never sinks into it.
+        private List<Vector3> OverBridges(List<Vector3> points)
+        {
+            if (_terrain == null || _terrain.Bridges.Count == 0 || points.Count < 2) return points;
+            var bridges = _terrain.Bridges.Select(CellTop).ToArray();
+            var dense = new List<Vector3> { points[0] };
+            for (var k = 1; k < points.Count; k++)
+            {
+                var steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(points[k - 1], points[k]) / 0.2f));
+                for (var s = 1; s <= steps; s++) dense.Add(Vector3.Lerp(points[k - 1], points[k], (float)s / steps));
+            }
+            return dense.Select(p =>
+            {
+                foreach (var b in bridges)
+                {
+                    var d = Flat(p - b).magnitude / 0.9f;
+                    if (d >= 1f) continue;
+                    // shortcut: the deck profile is approximated by eye from the kit's bridge_wood (scaled 1.4, raised 0.06).
+                    var deck = b.y + 0.06f + 1.4f * (0.03f + 0.14f * (1f - d * d));
+                    if (p.y < deck) p = new Vector3(p.x, deck, p.z);
+                }
+                return p;
+            }).ToList();
         }
 
         private List<Vector3>? RoadBetween(string a, string b)
@@ -381,6 +409,7 @@ namespace KnowledgeEmpire.Game
             var tiers = TierRules.Tiers(_campaign!, _attempts);
             var changed = _tiles.Where(p => p.Value.Upgrade != null && p.Value.Upgrade.Current != tiers[p.Key]).ToArray();
             foreach (var pair in changed) pair.Value.SetTier(tiers[pair.Key], animate);
+            if (changed.Length > 0) TierVersion++;
             return changed.Length > 0;
         }
 
@@ -395,9 +424,13 @@ namespace KnowledgeEmpire.Game
             var water = Enumerable.Range(0, _grid.Cells.Count).Where(w => WorldTerrain.IsWater(_terrain.Biomes[w])).OrderBy(w => _grid.Distance(i, w)).ThenBy(w => w).Cast<int?>().FirstOrDefault();
             if (set.dock != null && water is { } w && _grid.Distance(i, w) <= 2)
             {
+                // On the shoreline edge between the sea cell and the land cell nearest the tile, pointing out to sea.
+                var shore = _grid.Neighbours(w).Where(n => !WorldTerrain.IsWater(_terrain.Biomes[n])).OrderBy(n => _grid.Distance(i, n)).ThenBy(n => n).Cast<int?>().FirstOrDefault();
+                var land = CellTop(shore ?? i);
                 var sea = CellTop(w);
-                var toTile = Flat(centre - sea).normalized;
-                list.Add((set.dock, new Vector3(sea.x, TerrainBuilder.WaterY, sea.z) + toTile * (0.8f * spacing), Quaternion.LookRotation(toTile)));
+                var outward = Flat(sea - land).normalized;
+                var edge = (land + sea) / 2f;
+                list.Add((set.dock, new Vector3(edge.x, TerrainBuilder.WaterY, edge.z) + outward * 0.45f, Quaternion.LookRotation(outward)));
             }
             var roads = _terrain.Roads.Where(r => r.Cells[0] == i || r.Cells[r.Cells.Count - 1] == i)
                 .Select(r => Flat(CellTop(r.Cells[0] == i ? r.Cells[1] : r.Cells[r.Cells.Count - 2]) - centre).normalized).ToArray();

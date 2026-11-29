@@ -42,6 +42,7 @@ namespace KnowledgeEmpire.Game
         {
             Stop();
             _save = save;
+            _campaignId = boot.Campaign?.Id;
             _elapsed = save.ElapsedSeconds;
             statusBar.SetActive(true);
             ScrollSummary();
@@ -68,6 +69,15 @@ namespace KnowledgeEmpire.Game
         }
 
         private bool _summaryScrolled;
+
+        private string? _campaignId;
+
+        /// <summary>Ends the rival game for this session but keeps its saved file, so "Continue VS Rival" still works.</summary>
+        public void End()
+        {
+            if (_save != null) Persist();
+            Stop();
+        }
 
         public void Stop()
         {
@@ -111,10 +121,11 @@ namespace KnowledgeEmpire.Game
         private void Persist()
         {
             _sinceSave = 0f;
-            if (Save == null || boot.Campaign == null) return;
+            if (Save == null || _campaignId == null) return;
             try
             {
-                new RivalStore(Bootstrap.SaveFolder()).Save(boot.Campaign.Id, Save);
+                // Under the campaign the game was started for, even if another campaign has just been loaded.
+                new RivalStore(Bootstrap.SaveFolder()).Save(_campaignId, Save);
             }
             catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException)
             {

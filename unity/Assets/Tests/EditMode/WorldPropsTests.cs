@@ -75,6 +75,16 @@ namespace KnowledgeEmpire.Tests
             Assert.That(props.Select(p => p.Kind).Distinct().Count(), Is.GreaterThanOrEqualTo(12));
         }
 
+        [Test]
+        public void TheLighthouseAndAWindmillStandWithinThreeRingsOfATileInTheSample()
+        {
+            var (grid, _, props) = Build(Load());
+            var tiles = grid.Cells.Select((c, i) => (c, i)).Where(p => p.c.ConceptId != null).Select(p => p.i).ToArray();
+            int Reach(int cell) => tiles.Min(t => grid.Distance(cell, t));
+            Assert.LessOrEqual(Reach(props.Single(p => p.Kind == PropKind.Lighthouse).Cell), 3);
+            Assert.That(props.Where(p => p.Kind == PropKind.Windmill).Select(p => Reach(p.Cell)), Has.Some.LessThanOrEqualTo(3));
+        }
+
         [TestCaseSource(nameof(Campaigns))]
         public void OffsetsStayInsideTheCellAndSingleBuildingsStandAlone(Campaign campaign)
         {

@@ -109,6 +109,55 @@ namespace KnowledgeEmpire.Tests
             }
         }
 
+        private static Attempt At(string questionId, string conceptId, int minute) =>
+            new(questionId, conceptId, "a", true, System.DateTimeOffset.Parse("2026-11-28T13:00:00Z").AddMinutes(minute).ToString("o"), null);
+
+        // Non-tile cells exactly `ring` steps from the first tile and more than one step from every other tile.
+        private static int[] OnlyFromFirst(WorldGrid grid, int ring)
+        {
+            var first = grid.IndexOf("interface");
+            var others = grid.Cells.Select((c, i) => (c, i)).Where(p => p.c.ConceptId != null && p.c.ConceptId != "interface").Select(p => p.i).ToArray();
+            return Enumerable.Range(0, grid.Cells.Count)
+                .Where(i => grid.Cells[i].ConceptId == null && grid.Distance(i, first) == ring && others.All(o => grid.Distance(i, o) > 1)).ToArray();
+        }
+
+        [Test]
+        public void AVillageRevealsThreeRingsAndATownHallFour()
+        {
+            var grid = Grid();
+            var camp = ExploredIndexes(grid, At("interface-1", "interface", 0));
+            var village = ExploredIndexes(grid, At("interface-1", "interface", 0), At("interface-2", "interface", 1), At("interface-3", "interface", 2));
+            var townHall = ExploredIndexes(grid, At("interface-1", "interface", 0), At("interface-2", "interface", 1), At("interface-3", "interface", 2), At("interface-1", "interface", 13));
+            var ring3 = OnlyFromFirst(grid, 3);
+            var ring4 = OnlyFromFirst(grid, 4);
+            Assert.IsNotEmpty(ring3);
+            Assert.IsNotEmpty(ring4);
+            Assert.That(ring3, Has.None.Matches<int>(camp.Contains), "Camp stops at two rings");
+            Assert.That(ring3, Is.All.Matches<int>(village.Contains), "Village reaches three");
+            Assert.That(ring4, Has.None.Matches<int>(village.Contains), "Village stops at three");
+            Assert.That(ring4, Is.All.Matches<int>(townHall.Contains), "Town hall reaches four");
+        }
+
+        [Test]
+        public void WhenEveryPlayableTileIsAtLeastCamp_TheWholeWorldIsRevealed()
+        {
+            var grid = Grid();
+            var all = Load().Concepts.Select(c => Right(c.Id)).ToArray();
+            Assert.AreEqual(grid.Cells.Count, ExploredIndexes(grid, all).Length);
+            Assert.Less(ExploredIndexes(grid, all.Take(all.Length - 1).ToArray()).Length, grid.Cells.Count, "one tile still open: no full reveal");
+        }
+
+        [Test]
+        public void TheFullRevealNeverExploresAFoggedTilesOwnCell()
+        {
+            var grid = Grid();
+            var states = Load().Concepts.ToDictionary(c => c.Id, c => c.Id == "sset" ? HexState.fogged : HexState.cleared);
+            var tiers = Load().Concepts.ToDictionary(c => c.Id, c => c.Id == "sset" ? Tier.none : Tier.camp);
+            var explored = FogRules.ExploredFrom(grid, states, tiers);
+            Assert.IsFalse(explored[grid.IndexOf("sset")]);
+            Assert.AreEqual(grid.Cells.Count - 1, explored.Count(e => e));
+        }
+
         [Test]
         public void ExploredIsDeterministic_AndOneValuePerCellInGridOrder()
         {

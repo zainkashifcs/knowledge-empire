@@ -95,9 +95,12 @@ Shader "KnowledgeEmpire/Parchment Fog"
                 half edge = smoothstep(0.38, 0.47, hidden) * (1 - smoothstep(0.5, 0.62, hidden));
                 half ink = SAMPLE_TEXTURE2D(_Ink, sampler_Ink, uv).a;
                 half3 paper = _Paper.rgb * (0.9 + 0.2 * grain) * (0.94 + 0.12 * coarse);
-                half3 colour = lerp(paper, _InkColor.rgb, ink * 0.75);
-                colour = lerp(colour, _Scorch.rgb, edge * 0.85);
-                return half4(colour, saturate(max(alpha, edge * 0.9)));
+                half3 inked = lerp(paper, _InkColor.rgb, ink * 0.75);
+                half3 colour = lerp(inked, _Scorch.rgb, edge * 0.85);
+                // G marks fogged tiles: plain opaque parchment there, never a soft or scorched edge.
+                half cap = smoothstep(0.55, 0.7, SAMPLE_TEXTURE2D(_Mask, sampler_Mask, maskUV).g);
+                colour = lerp(colour, inked, cap);
+                return half4(colour, saturate(max(max(alpha, edge * 0.9), cap)));
             }
             ENDHLSL
         }

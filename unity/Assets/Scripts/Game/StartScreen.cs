@@ -49,6 +49,8 @@ namespace KnowledgeEmpire.Game
         {
             if (_panel == null || _panel.IsOpen || boot.Campaign == null) return;
             mapInput.enabled = false;
+            // "Continue VS Rival" resumes from where the running (or last saved) game is now.
+            _saved = rival.Save ?? new RivalStore(Bootstrap.SaveFolder()).Load(boot.Campaign.Id);
             Render(0);
         }
 
@@ -108,7 +110,7 @@ namespace KnowledgeEmpire.Game
                 _panel!.Show("Load a campaign", blocks, new[] { new PanelButton("Back to the list", () => RenderList(0)) }, 0, () => RenderList(0));
                 return;
             }
-            rival.Stop();
+            rival.End();
             _saved = new RivalStore(Bootstrap.SaveFolder()).Load(result.Campaign.Id);
             Render(0);
         }
@@ -136,7 +138,9 @@ namespace KnowledgeEmpire.Game
         private void Close(RivalSave? game)
         {
             _panel!.Hide();
+            // Solo ends any rival game for this session (its file stays for Continue); VS starts or continues one.
             if (game != null) rival.Begin(game);
+            else rival.End();
             StartCoroutine(EnableMapNextFrame());
         }
 

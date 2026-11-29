@@ -86,10 +86,12 @@ namespace KnowledgeEmpire.Core
                     spots.Add(new PropSpot(vary?.Invoke(chosen.Count) ?? kind, i, 0, 0, turn, 1));
                 }
             }
-            Pick(PropKind.Lighthouse, 1, 1, i => reach[i] >= 2, 11);
+            // Landmarks stand two or three rings out, so a Village or the full reveal shows them in normal play.
+            Pick(PropKind.Lighthouse, 1, 1, i => reach[i] is 2 or 3, 11);
             if (!spots.Any(s => s.Kind == PropKind.Lighthouse)) Pick(PropKind.Lighthouse, 1, 1, _ => true, 11);
             Pick(PropKind.Boat, 3, 3, _ => true, 12);
-            Pick(PropKind.Windmill, 2, 3, i => reach[i] >= 2, 13);
+            Pick(PropKind.Windmill, 1, 3, i => reach[i] is 2 or 3, 13);
+            Pick(PropKind.Windmill, 1, 3, i => reach[i] >= 4, 19);
             Pick(PropKind.RuinPillar, 3, 2, i => reach[i] >= 3, 14, n => n % 2 == 0 ? PropKind.RuinArch : PropKind.RuinPillar);
             Pick(PropKind.FieldCrops, 3, 2, i => reach[i] == 2, 15);
             Pick(PropKind.Tent, 1, 1, i => reach[i] is 2 or 3, 16);

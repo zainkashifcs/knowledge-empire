@@ -64,30 +64,37 @@ AI coding agents wrote the code under human direction and review. The team used 
 
 `unity/` holds a second student client, built in Unity 6 (URP) on the `feat/unity-client` branch: pixel sprites standing in a small 3D diorama, one hex tile per concept. It replaces only the student map. The lecturer page, generation and publishing stay in the web app, and the web `/play` page stays as the fallback.
 
-The rules are the same code path ported to C#: hex states derived from the attempt log, the same next-question order, the same hex placement. [`unity/Assets/Scripts/Core`](unity/Assets/Scripts/Core) has no Unity types and 122 edit-mode tests, including every case in `lib/progress.test.ts`. [`unity/README.md`](unity/README.md) has the test and build commands and the controls.
+The rules are the same code path ported to C#: hex states derived from the attempt log, the same next-question order, the same hex placement. [`unity/Assets/Scripts/Core`](unity/Assets/Scripts/Core) has no Unity types and 202 edit-mode tests, including every case in `lib/progress.test.ts`. [`unity/README.md`](unity/README.md) has the test and build commands and the controls.
 
 **Getting a lecturer's campaign into it**
 
 1. On `/lecturer`, approve questions and publish, then press **Download campaign.json**.
-2. Copy the file over `unity/Builds/Windows/Knowledge Empire_Data/StreamingAssets/campaign.json` in a built player, or over `unity/Assets/StreamingAssets/campaign.json` before building.
-3. Start the player. It validates the file with the same rules as the web app. A file it cannot use gets a full-screen message saying what is wrong.
+2. Put the file in `DocumentsKnowledge Empirecampaigns` (the player creates the folder on first run) or beside the exe.
+3. Start the player and choose **Load a campaign file...** on the start screen. It checks the file with the same rules as the web app, keeps a copy in its save folder and rebuilds the world for it, so no rebuild is needed. A file it cannot use lists what is wrong and changes nothing.
 
-There is also a WebGL build (`unity/Builds/WebGL`, 18 MB, served as static files). It embeds `unity/Assets/StreamingAssets/campaign.json` when it is built, so changing the campaign means rebuilding, and its saves and escalation file stay in the browser's storage.
+There is also a WebGL build (`unity/Builds/WebGL`, 18 MB, served as static files). It embeds `unity/Assets/StreamingAssets/campaign.json` when it is built and has no campaign loading, so changing the campaign means rebuilding. Its saves and escalation file stay in the browser's storage, and its post-processing effects do not run.
 
 The client only reads a campaign. It never writes one, and it makes no network calls. Answers are saved to `progress-<campaign id>.json` and escalations to `escalations-<campaign id>.json` in the player's save folder, in the shapes the web app uses.
 
+**What the world shows**
+
+- Unexplored land lies under one parchment map that burns back as tiles open. The terrain beneath is generated from a fixed seed: sea, beach, grassland, forest, hills and mountains, with a river and roads that follow the "builds on" links.
+- A cleared tile grows with the attempt log, and never shrinks. **Camp**: one question on the concept answered right. **Village**: every approved question on it answered right. **Town hall**: a right answer at least ten minutes after reaching Village. These count right answers; they do not show understanding.
+- After "No, something else" the student can add a one-line note, saved in the escalation file, and the tile carries a pin. **J** opens a journal of the explanations the student confirmed as their thinking and whether the next try was right.
+- **Reduce motion** on the start screen stops the ambient movement and makes reveals instant.
+
 **What is a placeholder**
 
-All art: the low-poly kit (modelled for this project in Blender, source in `unity/ArtSource/placeholders.blend`), the code-drawn scholar sprite, textures, fog and panel frame. Each is one prefab in `unity/Assets/Placeholders`, reached through one `PlaceholderSet` asset. The fonts are real ones under the SIL Open Font License. [`ASSETS.md`](ASSETS.md) lists every third-party file.
+All art: the two low-poly kits (modelled for this project in Blender, sources in `unity/ArtSource/`), the code-drawn sprites, terrain textures, parchment and scroll. Each is one prefab in `unity/Assets/Placeholders`, reached through one `PlaceholderSet` asset. The fonts are real ones under the SIL Open Font License. [`ASSETS.md`](ASSETS.md) lists every third-party file.
 
 **What the Unity client does not do**
 
 - No read-aloud.
 - No service worker: it is a Windows program, not a page.
 - No screen-reader support. It is playable by keyboard alone, and every tile shows its state as a word and an icon.
-- No optional note with an escalation, and no live delivery to the lecturer tab: the escalation is a file.
-- No list view, printable field sheet or in-app campaign import.
-- Keyboard and mouse were exercised in the Unity editor, not yet by a person in the built player.
+- No live delivery of an escalation to the lecturer tab: the escalation is a file.
+- No list view or printable field sheet.
+- Keyboard and mouse were exercised in the Unity editor and in a browser, not yet by a person in the built Windows player.
 
 **Tools**
 

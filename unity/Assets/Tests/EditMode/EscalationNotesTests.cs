@@ -16,6 +16,7 @@ namespace KnowledgeEmpire.Tests
             Assert.AreEqual("He said \"no\" \\ maybe 🙂", EscalationNotes.Clean("He said \"no\" \\ maybe 🙂"));
             Assert.AreEqual("line one line two", EscalationNotes.Clean("line one\r\nline two"));
             Assert.AreEqual("tabbed", EscalationNotes.Clean("\ttabbed\u0007"));
+            Assert.AreEqual("two  spaces kept", EscalationNotes.Clean("  two  spaces kept "));
             Assert.IsNull(EscalationNotes.Clean("   \n "));
             Assert.IsNull(EscalationNotes.Clean(null));
         }

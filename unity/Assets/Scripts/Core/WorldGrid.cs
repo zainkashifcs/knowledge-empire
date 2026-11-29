@@ -84,21 +84,33 @@ namespace KnowledgeEmpire.Core
     {
         /// <summary>One value per grid cell, in grid order: true where the land is explored.</summary>
         public static IReadOnlyList<bool> Explored(WorldGrid grid, Campaign campaign, IReadOnlyList<Attempt> attempts) =>
-            ExploredFrom(grid, ProgressRules.HexStates(campaign, attempts));
+            ExploredFrom(grid, ProgressRules.HexStates(campaign, attempts), TierRules.Tiers(campaign, attempts));
 
         /// <summary>
-        /// A playable tile (open, contested, cleared) is explored with the non-tile cells one ring round it,
-        /// two for a cleared tile. A fogged or unavailable tile's own cell is never explored by a neighbour's ring.
+        /// A playable tile (open, contested, cleared) is explored with the non-tile cells one ring round it; a
+        /// Camp reaches two rings, a Village three, a Town hall four. Once every playable tile is at least Camp the
+        /// whole world is explored. A fogged or unavailable tile's own cell is never explored, whatever the reach.
         /// </summary>
-        public static IReadOnlyList<bool> ExploredFrom(WorldGrid grid, IReadOnlyDictionary<string, HexState> states)
+        public static IReadOnlyList<bool> ExploredFrom(WorldGrid grid, IReadOnlyDictionary<string, HexState> states, IReadOnlyDictionary<string, Tier> tiers)
         {
             var explored = new bool[grid.Cells.Count];
+            var everyPlayableCleared = states.Values.Any(s => s == HexState.cleared) && states.Values.All(s => s != HexState.open && s != HexState.contested);
+            if (everyPlayableCleared)
+            {
+                for (var i = 0; i < grid.Cells.Count; i++)
+                {
+                    var id = grid.Cells[i].ConceptId;
+                    explored[i] = id == null || (states.TryGetValue(id, out var s) && Selection.IsPlayable(s));
+                }
+                return explored;
+            }
             for (var i = 0; i < grid.Cells.Count; i++)
             {
                 var id = grid.Cells[i].ConceptId;
                 if (id == null || !states.TryGetValue(id, out var state) || !Selection.IsPlayable(state)) continue;
                 explored[i] = true;
-                var reach = state == HexState.cleared ? 2 : 1;
+                var tier = tiers.TryGetValue(id, out var t) ? t : Tier.none;
+                var reach = state != HexState.cleared ? 1 : tier switch { Tier.townHall => 4, Tier.village => 3, _ => 2 };
                 for (var j = 0; j < grid.Cells.Count; j++)
                     if (grid.Cells[j].ConceptId == null && grid.Distance(i, j) <= reach) explored[j] = true;
             }

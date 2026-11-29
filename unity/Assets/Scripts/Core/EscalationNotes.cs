@@ -15,9 +15,12 @@ namespace KnowledgeEmpire.Core
         public static string? Clean(string? text)
         {
             if (text == null) return null;
+            // A line break becomes one space; other control characters go; spacing inside the note is the student's own.
             var kept = new StringBuilder(text.Length);
-            foreach (var c in text) kept.Append(char.IsControl(c) ? ' ' : c);
-            var note = string.Join(" ", kept.ToString().Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries));
+            foreach (var c in text.Replace("\r\n", "\n"))
+                if (c == '\n' || c == '\r') kept.Append(' ');
+                else if (!char.IsControl(c)) kept.Append(c);
+            var note = kept.ToString().Trim();
             if (note.Length > MaxLength) note = note.Substring(0, char.IsHighSurrogate(note[MaxLength - 1]) ? MaxLength - 1 : MaxLength);
             return note.Length == 0 ? null : note;
         }
