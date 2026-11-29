@@ -1,26 +1,20 @@
-// Drives /api/outline, then /api/questions once per concept, on content/ods-interfaces.pdf the way the browser does,
-// with real Gemini calls. Run `npm run build` first. next start loads GEMINI_API_KEY from .env.local itself.
+// Drives /api/outline, then /api/questions once per concept, the way the browser does, with real model calls.
+// Run `npm run build` first. next start loads the provider's key from .env.local itself.
+// No arguments: content/ods-interfaces.pdf through Gemini, writing content/last-run.ndjson.
 // --concepts N stops after N concepts (1 outline call + 2 calls per concept) and leaves content/last-run.ndjson alone.
+// A named run: --pdf <pdf> --title <lecture title> --source-title <text> --log <ndjson> --draft <json> --draft-id <id>
+// [--provider gemini|openrouter] [--force]. It writes the unedited event log, then builds the draft from it with
+// build-draft.mjs. It refuses to write over a recorded or existing file without --force, and stops at the first failed call.
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { createServer } from "node:net";
+import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { extractText, getDocumentProxy } from "unpdf";
-
-const root = fileURLToPath(new URL("..", import.meta.url));
-const PDF_PATH = `${root}/content/ods-interfaces.pdf`;
-const LOG_PATH = fileURLToPath(new URL("../content/last-run.ndjson", import.meta.url));
-const CODE = randomBytes(12).toString("hex");
-const LIMIT = conceptLimit(process.argv.slice(2));
-
-const META = {
-  title: "Interfaces",
-  sourceTitle: "Open Data Structures (in pseudocode), section 1.2",
-  attribution: "Pat Morin, opendatastructures.org, Creative Commons Attribution licence",
-};
-const PROBE_CONCEPT = { id: "probe", title: "Probe", summary: "Probe." };
+import { runPlan, runSummary } from "./run-args.mjs";
 
 const say = (message) => process.stdout.write(`${message}\n`);
 
@@ -28,12 +22,59 @@ function check(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-function conceptLimit(args) {
-  const at = args.indexOf("--concepts");
-  if (at === -1) return null;
-  const n = Number(args[at + 1]);
-  if (!Number.isInteger(n) || n < 1) throw new Error("--concepts needs a positive integer");
-  return n;
+/** The arguments, checked before anything starts: a refused output path costs no request. */
+function plan() {
+  try {
+    return runPlan(process.argv.slice(2));
+  } catch (error) {
+    process.stderr.write(`FAIL: pipeline check: ${error.message}\n`);
+    process.exit(2);
+  }
+}
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const PLAN = plan();
+const PDF_PATH = PLAN.custom ? PLAN.pdf : `${root}/content/ods-interfaces.pdf`;
+const LOG_PATH = PLAN.custom ? PLAN.log : fileURLToPath(new URL("../content/last-run.ndjson", import.meta.url));
+const CODE = randomBytes(12).toString("hex");
+const LIMIT = PLAN.limit;
+const OPENROUTER = PLAN.custom && PLAN.provider === "openrouter";
+
+const ATTRIBUTION = "Pat Morin, opendatastructures.org, Creative Commons Attribution licence";
+const META = PLAN.custom
+  ? { title: PLAN.title, sourceTitle: PLAN.sourceTitle, attribution: ATTRIBUTION }
+  : { title: "Interfaces", sourceTitle: "Open Data Structures (in pseudocode), section 1.2", attribution: ATTRIBUTION };
+const PROBE_CONCEPT = { id: "probe", title: "Probe", summary: "Probe." };
+
+/** Prints the two models, their listed prices and the most the run can cost. Refuses a run whose bound is over the limit. */
+async function openRouterPlan(pdf) {
+  const { MAX_RUN_REQUESTS, MAX_RUN_USD, modelFor, ROLES, worstCaseUsd } = createRequire(import.meta.url)("../lib/openrouter-config.ts");
+  const { text } = await extractText(await getDocumentProxy(new Uint8Array(pdf)), { mergePages: true });
+  // Generous on purpose: about three characters a token, plus the instructions and the DATA part.
+  const promptTokens = Math.ceil(text.length / 3) + 1500;
+  const listed = (await (await fetch("https://openrouter.ai/api/v1/models")).json()).data;
+  const role = (name) => {
+    const id = modelFor(name);
+    const model = listed.find((m) => m.id === id);
+    check(model, `${id} is not in OpenRouter's model list`);
+    check(model.supported_parameters?.includes("structured_outputs"), `${id} does not list structured_outputs`);
+    const price = { prompt: Number(model.pricing.prompt), completion: Number(model.pricing.completion) };
+    say(`- ${name}: ${id}, listed at $${price.prompt * 1e6} in and $${price.completion * 1e6} out per million tokens, max_tokens ${ROLES[name].maxTokens}`);
+    return { id, price };
+  };
+  const writer = role("writer");
+  const verifier = role("verifier");
+  check(writer.id.split("/")[0] !== verifier.id.split("/")[0], "the writer and the verifier must come from different model families");
+  const bound = worstCaseUsd(promptTokens, 7, { writer: writer.price, verifier: verifier.price });
+  say(`- at most ${MAX_RUN_REQUESTS} requests; about ${promptTokens} prompt tokens each; the run costs at most $${bound.toFixed(2)} if every call spends its whole token limit (hard stop at $${MAX_RUN_USD})`);
+  check(bound <= MAX_RUN_USD, `the cost bound $${bound.toFixed(2)} is over the $${MAX_RUN_USD} limit`);
+  return {
+    models: { writer: writer.id, verifier: verifier.id },
+    listedUsdPerToken: { writer: writer.price, verifier: verifier.price },
+    worstCaseUsd: Number(bound.toFixed(4)),
+    // The process environment wins over .env.local, so the server uses exactly the models priced above.
+    env: { OPENROUTER_WRITER_MODEL: writer.id, OPENROUTER_VERIFIER_MODEL: verifier.id, OPENROUTER_TIMEOUT_MS: process.env.OPENROUTER_TIMEOUT_MS ?? "280000" },
+  };
 }
 
 function freePort() {
@@ -47,12 +88,12 @@ function freePort() {
   });
 }
 
-function startServer(port) {
+function startServer(port, extraEnv) {
   const next = `${root}/node_modules/next/dist/bin/next`;
   const child = spawn(process.execPath, [next, "start", "-p", String(port), "-H", "127.0.0.1"], {
     cwd: root,
-    // The process environment wins over .env.local, so this run uses its own one-off code.
-    env: { ...process.env, LECTURER_CODE: CODE },
+    // The process environment wins over .env.local, so this run uses its own one-off code and the provider named here.
+    env: { ...process.env, LECTURER_CODE: CODE, MODEL_PROVIDER: PLAN.custom ? PLAN.provider : "gemini", ...extraEnv },
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.log = "";
@@ -248,7 +289,25 @@ async function fetchOutline(base, pdf) {
   check(response.ok, `outline answered ${response.status}: ${body.error}`);
   say(`- outline: ${body.concepts.length} concepts in ${((Date.now() - started) / 1000).toFixed(1)} s (one generator call)`);
   body.concepts.forEach((c, i) => say(`    ${i}. ${c.id}${c.buildsOn.length ? ` (builds on ${c.buildsOn.join(", ")})` : ""}`));
-  return body.concepts;
+  return body;
+}
+
+/** A named run's record: the log as the routes sent it with a summary worked out from it, then the draft built from that log. */
+async function writeNamedRun(header, outline, results) {
+  const events = [
+    header,
+    { type: "outline", concepts: outline.concepts, warnings: outline.warnings ?? [], ...(outline.call ? { call: outline.call } : {}) },
+    ...results.flatMap((r) => r.events.map((e) => ({ conceptId: r.concept.id, ...e.event }))),
+  ];
+  const summary = runSummary(events);
+  await writeFile(LOG_PATH, [...events, summary].map((line) => JSON.stringify(line)).join("\n") + "\n");
+  say(`event log: ${LOG_PATH}`);
+  say(JSON.stringify(summary, null, 2));
+  check(summary.errors.length === 0, `the run stopped at a failed call: ${summary.errors[0]}`);
+  check(summary.substituted.length === 0, `a call was answered by a model that was not asked for: ${summary.substituted.join("; ")}`);
+  const build = [`${root}/scripts/build-draft.mjs`, "--log", LOG_PATH, "--draft", PLAN.draft, "--id", PLAN.draftId, "--title", PLAN.title, "--source-title", PLAN.sourceTitle];
+  execFileSync(process.execPath, PLAN.force ? [...build, "--force"] : build, { stdio: "inherit" });
+  say(`draft: ${PLAN.draft}`);
 }
 
 async function writeLog(concepts, results) {
@@ -260,17 +319,21 @@ async function writeLog(concepts, results) {
   say(`event log: ${LOG_PATH}`);
 }
 
-async function main(base) {
-  const pdf = await readFile(PDF_PATH);
+async function main(base, pdf, header) {
   await checkGuards(`${base}/api/outline`, pdf, META);
   await checkGuards(`${base}/api/questions`, pdf, conceptFields(PROBE_CONCEPT, [PROBE_CONCEPT], 1));
   const { pages, text } = await extractDocument(pdf);
 
   const started = Date.now();
-  const concepts = await fetchOutline(base, pdf);
+  const outline = await fetchOutline(base, pdf);
+  const concepts = outline.concepts;
   const chosen = LIMIT === null ? concepts : concepts.slice(0, LIMIT);
   const results = [];
-  for (const concept of chosen) results.push(await runConcept(`${base}/api/questions`, pdf, concept, concepts, text));
+  for (const concept of chosen) {
+    results.push(await runConcept(`${base}/api/questions`, pdf, concept, concepts, text));
+    // A named run ends at its first failed call; there is no second try.
+    if (PLAN.custom && results.at(-1).events.at(-1).event.type === "error") break;
+  }
   const elapsed = (Date.now() - started) / 1000;
 
   say("");
@@ -280,29 +343,45 @@ async function main(base) {
   const calls = 1 + results.reduce((sum, r) => sum + (r.events.at(-1).event.calls?.length ?? 0), 0);
   say(`elapsed ${elapsed.toFixed(1)} s, ${calls} model calls completed, ${pages} pages`);
 
+  // Written before the checks below, so a failed check never loses the record of a run that was paid for.
+  if (PLAN.custom) await writeNamedRun(header, outline, results);
   const gaps = results.map((r) => r.gap).filter((gap) => gap !== null);
   check(gaps.some((gap) => gap >= 0.5), "no concept showed a gap of 0.5 s or more between its candidates and verdicts");
+  if (PLAN.custom && LIMIT !== null) return;
   if (LIMIT !== null) {
     say(`limited run (--concepts ${LIMIT}): ${LOG_PATH} left untouched, the 4-concept rule not applied`);
     check(results.every((r) => r.events.at(-1).event.type === "done"), "a concept ended with an error");
     return;
   }
-  await writeLog(concepts, results);
+  if (!PLAN.custom) await writeLog(concepts, results);
   check(concepts.length >= 5 && concepts.length <= 7, `outline has ${concepts.length} concepts, expected 5 to 7`);
   const healthy = results.filter((r) => r.row.survivors >= 2).length;
   check(healthy >= 4, `only ${healthy} concepts ended with at least 2 survivors, expected 4`);
 }
 
 const base = (port) => `http://127.0.0.1:${port}`;
-const port = await freePort();
-const server = startServer(port);
+let server;
 try {
+  const pdf = await readFile(PDF_PATH);
+  const spend = OPENROUTER ? await openRouterPlan(pdf) : null;
+  const header = PLAN.custom && {
+    type: "run",
+    at: new Date().toISOString(),
+    provider: PLAN.provider,
+    pdf: basename(PDF_PATH),
+    ...META,
+    ...(spend ? { models: spend.models, listedUsdPerToken: spend.listedUsdPerToken, worstCaseUsd: spend.worstCaseUsd } : {}),
+  };
+  const port = await freePort();
+  server = startServer(port, spend?.env ?? {});
   await waitForServer(`${base(port)}/lecturer`, server);
-  await main(base(port));
+  await main(base(port), pdf, header);
   say("PASS: pipeline check");
 } catch (error) {
   process.stderr.write(`FAIL: pipeline check: ${error.message}\n`);
+  // The server's own log says why a model call failed; it holds no key and no lecturer code.
+  if (PLAN.custom && server) process.stderr.write(`server log:\n${server.log}\n`);
   process.exitCode = 1;
 } finally {
-  await stopServer(server);
+  if (server) await stopServer(server);
 }

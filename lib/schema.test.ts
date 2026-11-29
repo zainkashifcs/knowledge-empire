@@ -128,6 +128,7 @@ describe("question origin", () => {
     const withOrigin = (origin: unknown) => ({ ...valid(), questions: [{ ...question("q1", "interface"), origin }] });
     expect(CampaignSchema.safeParse(withOrigin("gemini-run")).success).toBe(true);
     expect(CampaignSchema.safeParse(withOrigin("claude-bank")).success).toBe(true);
+    expect(CampaignSchema.safeParse(withOrigin("openrouter-run")).success).toBe(true);
     expect(CampaignSchema.safeParse(valid()).success).toBe(true);
     expect(CampaignSchema.safeParse(withOrigin("human")).success).toBe(false);
     expect(CandidateSchema.safeParse({ ...question("q1", "interface"), origin: "gpt", verdict: { quoteFound: true, blindAnswerMatched: null }, status: "pending" }).success).toBe(false);
@@ -136,5 +137,13 @@ describe("question origin", () => {
   it("defaults an absent origin to gemini-run", () => {
     expect(originOf({})).toBe("gemini-run");
     expect(originOf({ origin: "claude-bank" })).toBe("claude-bank");
+    expect(originOf({ origin: "openrouter-run" })).toBe("openrouter-run");
+  });
+
+  it("lets a draft name the models an OpenRouter run reported, and keeps them through a parse", () => {
+    const draft = { id: "d", title: "T", source: { title: "S", attribution: "A" }, concepts: [], candidates: [] };
+    expect(DraftSchema.parse(draft)).not.toHaveProperty("models");
+    expect(DraftSchema.parse({ ...draft, models: { writer: "a/b", verifier: "c/d" } }).models).toEqual({ writer: "a/b", verifier: "c/d" });
+    expect(DraftSchema.safeParse({ ...draft, models: { verifier: "c/d" } }).success).toBe(false);
   });
 });

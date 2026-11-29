@@ -115,12 +115,15 @@ export function Evidence({ draft }: { draft: Draft }) {
   const stats = runStats(draft);
   const passedBoth = stats.lecturerRejected + stats.waiting + stats.approved;
   const banked = draft.candidates.filter((c) => originOf(c) === "claude-bank").length;
+  const routed = draft.candidates.filter((c) => originOf(c) === "openrouter-run").length;
+  const writer = draft.models?.writer ?? "a model";
   return (
     <details className="disclosure panel px-4 py-2 sm:px-6">
       <summary className="flex-wrap">
         <h2 className="text-lg">Evidence</h2>
         <span className="text-sm text-ink-soft">
-          {stats.generated} generated{banked > 0 && ` (${banked} written by Claude, not the pipeline)`}, {passedBoth} passed both checks,{" "}
+          {stats.generated} generated{banked > 0 && ` (${banked} written by Claude, not the pipeline)`}
+          {routed > 0 && ` (${routed} written by ${writer} through OpenRouter)`}, {passedBoth} passed both checks,{" "}
           {stats.approved} approved
         </span>
       </summary>
@@ -134,6 +137,13 @@ export function Evidence({ draft }: { draft: Draft }) {
             <span aria-hidden="true">✍ </span>
             {banked} of the {stats.generated} questions counted below were written by Claude as a reserve bank, not by the
             pipeline.
+          </p>
+        )}
+        {routed > 0 && (
+          <p className="max-w-prose text-sm font-bold" data-origin="openrouter-run">
+            <span aria-hidden="true">✍ </span>
+            {routed} of the {stats.generated} questions counted below were written by {writer} and answered blind by{" "}
+            {draft.models?.verifier ?? "a second model"}, both through OpenRouter.
           </p>
         )}
         <Funnel stats={stats} />

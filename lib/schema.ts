@@ -39,10 +39,11 @@ const questionFields = {
   sourceQuote: text,
   sourcePage: z.number().int().min(1),
   // Who wrote the question. Absent means "gemini-run"; read it through originOf.
-  origin: z.enum(["gemini-run", "claude-bank"]).optional(),
+  // "openrouter-run" is a pipeline run answered through OpenRouter, whichever model wrote it (the draft's models name it).
+  origin: z.enum(["gemini-run", "claude-bank", "openrouter-run"]).optional(),
 };
 
-export type Origin = "gemini-run" | "claude-bank";
+export type Origin = "gemini-run" | "claude-bank" | "openrouter-run";
 /** A question's origin, with the default for files written before the field existed. */
 export const originOf = (question: { origin?: Origin }): Origin => question.origin ?? "gemini-run";
 
@@ -185,6 +186,8 @@ export const DraftSchema = z.object({
   source: SourceSchema,
   concepts: z.array(ConceptSchema).max(MAX_CONCEPTS),
   candidates: z.array(CandidateSchema),
+  // The models that answered an OpenRouter run, as its responses named them. Absent for a Gemini run or a bank.
+  models: z.object({ writer: text, verifier: text.optional() }).optional(),
 }).superRefine((draft, ctx) => {
   // Same rule as a campaign: a draft can arrive as a file, and a forward link could never be unticked.
   const seen = new Set<string>();

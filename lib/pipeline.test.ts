@@ -162,6 +162,32 @@ describe("generateQuestions", () => {
     });
   });
 
+  it("stamps no origin by default, and the provider's origin on every candidate and verdict when it has one", async () => {
+    const plain = await run(queue);
+    expect(ofType(plain, "candidate").every((e) => !("origin" in e.candidate))).toBe(true);
+    const events: PipelineEvent[] = [];
+    for await (const event of generateQuestions(new Uint8Array([1]), queue, { ...deps, origin: "openrouter-run" })) events.push(event);
+    const stamped = [...ofType(events, "candidate"), ...ofType(events, "verdict")];
+    expect(stamped).toHaveLength(5);
+    expect(stamped.every((e) => e.candidate.origin === "openrouter-run")).toBe(true);
+  });
+
+  it("records the model, tokens and cost a provider reports for each call, in place of the role's name", async () => {
+    const info = (model: string) => ({ via: "openrouter" as const, model, requested: model, attempts: 1, promptTokens: 10, completionTokens: 5, costUsd: 0.001 });
+    const reporting: CallModel = async (request) => {
+      request.onResult?.(info(request.model === GENERATOR_MODEL ? "writer/model" : "verifier/model"));
+      return fakeModel(request);
+    };
+    const events: PipelineEvent[] = [];
+    for await (const event of generateQuestions(new Uint8Array([1]), queue, { ...deps, callModel: reporting })) events.push(event);
+    const done = events.at(-1);
+    expect(done).toMatchObject({ type: "done", calls: [{ ...info("writer/model"), ms: expect.any(Number) }, { ...info("verifier/model"), ms: expect.any(Number) }] });
+    expect(PipelineEventSchema.parse(done)).toEqual(done);
+    const outline = await outlineLecture(new Uint8Array([1]), "Interfaces", PAGES, reporting);
+    expect(outline.call).toEqual({ ...info("writer/model"), ms: expect.any(Number) });
+    expect(await outlineLecture(new Uint8Array([1]), "Interfaces", PAGES, fakeModel)).not.toHaveProperty("call");
+  });
+
   it("numbers candidate ids from startIndex so a later batch never reuses one", async () => {
     const events = await run({ ...queue, startIndex: 7 });
     expect(ofType(events, "candidate").map((e) => e.candidate.id)).toEqual(["queue-7", "queue-8", "queue-9"]);

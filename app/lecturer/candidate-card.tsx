@@ -4,7 +4,8 @@ import { rejectedByChecks } from "@/lib/review";
 import { originOf, type Candidate } from "@/lib/schema";
 
 /** `hints` are advisory (lib/item-flags.ts): they never block approval, they tell the lecturer where to look. */
-type Props = { candidate: Candidate; checking: boolean; hints?: readonly ItemFlag[]; children?: ReactNode };
+/** `writer` is the model an OpenRouter run's responses named (the draft's models), shown on its questions. */
+type Props = { candidate: Candidate; checking: boolean; hints?: readonly ItemFlag[]; writer?: string; children?: ReactNode };
 
 function Badge({ icon, children }: { icon: string; children: string }) {
   return (
@@ -65,7 +66,7 @@ function Details({ candidate }: { candidate: Candidate }) {
   );
 }
 
-export function CandidateCard({ candidate, checking, hints = [], children }: Props) {
+export function CandidateCard({ candidate, checking, hints = [], writer, children }: Props) {
   const { verdict } = candidate;
   const blind = blindBadge(verdict.blindAnswerMatched, candidate.status, checking);
   const rejected = candidate.status === "rejected";
@@ -84,6 +85,11 @@ export function CandidateCard({ candidate, checking, hints = [], children }: Pro
       {originOf(candidate) === "claude-bank" && (
         <p className="text-sm font-bold" data-origin="claude-bank">
           <span aria-hidden="true">✍ </span>Written by Claude, not by the pipeline
+        </p>
+      )}
+      {originOf(candidate) === "openrouter-run" && (
+        <p className="text-sm font-bold" data-origin="openrouter-run">
+          <span aria-hidden="true">✍ </span>Written by {writer ?? "a model"} through OpenRouter
         </p>
       )}
       {correct && (
