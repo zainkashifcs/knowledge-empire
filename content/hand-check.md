@@ -106,3 +106,7 @@ blind guess. Approving three questions per hex slows this slightly; it does not 
 
 "Cleared" therefore means "answered one question right once". Say that on stage rather than
 "proved understanding".
+
+29 November 2026, region 2: `ods-background.campaign.json` was approved in bulk. Warith Kolawole approved
+all 35 questions that had passed both checks, and an agent recorded that on the lecturer page on his
+instruction. Nobody has reviewed those questions one by one, and nothing above covers them.
