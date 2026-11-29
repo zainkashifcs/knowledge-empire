@@ -25,6 +25,9 @@ namespace KnowledgeEmpire.Game
         public GameObject blobShadow = null!;
         public GameObject selectionCursor = null!;
 
+        [Header("Screens")]
+        public QuestionPanel questionPanel = null!;
+
         [Header("Diorama")]
         public GameObject ground = null!;
         public GameObject backdrop = null!;

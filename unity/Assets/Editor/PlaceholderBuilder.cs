@@ -39,11 +39,12 @@ namespace KnowledgeEmpire.EditorTools
             set.backdrop = PlaceholderWorldPrefabs.Backdrop(look);
             set.dust = PlaceholderWorldPrefabs.Dust(look);
             set.props = PlaceholderWorldPrefabs.Props(look);
+            set.questionPanel = PanelPrefab.Build(pixel, regular, bold);
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
             MapSceneBuilder.Build(SetPath);
             AssetDatabase.SaveAssets();
-            return $"Built {set.props.Length + 15} prefabs, the PlaceholderSet and {MapSceneBuilder.ScenePath}.";
+            return $"Built {set.props.Length + 16} prefabs, the PlaceholderSet and {MapSceneBuilder.ScenePath}.";
         }
 
         private static PlaceholderSet LoadOrCreateSet()

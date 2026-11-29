@@ -1,4 +1,5 @@
-// Loads the bundled campaign and this device's progress, shows the map, and records attempts.
+// Loads the bundled campaign and this device's progress, shows the map, and keeps the attempt log.
+// Saving and showing are separate: an answer is saved at once, the map catches up when told to.
 using System;
 using System.IO;
 using KnowledgeEmpire.Core;
@@ -9,8 +10,10 @@ namespace KnowledgeEmpire.Game
     public sealed class Bootstrap : MonoBehaviour
     {
         [SerializeField] private MapView map = null!;
+        [SerializeField] private CampaignHeader header = null!;
 
         private ProgressStore? _store;
+        private int _shownAttempts;
 
         public Campaign? Campaign { get; private set; }
         public Progress? Progress { get; private set; }
@@ -30,22 +33,53 @@ namespace KnowledgeEmpire.Game
             foreach (var concept in Campaign.Concepts) Debug.Log($"{concept.Id}: {states[concept.Id]}");
             map.TileChosen += id => Debug.Log($"TileChosen: {id}");
             map.Show(Campaign, Progress);
+            _shownAttempts = Progress.Attempts.Count;
+            header.Show(Campaign);
         }
 
-        /// <summary>Appends an attempt to the log, saves it, and lets the map animate the result. M3 calls this.</summary>
+        /// <summary>Appends an attempt, saves it and shows it on the map at once (the Editor hooks use this).</summary>
         public void RecordAttempt(Attempt attempt)
         {
-            if (Progress == null || _store == null) return;
-            Progress = ProgressRules.RecordAttempt(Progress, attempt);
+            if (Progress == null) return;
+            Save(ProgressRules.RecordAttempt(Progress, attempt));
+            ShowOnMap();
+        }
+
+        /// <summary>Makes the given progress the log and writes it to disk. The map does not change until ShowOnMap.</summary>
+        public void Save(Progress progress)
+        {
+            Progress = progress;
             try
             {
-                _store.Save(Progress);
+                _store?.Save(progress);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 Debug.LogError($"Progress could not be saved: {e.Message}");
             }
+        }
+
+        /// <summary>Lets the map animate any attempts it has not shown yet. A marked explanation alone changes nothing on the map.</summary>
+        public void ShowOnMap()
+        {
+            if (Progress == null || Progress.Attempts.Count == _shownAttempts) return;
+            _shownAttempts = Progress.Attempts.Count;
             map.Apply(Progress);
+        }
+
+        /// <summary>Writes the escalation file the web page's "Export for your lecturer" button produces; null if the disk refused.</summary>
+        public string? ExportEscalations()
+        {
+            if (Progress == null || _store == null) return null;
+            try
+            {
+                return _store.ExportEscalations(Progress);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Debug.LogError($"Escalations could not be saved: {e.Message}");
+                return null;
+            }
         }
 
 #if UNITY_EDITOR
@@ -56,6 +90,9 @@ namespace KnowledgeEmpire.Game
             Progress = ProgressRules.EmptyProgress(Campaign.Id);
             _store.Save(Progress);
             map.Show(Campaign, Progress);
+            _shownAttempts = 0;
+            _shownAttempts = Progress.Attempts.Count;
+            header.Show(Campaign);
         }
 #endif
 

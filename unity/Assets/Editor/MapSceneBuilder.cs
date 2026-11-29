@@ -49,8 +49,18 @@ namespace KnowledgeEmpire.EditorTools
             var input = map.AddComponent<MapInput>();
             Wire(input, "map", mapView);
             Wire(input, "view", view);
-            Wire(map.AddComponent<Bootstrap>(), "map", mapView);
-            CaptionCanvas(mapView, pixel, regular, bold);
+            var boot = map.AddComponent<Bootstrap>();
+            Wire(boot, "map", mapView);
+            var (canvas, caption) = CaptionCanvas(mapView, pixel, regular, bold);
+            Wire(boot, "header", Header(canvas, pixel, regular));
+            var loop = map.AddComponent<QuestionLoop>();
+            Wire(loop, "boot", boot);
+            Wire(loop, "map", mapView);
+            Wire(loop, "mapInput", input);
+            Wire(loop, "caption", caption);
+            Wire(loop, "set", set);
+            Wire(loop, "canvas", canvas);
+            EventSystem();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -122,7 +132,39 @@ namespace KnowledgeEmpire.EditorTools
             return component;
         }
 
-        private static void CaptionCanvas(MapView map, TMP_FontAsset pixel, TMP_FontAsset regular, TMP_FontAsset bold)
+        // Mouse clicks on the panel go through uGUI; keys are read by the panel itself, so the module's
+        // own move, submit and cancel actions are cleared and can never act a second time.
+        private static void EventSystem()
+        {
+            var go = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem));
+            var module = go.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            module.move = null;
+            module.submit = null;
+            module.cancel = null;
+        }
+
+        private static CampaignHeader Header(Transform canvas, TMP_FontAsset pixel, TMP_FontAsset regular)
+        {
+            var panel = new GameObject("Campaign Header", typeof(RectTransform), typeof(Image));
+            panel.transform.SetParent(canvas, false);
+            var rect = panel.GetComponent<RectTransform>();
+            // Top right, so the question panel can use the whole left side.
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-18f, -12f);
+            rect.sizeDelta = new Vector2(460f, 84f);
+            panel.GetComponent<Image>().color = new Color(0.07f, 0.06f, 0.05f, 0.8f);
+            var title = UiText("Title", panel.transform, pixel, 22f, new Vector2(14f, -6f), Color.white);
+            var source = UiText("Source", panel.transform, regular, 16f, new Vector2(14f, -34f), new Color(0.9f, 0.9f, 0.9f));
+            var sample = UiText("Sample", panel.transform, regular, 15f, new Vector2(14f, -56f), new Color(1f, 0.83f, 0.45f));
+            sample.text = "This is a sample campaign with placeholder questions.";
+            var header = panel.AddComponent<CampaignHeader>();
+            Wire(header, "title", title);
+            Wire(header, "source", source);
+            Wire(header, "sample", sample);
+            return header;
+        }
+
+        private static (Transform Canvas, GameObject Caption) CaptionCanvas(MapView map, TMP_FontAsset pixel, TMP_FontAsset regular, TMP_FontAsset bold)
         {
             var canvasGo = new GameObject("Caption Canvas", typeof(Canvas), typeof(CanvasScaler));
             canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -147,6 +189,7 @@ namespace KnowledgeEmpire.EditorTools
             Wire(caption, "map", map);
             Wire(caption, "title", title);
             Wire(caption, "state", state);
+            return (canvasGo.transform, panel);
         }
 
         private static TextMeshProUGUI UiText(string name, Transform parent, TMP_FontAsset font, float size, Vector2 topLeft, Color color)

@@ -188,7 +188,9 @@ namespace KnowledgeEmpire.Game
             foreach (var id in unfogged) _tiles[id].SetState(now[id], animate: true);
             if (unfogged.Length > 0) yield return new WaitForSeconds(0.8f);
             yield return WalkScholar(walk);
-            Select(ScholarOn != null && Selection.IsPlayable(now[ScholarOn]) ? ScholarOn : Selection.Initial(_campaign!, now, null));
+            // The selection follows the scholar only after a walk; otherwise it stays where the student left it.
+            var keep = walk.Tiles.Count < 2 && Selected != null && Selection.IsPlayable(now[Selected]);
+            Select(keep ? Selected : ScholarOn != null && Selection.IsPlayable(now[ScholarOn]) ? ScholarOn : Selection.Initial(_campaign!, now, null));
             _playing = null;
         }
 

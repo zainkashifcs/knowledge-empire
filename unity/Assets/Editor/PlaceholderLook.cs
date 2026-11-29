@@ -31,7 +31,7 @@ namespace KnowledgeEmpire.EditorTools
             look.Cloud = PlaceholderMaterials.Unlit("fog-cloud", PlaceholderArt.Cloud(), new Color(0.84f, 0.88f, 0.95f, 0.78f), transparent: true, queueOffset: -50);
             look.Shadow = PlaceholderMaterials.Unlit("blob-shadow", PlaceholderArt.BlobShadow(), white, transparent: true, queueOffset: -10);
             look.Cursor = PlaceholderMaterials.Unlit("selection-cursor", PlaceholderArt.Ring(), new Color(2.2f, 1.8f, 0.6f, 1f), transparent: true, queueOffset: -5);
-            look.Plate = PlaceholderMaterials.Overlay("label-plate", null, new Color(0.07f, 0.06f, 0.05f, 0.58f), 3998);
+            look.Plate = PlaceholderMaterials.Overlay("label-plate", PanelArt.LabelPlate(), Color.white, 3998);
             look.Mote = PlaceholderMaterials.Unlit("dust-mote", PlaceholderArt.Mote(), new Color(1f, 0.9f, 0.7f, 0.6f), transparent: true, additive: true);
             look.Icons = states.Select(s => PlaceholderMaterials.Overlay($"icon-{s}", PlaceholderArt.Icon(s), white, 4001)).ToArray();
             return look;

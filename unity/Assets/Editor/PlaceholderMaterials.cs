@@ -73,6 +73,14 @@ namespace KnowledgeEmpire.EditorTools
             return Save(name, m);
         }
 
+        /// <summary>A copy of a font's material with its strokes dilated (TextMeshPro _FaceDilate, -1 to 1).</summary>
+        public static Material TextVariant(string name, Material fontMaterial, float dilate)
+        {
+            var m = new Material(fontMaterial);
+            m.SetFloat("_FaceDilate", dilate);
+            return Save(name, m);
+        }
+
         private static Material Save(string name, Material fresh)
         {
             System.IO.Directory.CreateDirectory(Folder);

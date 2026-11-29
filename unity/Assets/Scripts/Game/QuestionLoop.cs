@@ -1,0 +1,159 @@
+// Choosing a tile opens its next question. Every answer is saved at once; a right answer reaches the
+// map only when the panel closes, so the clear plays in view. The map ignores keys while the panel is up.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using KnowledgeEmpire.Core;
+using UnityEngine;
+
+namespace KnowledgeEmpire.Game
+{
+    public sealed class QuestionLoop : MonoBehaviour
+    {
+        [SerializeField] private Bootstrap boot = null!;
+        [SerializeField] private MapView map = null!;
+        [SerializeField] private MapInput mapInput = null!;
+        [Tooltip("The map's caption; hidden while the panel, which shows its own key hints, is open.")]
+        [SerializeField] private GameObject caption = null!;
+        [SerializeField] private PlaceholderSet set = null!;
+        [SerializeField] private Transform canvas = null!;
+
+        private QuestionPanel? _panel;
+        private QuestionSession? _session;
+        private string? _escalationFile;
+        private int _seed = Environment.TickCount;
+
+        public QuestionSession? Session => _session;
+        public QuestionPanel? Panel => _panel;
+
+        private void Start()
+        {
+            _panel = Instantiate(set.questionPanel, canvas);
+            _panel.Hide();
+            map.TileChosen += Open;
+        }
+
+        private void Open(string conceptId)
+        {
+            if (boot.Campaign == null || boot.Progress == null || _panel == null || _panel.IsOpen) return;
+            var session = Questions.Open(boot.Campaign, conceptId, boot.Progress, _seed++);
+            if (session == null) return;
+            mapInput.enabled = false;
+            caption.SetActive(false);
+            _escalationFile = null;
+            Render(session);
+        }
+
+        private void Render(QuestionSession session)
+        {
+            _session = session;
+            if (session.Asking is { } asking) RenderAsking(asking);
+            else if (session.Wrong is { } wrong) RenderWrong(wrong);
+            else if (session.Correct is { } correct) RenderCorrect(correct);
+        }
+
+        private void RenderAsking(AskingView view)
+        {
+            var buttons = new List<PanelButton>();
+            foreach (var option in view.Options) buttons.Add(new PanelButton(option.Text, () => Answer(option.Id)));
+            buttons.Add(new PanelButton("Back to the map", Close));
+            _panel!.Show(view.ConceptTitle, new[] { new PanelBlock(BlockKind.Prompt, view.Prompt) }, buttons, view.Options.Count, Close);
+        }
+
+        private void RenderWrong(WrongView view)
+        {
+            var blocks = new List<PanelBlock>
+            {
+                new(BlockKind.Heading, view.Heading),
+                new(BlockKind.Explanation, $"{view.YouChose}\n{view.WhyWrong}"),
+                new(BlockKind.Info, view.Status),
+                new(BlockKind.Info, view.WhereToLook),
+            };
+            if (view.Matched == null)
+            {
+                blocks.Add(new PanelBlock(BlockKind.Heading, "Was that your thinking?"));
+                _panel!.Show(view.ConceptTitle, blocks, new[]
+                {
+                    new PanelButton("Yes, that was my thinking", () => Check(true)),
+                    new PanelButton("No, something else", () => Check(false)),
+                    new PanelButton("Back to the map", Close),
+                }, 0, Close);
+                return;
+            }
+            blocks.Add(new PanelBlock(BlockKind.Info, view.Matched == true
+                ? "Thanks. Noted that this was your thinking."
+                : $"Your lecturer will see that this explanation did not match your thinking. A note for your lecturer was saved on this device: {_escalationFile ?? "(could not be saved)"}"));
+            _panel!.Show(view.ConceptTitle, blocks, new[]
+            {
+                new PanelButton("Try another question", Another),
+                new PanelButton("Back to the map", Close),
+            }, 0, Close);
+        }
+
+        private void RenderCorrect(CorrectView view)
+        {
+            var blocks = new[]
+            {
+                new PanelBlock(BlockKind.Heading, view.Heading),
+                new PanelBlock(BlockKind.Quote, $"“{view.Quote}”\n<size=85%>{view.SourceLine}. {view.ApprovedBy}</size>"),
+            };
+            _panel!.Show(view.ConceptTitle, blocks, new[] { new PanelButton("Continue", Close) }, 0, Close);
+        }
+
+        private void Answer(string optionId)
+        {
+            if (_session == null || boot.Progress == null) return;
+            var step = Questions.Answer(_session, boot.Progress, optionId, Now());
+            boot.Save(step.Progress);
+            // A wrong answer shows on the map at once (the tile turns contested); a right one waits for Continue.
+            if (step.Session.Stage == QuestionStage.Wrong) boot.ShowOnMap();
+            Render(step.Session);
+        }
+
+        private void Check(bool matched)
+        {
+            if (_session == null || boot.Progress == null) return;
+            var step = Questions.Check(_session, boot.Progress, matched, Now());
+            boot.Save(step.Progress);
+            if (!matched)
+            {
+                var path = boot.ExportEscalations();
+                _escalationFile = path == null ? null : Path.GetFileName(path);
+            }
+            Render(step.Session);
+        }
+
+        private void Another()
+        {
+            if (_session == null || boot.Campaign == null || boot.Progress == null) return;
+            var next = Questions.Another(boot.Campaign, _session, boot.Progress, _seed++);
+            if (next == null) Close();
+            else
+            {
+                _escalationFile = null;
+                Render(next);
+            }
+        }
+
+        /// <summary>Escape, "Back to the map" or "Continue". An unanswered question records nothing.</summary>
+        public void Close()
+        {
+            if (_panel == null || !_panel.IsOpen) return;
+            _panel.Hide();
+            _session = null;
+            caption.SetActive(true);
+            boot.ShowOnMap();
+            StartCoroutine(EnableMapNextFrame());
+        }
+
+        // The key that closed the panel must not also reach the map in the same frame.
+        private IEnumerator EnableMapNextFrame()
+        {
+            yield return null;
+            mapInput.enabled = true;
+        }
+
+        private static string Now() => DateTime.UtcNow.ToString("o");
+    }
+}

@@ -82,6 +82,20 @@ namespace KnowledgeEmpire.EditorTools
                 }
         }
 
+        /// <summary>Saves as a 9-slice UI sprite: `border` pixels on every side stay unstretched; each pixel shows `scale` UI pixels wide.</summary>
+        public Sprite SaveSprite(string assetPath, int border, float scale)
+        {
+            Save(assetPath, repeat: false);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(assetPath);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spriteBorder = new Vector4(border, border, border, border);
+            importer.spritePixelsPerUnit = 100f / scale;
+            importer.filterMode = FilterMode.Point;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
         /// <summary>Writes the PNG and imports it with point filtering, no mipmaps and no compression.</summary>
         public Texture2D Save(string assetPath, bool repeat)
         {

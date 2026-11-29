@@ -11,6 +11,7 @@ namespace KnowledgeEmpire.Game
         [SerializeField] private TextMeshProUGUI title = null!;
         [SerializeField] private TextMeshProUGUI state = null!;
 
+
         private void OnEnable() => map.SelectionChanged += Show;
 
         private void OnDisable() => map.SelectionChanged -= Show;
