@@ -1,0 +1,85 @@
+// Everything drawn for one concept: the tile, its label, and the state pieces (fog, lamp light,
+// contested marker, banner, rubble). Pieces are created from the PlaceholderSet when a state needs
+// them and removed when it no longer does, so the picture always follows the derived state.
+using KnowledgeEmpire.Core;
+using UnityEngine;
+
+namespace KnowledgeEmpire.Game
+{
+    internal sealed class TileVisuals
+    {
+        private readonly PlaceholderSet _set;
+        private GameObject? _light;
+        private GameObject? _marker;
+        private GameObject? _rubble;
+        private FogVolume? _fog;
+        private BannerRaise? _banner;
+
+        public TileVisuals(PlaceholderSet set, Concept concept, HexTile tile, TileLabel label, float radius)
+        {
+            _set = set;
+            Concept = concept;
+            Tile = tile;
+            Label = label;
+            Radius = radius;
+        }
+
+        public Concept Concept { get; }
+        public HexTile Tile { get; }
+        public TileLabel Label { get; }
+        public float Radius { get; }
+        public HexState State { get; private set; } = (HexState)(-1);
+
+        public Vector3 Centre => Tile.transform.position;
+
+        /// <summary>Where the scholar stands: the back half of the top, so the label in front never hides them.</summary>
+        public Vector3 StandPoint => new(Centre.x + 0.2f * Radius, Tile.TopY, Centre.z + 0.3f * Radius);
+
+        public void SetState(HexState state, bool animate)
+        {
+            var was = State;
+            State = state;
+            Tile.SetState(state);
+            Label.Set(Concept.Title, state);
+            // The label stands just in front of the tile, so it never hides the scholar or the banner on top,
+            // and its foot is above tile-top height, so the row in front can never cover its state word.
+            Label.transform.position = new Vector3(Centre.x, 0.42f, Centre.z - Radius - 0.15f);
+            SetFog(state == HexState.fogged, animate);
+            _light = Toggle(_light, state == HexState.open, _set.tileLight, new Vector3(0f, 1.1f, 0f));
+            _marker = Toggle(_marker, state == HexState.contested, _set.contestedMarker, new Vector3(-0.5f * Radius, 0f, 0.42f * Radius)); // back-left, clear of the scholar
+            _rubble = Toggle(_rubble, state == HexState.unavailable, _set.rubble, Vector3.zero);
+            SetBanner(state == HexState.cleared, animate && was != HexState.cleared);
+        }
+
+        private void SetFog(bool on, bool animate)
+        {
+            if (on && _fog == null) _fog = Object.Instantiate(_set.fog, Centre + Vector3.up * Tile.TopY, Quaternion.identity, Tile.transform.parent);
+            if (on || _fog == null) return;
+            if (animate) _fog.Lift();
+            else Object.Destroy(_fog.gameObject);
+            _fog = null;
+        }
+
+        private void SetBanner(bool on, bool animate)
+        {
+            if (!on)
+            {
+                if (_banner != null) Object.Destroy(_banner.gameObject);
+                _banner = null;
+                return;
+            }
+            if (_banner != null) return;
+            var at = new Vector3(Centre.x - 0.5f * Radius, Tile.TopY, Centre.z + 0.42f * Radius);
+            _banner = Object.Instantiate(_set.banner, at, Quaternion.identity, Tile.transform.parent);
+            _banner.Show(animate);
+        }
+
+        private GameObject? Toggle(GameObject? current, bool on, GameObject prefab, Vector3 offset)
+        {
+            if (on && current == null)
+                return Object.Instantiate(prefab, new Vector3(Centre.x, Tile.TopY, Centre.z) + offset, Quaternion.identity, Tile.transform.parent);
+            if (!on && current != null) Object.Destroy(current);
+            return on ? current : null;
+        }
+    }
+}

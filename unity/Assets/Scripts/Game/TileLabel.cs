@@ -1,0 +1,63 @@
+// The words on a tile: its title (or "?" while fogged) and a state icon beside the state word,
+// facing the camera, so a state never depends on colour or light alone.
+using KnowledgeEmpire.Core;
+using TMPro;
+using UnityEngine;
+
+namespace KnowledgeEmpire.Game
+{
+    public sealed class TileLabel : MonoBehaviour
+    {
+        [SerializeField] private TextMeshPro title = null!;
+        [SerializeField] private TextMeshPro stateWord = null!;
+        [SerializeField] private MeshRenderer icon = null!;
+        [Tooltip("One per HexState, in enum order.")]
+        [SerializeField] private Material[] icons = new Material[5];
+        [SerializeField] private Transform plate = null!;
+
+        private static readonly string[] Words = { "Unavailable", "Fogged", "Open", "Contested", "Cleared" };
+
+        public static string Word(HexState state) => Words[(int)state];
+
+        public void Set(string conceptTitle, HexState state)
+        {
+            title.text = state == HexState.fogged ? "?" : conceptTitle;
+            stateWord.text = Word(state);
+            icon.sharedMaterial = icons[(int)state];
+            var dim = state == HexState.unavailable || state == HexState.fogged;
+            title.alpha = dim ? 0.8f : 1f;
+            FitPlate();
+        }
+
+        /// <summary>Scales the whole label so its text is `emPixels` tall on a 720-pixel-high screen.</summary>
+        public void SizeFor(Camera view, float emPixels)
+        {
+            var distance = Vector3.Distance(view.transform.position, transform.position);
+            var unitsPer720Pixel = 2f * distance * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad) / 720f;
+            // A TextMeshPro em is a tenth of its font size in world units.
+            var scale = emPixels * unitsPer720Pixel / (0.1f * title.fontSize);
+            transform.localScale = Vector3.one * scale;
+        }
+
+        private void FitPlate()
+        {
+            title.ForceMeshUpdate();
+            stateWord.ForceMeshUpdate();
+            var wordWidth = stateWord.textBounds.size.x;
+            // The icon sits just left of the state word; the pair is centred under the title.
+            stateWord.transform.localPosition = new Vector3(0.45f, stateWord.transform.localPosition.y, 0f);
+            icon.transform.localPosition = new Vector3(0.45f - wordWidth / 2f - 0.55f, stateWord.transform.localPosition.y, 0f);
+            var width = Mathf.Max(title.textBounds.size.x, wordWidth + 1.4f) + 0.8f;
+            plate.localScale = new Vector3(width, plate.localScale.y, 1f);
+        }
+
+        private void LateUpdate()
+        {
+            // Upright and turned toward the camera about Y only, so it never leans back into its own tile.
+            var view = Camera.main;
+            if (view == null) return;
+            var flat = Vector3.ProjectOnPlane(view.transform.forward, Vector3.up);
+            if (flat.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.LookRotation(flat);
+        }
+    }
+}

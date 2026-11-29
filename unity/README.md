@@ -18,4 +18,10 @@ It exits 0 when every test passes and 8 when some fail. The NUnit report is writ
 - `progress-<campaign id>.json`: the attempt log, in the web app's `ProgressSchema` shape. A corrupt file is renamed to `*.corrupt-<time>` and play starts empty.
 - `escalations-<campaign id>.json`: written by `ProgressStore.ExportEscalations`, in the same shape as the web page's "Export for your lecturer" file.
 
+**Placeholders and the scene are generated.** Every texture, material, mesh and prefab in `Assets/Placeholders/`, the font assets and `Assets/Scenes/Map.unity` come from `Assets/Editor/PlaceholderBuilder.cs`. Rebuild with the menu *Knowledge Empire > Rebuild Placeholders and Scene*, or `unity command script eval --project-path unity -- --code 'return KnowledgeEmpire.EditorTools.PlaceholderBuilder.BuildAll();' --timeout 300000`. Game code gets art only through `Assets/Placeholders/PlaceholderSet.asset`; swap a prefab there. The modelled pieces come from the Blender kit in `Assets/Placeholders/Models/` (source `ArtSource/placeholders.blend`); their import settings are fixed by `Assets/Editor/KitImportSettings.cs`.
+
+**Controls:** arrows or WASD move the selection, Tab / Shift+Tab cycle playable tiles, Enter or Space choose (raises `MapView.TileChosen`), a click selects and chooses.
+
+**Editor-only hooks** (`KnowledgeEmpire.Game.EditorHooks`, not in builds), for `unity command script eval`: `UseSaveFolder(path)` and `UseCampaign(path)` before Play mode (kept until the Editor closes; `""` resets); in Play mode `AnswerSelected(true|false)`, `ResetProgress()`, `Move("Right")`, `Cycle(1)`, `Choose()`, `Describe()`.
+
 **Rule for contributors: no network calls.** No `UnityWebRequest`, `HttpClient`, sockets, analytics, cloud services or Unity Gaming Services packages. The client plays with the wifi off.

@@ -1,0 +1,34 @@
+// Every prefab the map draws, in one asset. Game code never loads art by path or name: swap a
+// prefab here (or point the scene at another PlaceholderSet) and nothing else changes.
+using UnityEngine;
+
+namespace KnowledgeEmpire.Game
+{
+    [CreateAssetMenu(menuName = "Knowledge Empire/Placeholder Set")]
+    public sealed class PlaceholderSet : ScriptableObject
+    {
+        [Header("Per tile")]
+        public HexTile tile = null!;
+        public TileLabel label = null!;
+        public FogVolume fog = null!;
+        public BannerRaise banner = null!;
+        public GameObject contestedMarker = null!;
+        public GameObject tileLight = null!;
+        public GameObject rubble = null!;
+
+        [Header("Between tiles")]
+        public RoadView road = null!;
+        public GameObject lampPost = null!;
+
+        [Header("Characters and cursor")]
+        public Scholar scholar = null!;
+        public GameObject blobShadow = null!;
+        public GameObject selectionCursor = null!;
+
+        [Header("Diorama")]
+        public GameObject ground = null!;
+        public GameObject backdrop = null!;
+        public GameObject dust = null!;
+        public GameObject[] props = new GameObject[0];
+    }
+}
