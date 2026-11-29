@@ -72,5 +72,11 @@ namespace KnowledgeEmpire.Game
         public GameObject? mine;
         [Tooltip("The small pennant on a tile ready to revisit.")]
         public GameObject? revisitMarker;
+
+        [Header("Scroll UI")]
+        [Tooltip("9-slice parchment body for the question panel, start screen and rival summary. When empty, the old paper frame stays.")]
+        public Sprite? scrollParchment;
+        [Tooltip("A wooden roller with end caps (a UI Image, 9-slice across its width).")]
+        public GameObject? scrollRoller;
     }
 }

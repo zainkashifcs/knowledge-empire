@@ -30,6 +30,7 @@ namespace KnowledgeEmpire.Game
         private void Start()
         {
             _panel = Instantiate(set.questionPanel, canvas);
+            _panel.UseScroll(set);
             _panel.Hide();
             map.TileChosen += Open;
         }

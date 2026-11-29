@@ -40,13 +40,25 @@ namespace KnowledgeEmpire.Game
         private int _numbered;
         private int _shownFrame = -1;
         private Action? _close;
+        private ScrollChrome? _scroll;
+        private bool _closing;
 
-        public bool IsOpen => gameObject.activeSelf;
+        public bool IsOpen => gameObject.activeSelf && !_closing;
+
+        /// <summary>Makes the panel a parchment scroll, placed below the rival status bar so that stays visible.</summary>
+        public void UseScroll(PlaceholderSet set)
+        {
+            if (set.scrollParchment == null || _scroll != null) return;
+            _scroll = ScrollChrome.Attach(frame, set, focusRing);
+            frame.anchoredPosition = new Vector2(frame.anchoredPosition.x, -100f);
+        }
         public int Focus => _focus;
 
         /// <summary>Replaces everything on the panel. The first `numbered` buttons answer to the number keys.</summary>
         public void Show(string heading, IReadOnlyList<PanelBlock> blocks, IReadOnlyList<PanelButton> buttons, int numbered, Action close, int focus = 0)
         {
+            if (_closing) _scroll?.Unroll();
+            _closing = false;
             gameObject.SetActive(true);
             _close = close;
             _numbered = numbered;
@@ -67,7 +79,10 @@ namespace KnowledgeEmpire.Game
         public void Hide()
         {
             _close = null;
-            gameObject.SetActive(false);
+            if (_scroll == null || !gameObject.activeSelf || _shownFrame < 0 || Motion.Reduced) { gameObject.SetActive(false); return; }
+            // Closed at once for input (IsOpen is false now); the scroll only finishes rolling up.
+            _closing = true;
+            _scroll.RollUp(() => { _closing = false; gameObject.SetActive(false); });
         }
 
         private void AddBlock(PanelBlock block)
@@ -99,7 +114,7 @@ namespace KnowledgeEmpire.Game
         private void Update()
         {
             // The key that opened or changed the panel must not also act on it.
-            if (Time.frameCount == _shownFrame || Keyboard.current == null) return;
+            if (_closing || Time.frameCount == _shownFrame || Keyboard.current == null) return;
             var keys = Keyboard.current;
             if (keys.escapeKey.wasPressedThisFrame) { _close?.Invoke(); return; }
             if (keys.upArrowKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame || keys.leftArrowKey.wasPressedThisFrame || keys.aKey.wasPressedThisFrame) SetFocus((_focus - 1 + _buttons.Count) % Math.Max(1, _buttons.Count));
@@ -132,7 +147,7 @@ namespace KnowledgeEmpire.Game
         // Very long questions shrink the whole panel rather than run off the bottom of the screen.
         private void FitOnScreen()
         {
-            var available = ((RectTransform)transform).rect.height + frame.anchoredPosition.y - 18f;
+            var available = ((RectTransform)transform).rect.height + frame.anchoredPosition.y - 18f - (_scroll != null ? 24f : 0f); // room for the bottom roller
             var height = frame.rect.height;
             var scale = height > available && height > 0f ? available / height : 1f;
             frame.localScale = new Vector3(scale, scale, 1f);

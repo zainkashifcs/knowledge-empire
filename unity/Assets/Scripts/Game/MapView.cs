@@ -260,7 +260,8 @@ namespace KnowledgeEmpire.Game
                 TerrainBuilder.Build(set, _world!, _grid!, _terrain, CellTop, campaign.Id);
                 Instantiate(set.dust, new Vector3(bounds.center.x, 0.8f, bounds.center.z), Quaternion.identity, _world);
             }
-            foreach (var tile in _tiles.Values) tile.Label.SizeFor(view, titleEmPixels);
+            // Compact labels: about 0.8 of the old em (titles still about 20 px tall) on a shorter plate.
+            foreach (var tile in _tiles.Values) tile.Label.SizeFor(view, titleEmPixels * 0.8f);
             FocusOn(bounds.center);
         }
 

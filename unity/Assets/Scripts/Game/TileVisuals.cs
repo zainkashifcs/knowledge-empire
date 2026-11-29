@@ -45,6 +45,7 @@ namespace KnowledgeEmpire.Game
             if (Upgrade == null) return;
             Upgrade.Set(tier, animate);
             ShowLabel();
+            PlaceBanner();
         }
 
         private void ShowLabel()
@@ -60,9 +61,9 @@ namespace KnowledgeEmpire.Game
             State = state;
             Tile.SetState(state);
             ShowLabel();
-            // The label stands just in front of the tile, so it never hides the scholar or the banner on top,
-            // and its foot is above tile-top height, so the row in front can never cover its state word.
-            Label.transform.position = new Vector3(Centre.x, Centre.y + 0.42f, Centre.z - Radius - 0.15f);
+            // The label hangs at the tile's front edge with its top at tile-top height, so the tile and its
+            // building show above it. It draws over everything, so nothing in front can cover it.
+            Label.transform.position = new Vector3(Centre.x, Tile.TopY - Label.TopHeight + 0.06f, Centre.z - Radius - 0.05f);
             SetFog(state == HexState.fogged, animate);
             _light = Toggle(_light, state == HexState.open, _set.tileLight, new Vector3(0f, 1.1f, 0f));
             _marker = Toggle(_marker, state == HexState.contested, _set.contestedMarker, new Vector3(-0.5f * Radius, 0f, 0.42f * Radius)); // back-left, clear of the scholar
@@ -92,6 +93,16 @@ namespace KnowledgeEmpire.Game
             var at = new Vector3(Centre.x - 0.5f * Radius, Tile.TopY, Centre.z + 0.42f * Radius);
             _banner = Object.Instantiate(_set.banner, at, Quaternion.identity, Tile.transform.parent);
             _banner.Show(animate);
+            PlaceBanner();
+        }
+
+        // On a town hall the banner flies small from the hall's mast instead of standing over the roof.
+        private void PlaceBanner()
+        {
+            if (_banner == null) return;
+            var mast = Upgrade?.MastTop;
+            _banner.transform.position = mast ?? new Vector3(Centre.x - 0.5f * Radius, Tile.TopY, Centre.z + 0.42f * Radius);
+            _banner.transform.localScale = Vector3.one * (mast == null ? 1f : 0.4f);
         }
 
         private GameObject? Toggle(GameObject? current, bool on, GameObject prefab, Vector3 offset)

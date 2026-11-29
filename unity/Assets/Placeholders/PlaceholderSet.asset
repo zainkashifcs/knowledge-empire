@@ -88,3 +88,5 @@ MonoBehaviour:
   dock: {fileID: 4228053379178563952, guid: 95a37d8d5b9c8a44aa4a4c7c53f3ca91, type: 3}
   mine: {fileID: 4956968159788274602, guid: 3fd915b37b757ee4c8e69191e494682a, type: 3}
   revisitMarker: {fileID: 6212939371229730394, guid: ad4960a6e5f076640b48a27101daca47, type: 3}
+  scrollParchment: {fileID: 21300000, guid: b5e3783ce3ef6ee47b2c2013d8490369, type: 3}
+  scrollRoller: {fileID: 8670515858032070623, guid: 8969cfb6d9d0a6849a5e47983eec92e0, type: 3}

@@ -110,6 +110,9 @@ namespace KnowledgeEmpire.Game
                 $"{shown}{more}\n\n" +
                 "Put a valid campaign.json (the file the lecturer page publishes) here and start again:\n" +
                 path;
+            // Fully opaque, so nothing behind the message shows through.
+            var veil = problemScreen.GetComponent<UnityEngine.UI.Image>();
+            if (veil != null) veil.color = new Color(veil.color.r, veil.color.g, veil.color.b, 1f);
             problemScreen.SetActive(true);
         }
 

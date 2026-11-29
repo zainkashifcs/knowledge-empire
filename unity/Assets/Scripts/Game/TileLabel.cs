@@ -15,6 +15,8 @@ namespace KnowledgeEmpire.Game
         [SerializeField] private Material[] icons = new Material[5];
         [SerializeField] private Transform plate = null!;
 
+        private const float PlateTop = 1.92f; // the compact plate's top edge, in label units
+
         private static readonly string[] Words = { "Unavailable", "Fogged", "Open", "Contested", "Cleared" };
 
         public static string Word(HexState state) => Words[(int)state];
@@ -42,8 +44,15 @@ namespace KnowledgeEmpire.Game
             transform.localScale = Vector3.one * scale;
         }
 
+        /// <summary>World height of the plate's top edge above the label's origin.</summary>
+        public float TopHeight => PlateTop * transform.localScale.y;
+
+        // A compact plate: the title and the state row close together, so the tile and its building show above it.
         private void FitPlate()
         {
+            title.transform.localPosition = new Vector3(0f, 1.5f, 0f);
+            stateWord.transform.localPosition = new Vector3(stateWord.transform.localPosition.x, 0.55f, 0f);
+            plate.localPosition = new Vector3(0f, 1.02f, 0.03f);
             title.ForceMeshUpdate();
             stateWord.ForceMeshUpdate();
             var wordWidth = stateWord.textBounds.size.x;
@@ -51,7 +60,7 @@ namespace KnowledgeEmpire.Game
             stateWord.transform.localPosition = new Vector3(0.45f, stateWord.transform.localPosition.y, 0f);
             icon.transform.localPosition = new Vector3(0.45f - wordWidth / 2f - 0.55f, stateWord.transform.localPosition.y, 0f);
             var width = Mathf.Max(title.textBounds.size.x, wordWidth + 1.4f) + 0.8f;
-            plate.localScale = new Vector3(width, plate.localScale.y, 1f);
+            plate.localScale = new Vector3(width, PlateTop - 0.12f, 1f);
         }
 
         private void LateUpdate()

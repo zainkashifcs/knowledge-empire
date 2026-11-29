@@ -33,6 +33,9 @@ namespace KnowledgeEmpire.Game
 
         public Tier Current { get; private set; }
 
+        /// <summary>The top of the town hall's mast (from the modeller's note), where the banner flies; null below Town hall.</summary>
+        public Vector3? MastTop => Current == Tier.townHall ? _top() + new Vector3(0f, 0f, 0.55f) + new Vector3(0.675f, 1.27f, -0.17f) : null;
+
         public void Set(Tier tier, bool animate)
         {
             if (tier == Current) return;

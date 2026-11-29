@@ -33,6 +33,7 @@ namespace KnowledgeEmpire.Game
             while (boot.Campaign == null) yield return null;
             _saved = new RivalStore(Bootstrap.SaveFolder()).Load(boot.Campaign.Id);
             _panel = Instantiate(set.questionPanel, canvas);
+            _panel.UseScroll(set);
             Render(0);
         }
 

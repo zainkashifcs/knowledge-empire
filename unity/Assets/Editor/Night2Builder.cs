@@ -199,6 +199,57 @@ namespace KnowledgeEmpire.EditorTools
             return $"Props: {prefabs.Length} kinds, bird, cloud shadows, chimney smoke; PlaceholderSet updated.";
         }
 
+        // Scroll UI: a 9-slice parchment body with a darker deckled edge and a wooden roller with end caps,
+        // both drawn here. Touches no existing prefab: the panels apply the scroll at runtime from PlaceholderSet.
+        // Menu: Knowledge Empire > Night 2 > Build Scroll.
+        // CLI: unity command script eval --project-path unity -- --code 'return KnowledgeEmpire.EditorTools.Night2Builder.BuildScroll();' --timeout 120000
+        [MenuItem("Knowledge Empire/Night 2/Build Scroll")]
+        public static void BuildScrollFromMenu() => Debug.Log(BuildScroll());
+
+        public static string BuildScroll()
+        {
+            // The body is nearly flat (+-1.5%), so text on it keeps the contrast measured against #F4EBD3.
+            const int size = 32;
+            var random = new System.Random(5);
+            var body = PixelCanvas.Hex("f4ebd3");
+            var parchment = new PixelCanvas(size, size);
+            parchment.Fill((x, y) =>
+            {
+                var edge = Mathf.Min(Mathf.Min(x, y), Mathf.Min(size - 1 - x, size - 1 - y));
+                var deckle = 2 + (HashOf(x, y) % 3);
+                if (edge < 1) return new Color32(0, 0, 0, 0);
+                if (edge < deckle) return Vary(PixelCanvas.Hex("c2a874"), random, 0.05f);
+                if (edge < deckle + 2) return Vary(PixelCanvas.Hex("e3d4ad"), random, 0.03f);
+                return Vary(body, random, 0.015f);
+            });
+            var parchmentSprite = parchment.SaveSprite("Assets/Placeholders/Textures/scroll-parchment.png", 8, 3f);
+
+            var roller = new PixelCanvas(48, 13);
+            var wood = new[] { "4a2e16", "6b4322", "8a5a30", "a8743f", "b98450", "a8743f", "9a6a38", "8a5a30", "7a4f2a", "6b4322", "5a3a1e", "4a2e16", "3a2412" };
+            roller.Fill((x, y) =>
+            {
+                if (x < 6 || x > 41) return (x is 2 or 45) ? PixelCanvas.Hex("d9b25a") : PixelCanvas.Hex(y is 0 or 12 ? "2a1a0c" : "3a2414"); // end caps with a brass ring
+                return Vary(PixelCanvas.Hex(wood[y]), random, 0.03f);
+            });
+            var rollerSprite = roller.SaveSprite("Assets/Placeholders/Textures/scroll-roller.png", 6, 2f);
+            var rollerRoot = new GameObject("ScrollRoller", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            var image = rollerRoot.GetComponent<UnityEngine.UI.Image>();
+            image.sprite = rollerSprite;
+            image.type = UnityEngine.UI.Image.Type.Sliced;
+            image.raycastTarget = false;
+            var rollerPrefab = PlaceholderPrefabs.Save<GameObject>(rollerRoot);
+
+            var set = AssetDatabase.LoadAssetAtPath<PlaceholderSet>(PlaceholderBuilder.SetPath);
+            var so = new SerializedObject(set);
+            so.FindProperty("scrollParchment").objectReferenceValue = parchmentSprite;
+            so.FindProperty("scrollRoller").objectReferenceValue = rollerPrefab;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            return "Scroll: parchment sprite, roller prefab; PlaceholderSet updated.";
+        }
+
+        private static int HashOf(int x, int y) => (int)(KnowledgeEmpire.Core.HexLayout.SeedOf($"{x},{y}") % 1000);
+
         // Tile upgrades: the night-2 kit's camp, village and town hall, a dock and a mine entrance (copied in from
         // ArtSource/night2), label icons for the three tiers, and the "ready to revisit" pennant. New assets and
         // new PlaceholderSet fields only. Menu: Knowledge Empire > Night 2 > Build Tiers.
@@ -208,18 +259,19 @@ namespace KnowledgeEmpire.EditorTools
 
         public static string BuildTiers()
         {
-            GameObject Kit(string model, string name)
+            GameObject Kit(string model, string name, float turn = 0f)
             {
                 CopyKitModel(model);
                 var root = new GameObject(name);
                 var body = new GameObject("Body").transform;
                 body.SetParent(root.transform, false);
+                body.localRotation = Quaternion.Euler(0f, turn, 0f);
                 PlaceholderKit.Model(model, body, KitMaterial(model, false), Vector3.zero, 1f);
                 return PlaceholderPrefabs.Save<GameObject>(root);
             }
             var tiers = new[] { Kit("tier1_camp", "TierCamp"), Kit("tier2_village", "TierVillage"), Kit("tier3_town_hall", "TierTownHall") };
             var dock = Kit("dock_small", "Dock");
-            var mine = Kit("mine_entrance", "MineEntrance");
+            var mine = Kit("mine_entrance", "MineEntrance", 180f); // its timber front came out facing away from the camera
             var icons = new[] { "camp", "village", "town-hall" }.Select((name, k) => PlaceholderMaterials.Overlay($"icon-tier-{name}", TierIcon(k), Color.white, 4001)).ToArray();
 
             var pole = PlaceholderMaterials.Lit("revisit-pole", null, new Color(0.45f, 0.3f, 0.18f));

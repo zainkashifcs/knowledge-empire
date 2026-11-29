@@ -44,12 +44,30 @@ namespace KnowledgeEmpire.Game
             _save = save;
             _elapsed = save.ElapsedSeconds;
             statusBar.SetActive(true);
+            ScrollSummary();
             _sprite = Instantiate(set.rivalScholar, transform);
             AboveFog(_sprite.gameObject);
             Instantiate(set.blobShadow, _sprite.transform);
             Persist();
             Refresh(animate: false);
         }
+
+        // The end-of-game summary becomes a parchment scroll under the status bar, dark ink on parchment.
+        private void ScrollSummary()
+        {
+            if (set.scrollParchment == null || _summaryScrolled) return;
+            _summaryScrolled = true;
+            var rect = (RectTransform)summary.transform;
+            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, -100f);
+            rect.sizeDelta = new Vector2(rect.sizeDelta.x, 96f); // room for both lines in bold
+            summaryText.rectTransform.sizeDelta = new Vector2(summaryText.rectTransform.sizeDelta.x, 88f);
+            ScrollChrome.Attach(rect, set);
+            summaryText.color = new Color32(0x1b, 0x28, 0x36, 0xff);
+            summaryText.fontStyle = TMPro.FontStyles.Bold; // thin regular strokes read grey at this size
+            summaryText.fontSize = 19f;
+        }
+
+        private bool _summaryScrolled;
 
         public void Stop()
         {
