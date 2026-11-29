@@ -199,6 +199,30 @@ namespace KnowledgeEmpire.EditorTools
             return $"Props: {prefabs.Length} kinds, bird, cloud shadows, chimney smoke; PlaceholderSet updated.";
         }
 
+        // Read aloud: the talking cue, a small white speech mark with three dots, shown above the scholar from code
+        // (the scholar prefabs are not touched). Menu: Knowledge Empire > Night 2 > Build Talking Cue.
+        // CLI: unity command script eval --project-path <unity> -- --code 'return KnowledgeEmpire.EditorTools.Night2Builder.BuildTalkingCue();' --timeout 120000
+        [MenuItem("Knowledge Empire/Night 2/Build Talking Cue")]
+        public static void BuildTalkingCueFromMenu() => Debug.Log(BuildTalkingCue());
+
+        public static string BuildTalkingCue()
+        {
+            var white = PlaceholderMaterials.Lit("talk-bubble", null, new Color(0.98f, 0.97f, 0.93f), emission: new Color(0.35f, 0.35f, 0.32f));
+            var ink = PlaceholderMaterials.Lit("talk-ink", null, new Color(0.12f, 0.16f, 0.24f));
+            var root = new GameObject("TalkingCue");
+            PlaceholderPrefabs.Part("Bubble", PrimitiveType.Sphere, root.transform, Vector3.zero, new Vector3(0.42f, 0.28f, 0.08f), white, shadows: false);
+            PlaceholderPrefabs.Part("Tail", PrimitiveType.Cube, root.transform, new Vector3(-0.1f, -0.15f, 0f), new Vector3(0.08f, 0.1f, 0.06f), white, shadows: false, euler: new Vector3(0f, 0f, 35f));
+            foreach (var x in new[] { -0.1f, 0f, 0.1f })
+                PlaceholderPrefabs.Part("Dot", PrimitiveType.Sphere, root.transform, new Vector3(x, 0f, -0.045f), new Vector3(0.05f, 0.05f, 0.02f), ink, shadows: false);
+            var prefab = PlaceholderPrefabs.Save<GameObject>(root);
+            var set = AssetDatabase.LoadAssetAtPath<PlaceholderSet>(PlaceholderBuilder.SetPath);
+            var so = new SerializedObject(set);
+            so.FindProperty("talkingCue").objectReferenceValue = prefab;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            return "Talking cue: speech mark prefab; PlaceholderSet updated.";
+        }
+
         // Notes for the lecturer: a note pin (a small white card on a red pin), unlike the banner, the contested
         // marker and the revisit pennant. Menu: Knowledge Empire > Night 2 > Build Flag.
         // CLI: unity command script eval --project-path unity -- --code 'return KnowledgeEmpire.EditorTools.Night2Builder.BuildFlag();' --timeout 120000

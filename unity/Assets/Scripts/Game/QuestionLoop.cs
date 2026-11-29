@@ -34,6 +34,8 @@ namespace KnowledgeEmpire.Game
             _panel.UseScroll(set);
             _panel.Hide();
             map.TileChosen += Open;
+            _read = gameObject.AddComponent<ReadAloud>();
+            _read.Init(boot, set.talkingCue);
             var journal = Instantiate(set.questionPanel, canvas);
             journal.UseScroll(set);
             gameObject.AddComponent<JournalView>().Init(boot, mapInput, caption, journal);
@@ -51,8 +53,32 @@ namespace KnowledgeEmpire.Game
             Render(session);
         }
 
+        // Read aloud: shown only when it is on and the question's region has audio (hidden otherwise).
+        private bool CanRead => ReadAloudSettings.Enabled && _session != null && _read != null && _read.HasAudio(Region);
+
+        private int Region => boot.World != null && _session != null ? boot.World.RegionOf(_session.ConceptId) : 0;
+
+        // Before an answer: the prompt and every option as shown. After a wrong one: the chosen option's explanation.
+        private void ToggleRead()
+        {
+            if (_read == null || _session == null) return;
+            if (_read.Playing) { _read.Stop(); return; }
+            if (_session.Stage == QuestionStage.Asking) _read.Play(Region, ReadingQueue.Asking(_session.Question, _session.Options));
+            else if (_session.Stage == QuestionStage.Wrong && _session.Chosen != null) _read.Play(Region, ReadingQueue.Wrong(_session.Question, _session.Chosen.Id));
+        }
+
+        // R toggles reading, except while the note field takes the typing.
+        private void Update()
+        {
+            if (_panel == null || !_panel.IsOpen || _panel.IsCapturing || !CanRead) return;
+            if (UnityEngine.InputSystem.Keyboard.current?.rKey.wasPressedThisFrame == true) ToggleRead();
+        }
+
+        private ReadAloud? _read;
+
         private void Render(QuestionSession session)
         {
+            if (!ReferenceEquals(session, _session) && _session != null && session.Stage != _session.Stage) _read?.Stop();
             _session = session;
             if (session.Asking is { } asking) RenderAsking(asking);
             else if (session.Wrong is { } wrong) RenderWrong(wrong);
@@ -63,8 +89,10 @@ namespace KnowledgeEmpire.Game
         {
             var buttons = new List<PanelButton>();
             foreach (var option in view.Options) buttons.Add(new PanelButton(option.Text, () => Answer(option.Id)));
+            if (CanRead) buttons.Add(new PanelButton("Read aloud", ToggleRead));
             buttons.Add(new PanelButton("Back to the map", Close));
             _panel!.Show(_revisit ? $"Revisit {view.ConceptTitle}" : view.ConceptTitle, new[] { new PanelBlock(BlockKind.Prompt, view.Prompt) }, buttons, view.Options.Count, Close);
+            if (CanRead) _panel.SetHints($"Up/Down: move   1-{view.Options.Count}: pick   R: read aloud   Enter: choose   Esc: back to the map");
         }
 
         private void RenderWrong(WrongView view)
@@ -79,12 +107,15 @@ namespace KnowledgeEmpire.Game
             if (view.Matched == null)
             {
                 blocks.Add(new PanelBlock(BlockKind.Heading, "Was that your thinking?"));
-                _panel!.Show(view.ConceptTitle, blocks, new[]
+                var check = new List<PanelButton>
                 {
-                    new PanelButton("Yes, that was my thinking", () => Check(true)),
-                    new PanelButton("No, something else", () => Check(false)),
-                    new PanelButton("Back to the map", Close),
-                }, 0, Close);
+                    new("Yes, that was my thinking", () => Check(true)),
+                    new("No, something else", () => Check(false)),
+                };
+                if (CanRead) check.Add(new PanelButton("Read aloud", ToggleRead));
+                check.Add(new PanelButton("Back to the map", Close));
+                _panel!.Show(view.ConceptTitle, blocks, check, 0, Close);
+                if (CanRead) _panel.SetHints("Up/Down: move   R: read aloud   Enter or Space: choose   Esc: back to the map");
                 return;
             }
             blocks.Add(new PanelBlock(BlockKind.Info, view.Matched == true
@@ -112,6 +143,7 @@ namespace KnowledgeEmpire.Game
         private void Answer(string optionId)
         {
             if (_session == null || boot.Progress == null) return;
+            _read?.Stop();
             var step = Questions.Answer(_session, boot.Progress, optionId, Now());
             boot.Save(step.Progress);
             // A wrong answer shows on the map at once (the tile turns contested); a right one waits for Continue.
@@ -198,6 +230,7 @@ namespace KnowledgeEmpire.Game
         /// <summary>Escape, "Back to the map" or "Continue". An unanswered question records nothing.</summary>
         public void Close()
         {
+            _read?.Stop();
             if (_panel == null || !_panel.IsOpen) return;
             _panel.Hide();
             _session = null;

@@ -129,12 +129,16 @@ namespace KnowledgeEmpire.Game
             var half = (max.y - min.y) * eased / 2f;
             var centre = (min.y + max.y) / 2f;
             var rect = clipRect.rect;
-            _clip.padding = _reveal >= 1f ? Vector4.zero : new Vector4(0f, centre - half - rect.yMin, 0f, rect.yMax - (centre + half));
+            // Written only when it changes: setting a mask's padding re-culls everything under it.
+            var padding = _reveal >= 1f ? Vector4.zero : new Vector4(0f, centre - half - rect.yMin, 0f, rect.yMax - (centre + half));
+            if (_clip.padding != padding) _clip.padding = padding;
             var width = max.x - min.x + 22f;
             foreach (var (roller, y) in new[] { (_top, centre + half + RollerHeight * 0.3f), (_bottom, centre - half - RollerHeight * 0.3f) })
             {
-                roller.position = clipRect.TransformPoint(new Vector3((min.x + max.x) / 2f, y, 0f));
-                roller.sizeDelta = new Vector2(width, RollerHeight);
+                var at = clipRect.TransformPoint(new Vector3((min.x + max.x) / 2f, y, 0f));
+                if (roller.position != at) roller.position = at;
+                var size = new Vector2(width, RollerHeight);
+                if (roller.sizeDelta != size) roller.sizeDelta = size;
             }
         }
     }

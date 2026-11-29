@@ -55,6 +55,9 @@ namespace KnowledgeEmpire.Game
 
         public bool IsOpen => gameObject.activeSelf && !_closing;
 
+        /// <summary>True while the one-line note field takes the typing.</summary>
+        public bool IsCapturing => _capture != null;
+
         /// <summary>Makes the panel a parchment scroll, placed below the rival status bar so that stays visible.</summary>
         public void UseScroll(PlaceholderSet set)
         {
@@ -199,8 +202,10 @@ namespace KnowledgeEmpire.Game
             var max = parent.InverseTransformPoint(corners[2]);
             focusRing.anchorMin = focusRing.anchorMax = new Vector2(0.5f, 0.5f);
             focusRing.pivot = new Vector2(0.5f, 0.5f);
-            focusRing.localPosition = (min + max) / 2f;
-            focusRing.sizeDelta = new Vector2(max.x - min.x + 14f, max.y - min.y + 14f);
+            var centre = (min + max) / 2f;
+            var size = new Vector2(max.x - min.x + 14f, max.y - min.y + 14f);
+            if (focusRing.localPosition != centre) focusRing.localPosition = centre;
+            if (focusRing.sizeDelta != size) focusRing.sizeDelta = size;
         }
 
         // Very long questions shrink the whole panel rather than run off the bottom of the screen.
@@ -209,7 +214,8 @@ namespace KnowledgeEmpire.Game
             var available = ((RectTransform)transform).rect.height + frame.anchoredPosition.y - 18f - (_scroll != null ? 24f : 0f); // room for the bottom roller
             var height = frame.rect.height;
             var scale = height > available && height > 0f ? available / height : 1f;
-            frame.localScale = new Vector3(scale, scale, 1f);
+            var wanted = new Vector3(scale, scale, 1f);
+            if (frame.localScale != wanted) frame.localScale = wanted; // only on change: a scale write re-lays out the canvas
         }
 
         public IEnumerable<string> VisibleText()

@@ -138,10 +138,12 @@ namespace KnowledgeEmpire.Core
         {
             var o = f.Object(token, "narration");
             if (o == null) return null;
-            if (!(o.TryGetValue("provider", out var provider) && provider.Type == JTokenType.String && (string)provider! == "elevenlabs"))
-                f.Add("narration.provider", "must be \"elevenlabs\"");
+            // The client never uses the provider (read-aloud finds clips by text hash), so any non-empty name is accepted
+            // and no provider name appears anywhere under unity/.
+            var name = o.TryGetValue("provider", out var provider) && provider.Type == JTokenType.String ? (string)provider! : "";
+            if (name.Length == 0) f.Add("narration.provider", "must be a non-empty string");
             var clips = f.Array(o, "clips", "narration", 0, int.MaxValue, (t, p) => ReadClip(f, t, p));
-            return new Narration("elevenlabs", f.Text(o, "voice", "narration"), clips);
+            return new Narration(name, f.Text(o, "voice", "narration"), clips);
         }
 
         private static string? ReadClip(JsonFields f, JToken token, string path)

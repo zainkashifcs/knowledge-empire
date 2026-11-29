@@ -30,6 +30,9 @@ namespace KnowledgeEmpire.Game
         /// <summary>Campaign files in the folder that could not be used, with their problems.</summary>
         public IReadOnlyList<(string File, IReadOnlyList<string> Problems)> FileProblems { get; private set; } = new (string, IReadOnlyList<string>)[0];
 
+        /// <summary>Per region: text hash to the clip's full path, from the audio folder that serves it (often none).</summary>
+        public IReadOnlyList<IReadOnlyDictionary<string, string>> RegionClips { get; private set; } = new IReadOnlyDictionary<string, string>[0];
+
         private Progress[] _saved = new Progress[0];
         private CampaignResult? _bundled;
 
@@ -66,6 +69,8 @@ namespace KnowledgeEmpire.Game
                 }
             FileProblems = problems;
             World = RegionWorld.Build(RegionWorld.Order(_bundled.Campaign, others), map.Spacing);
+            RegionClips = World.Regions.Select(r => ClipsFor(r.Campaign.Id, others)).ToArray();
+            Debug.Log($"Read-aloud clips: {string.Join(", ", World.Regions.Select((r, k) => $"region {k + 1} {RegionClips[k].Count}"))}");
             _saved = World.Regions.Select(r => _store.Load(r.Campaign.Id)).ToArray();
             Campaign = World.Merged;
             Progress = World.Merge(_saved);
@@ -75,6 +80,28 @@ namespace KnowledgeEmpire.Game
             map.Show(World, Progress);
             _shownAttempts = Progress.Attempts.Count;
             ShowHeader(map.Selected);
+        }
+
+        // A region's audio is the audio/ folder beside a campaign.json with the same campaign id: its own export folder,
+        // or (for the bundled campaign and flat name.json files) a duplicate export of it, which is not a region itself.
+        private static IReadOnlyDictionary<string, string> ClipsFor(string campaignId, IReadOnlyList<(Campaign Campaign, string? Source)> files)
+        {
+            var clips = new Dictionary<string, string>();
+            var source = files.FirstOrDefault(f => f.Campaign.Id == campaignId && f.Source != null && string.Equals(Path.GetFileName(f.Source), "campaign.json", StringComparison.OrdinalIgnoreCase)).Source;
+            if (source == null) return clips;
+            var audio = Path.Combine(Path.GetDirectoryName(source) ?? "", "audio");
+            try
+            {
+                var manifest = new FileInfo(Path.Combine(audio, "manifest.json"));
+                if (!manifest.Exists || manifest.Length > 1024 * 1024) return clips;
+                foreach (var pair in AudioManifest.Parse(File.ReadAllText(manifest.FullName)))
+                {
+                    var path = Path.Combine(audio, pair.Value);
+                    if (File.Exists(path)) clips[pair.Key] = path;
+                }
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Debug.Log($"Read-aloud audio could not be read for {campaignId}"); }
+            return clips;
         }
 
         // The header names the region the selection is in.

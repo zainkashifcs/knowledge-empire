@@ -82,5 +82,9 @@ namespace KnowledgeEmpire.Game
         [Header("Notes for the lecturer")]
         [Tooltip("The note pin on a tile whose concept has an escalation.")]
         public GameObject? flagMarker;
+
+        [Header("Read aloud")]
+        [Tooltip("The speech mark that shows above the scholar while a clip plays.")]
+        public GameObject? talkingCue;
     }
 }

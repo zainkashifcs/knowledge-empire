@@ -70,6 +70,9 @@ namespace KnowledgeEmpire.Game
             buttons.Add(new PanelButton("Start", Begin));
             var motionIndex = buttons.Count;
             buttons.Add(new PanelButton($"{Mark(Motion.Reduced)} Reduce motion", () => { Motion.Reduced = !Motion.Reduced; Render(motionIndex); }));
+            var readIndex = buttons.Count;
+            buttons.Add(new PanelButton($"Read aloud: {(ReadAloudSettings.Enabled ? "On" : "Off")}", () => { ReadAloudSettings.Enabled = !ReadAloudSettings.Enabled; Render(readIndex); }));
+            buttons.Add(new PanelButton($"Read-aloud volume: {ReadAloudSettings.Volume} of {ReadAloudSettings.VolumeSteps}", () => { ReadAloudSettings.Volume = ReadAloudSettings.Volume % ReadAloudSettings.VolumeSteps + 1; Render(readIndex + 1); }));
             if (_saved != null) buttons.Add(new PanelButton($"Continue VS Rival ({_saved.Difficulty})", Continue));
             if (!WebGL) buttons.Add(new PanelButton("Regions and campaign files...", () => RenderList(0)));
             var blocks = new[] { new PanelBlock(BlockKind.Info, $"{(boot.World?.Regions.Count > 1 ? $"{boot.World.Regions.Count} regions, starting with {boot.Campaign!.Title}" : $"Campaign: {boot.Campaign!.Title}")}\nChoose how to play.") };

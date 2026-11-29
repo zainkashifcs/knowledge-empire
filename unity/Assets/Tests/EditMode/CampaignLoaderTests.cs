@@ -287,11 +287,11 @@ namespace KnowledgeEmpire.Tests
         public void ReadsAndChecksTheNarrationBlock()
         {
             var clip = new string('0', 31) + "f";
-            var valid = With(j => j["narration"] = JObject.FromObject(new { provider = "elevenlabs", voice = "v", clips = new[] { clip } }));
+            var valid = With(j => j["narration"] = JObject.FromObject(new { provider = "tts", voice = "v", clips = new[] { clip } }));
             Assert.AreEqual(clip, Parse(valid).Campaign!.Narration!.Clips[0]);
-            AssertRejected(With(j => j["narration"] = JObject.FromObject(new { provider = "other", voice = "v", clips = new string[0] })), "narration.provider");
-            AssertRejected(With(j => j["narration"] = JObject.FromObject(new { provider = "elevenlabs", voice = "", clips = new string[0] })), "narration.voice");
-            AssertRejected(With(j => j["narration"] = JObject.FromObject(new { provider = "elevenlabs", voice = "v", clips = new[] { "ABC" } })), "narration.clips[0]");
+            AssertRejected(With(j => j["narration"] = JObject.FromObject(new { provider = 5, voice = "v", clips = new string[0] })), "narration.provider");
+            AssertRejected(With(j => j["narration"] = JObject.FromObject(new { provider = "tts", voice = "", clips = new string[0] })), "narration.voice");
+            AssertRejected(With(j => j["narration"] = JObject.FromObject(new { provider = "tts", voice = "v", clips = new[] { "ABC" } })), "narration.clips[0]");
             AssertRejected(With(j => j["narration"] = JValue.CreateNull()), "narration");
         }
 
