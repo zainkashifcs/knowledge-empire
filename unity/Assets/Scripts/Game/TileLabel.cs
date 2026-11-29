@@ -44,6 +44,15 @@ namespace KnowledgeEmpire.Game
             transform.localScale = Vector3.one * scale;
         }
 
+        /// <summary>A world sign rather than a tile label: a title and a line of text, no state icon.</summary>
+        public void SetSign(string signTitle, string line)
+        {
+            title.text = signTitle;
+            stateWord.text = line;
+            icon.gameObject.SetActive(false);
+            FitPlate();
+        }
+
         /// <summary>World height of the plate's top edge above the label's origin.</summary>
         public float TopHeight => PlateTop * transform.localScale.y;
 

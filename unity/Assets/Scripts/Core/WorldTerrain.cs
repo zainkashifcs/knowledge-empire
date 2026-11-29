@@ -12,7 +12,7 @@ namespace KnowledgeEmpire.Core
     public enum Biome { grassland, forest, hills, mountain, snow, scrub, beach, shallow, deep }
 
     /// <summary>A road for one "builds on" link: grid cell indexes from the prerequisite to the concept.</summary>
-    public sealed record RoadPath(string From, string To, IReadOnlyList<int> Cells);
+    public sealed record RoadPath(string From, string To, IReadOnlyList<int> Cells, bool Link = false);
 
     public sealed class WorldTerrain
     {
@@ -20,8 +20,9 @@ namespace KnowledgeEmpire.Core
         public const uint Seed = 0x4B453231;
         public const int TopElevation = 4;
 
-        private WorldTerrain(int[] elevation, Biome[] biomes, int[] river, RoadPath[] roads, int[] bridges)
+        private WorldTerrain(int[] elevation, Biome[] biomes, int[] river, RoadPath[] roads, int[] bridges, int[] passes)
         {
+            Passes = passes;
             Elevation = elevation;
             Biomes = biomes;
             River = river;
@@ -37,11 +38,14 @@ namespace KnowledgeEmpire.Core
         public IReadOnlyList<RoadPath> Roads { get; }
         /// <summary>Road cells on the river, in ascending order.</summary>
         public IReadOnlyList<int> Bridges { get; }
+        /// <summary>Mountain cells a link road between regions crosses (the pass), in ascending order.</summary>
+        public IReadOnlyList<int> Passes { get; }
 
         public static bool IsWater(Biome biome) => biome is Biome.shallow or Biome.deep;
 
-        public static WorldTerrain Build(Campaign campaign, WorldGrid grid)
+        public static WorldTerrain Build(Campaign campaign, WorldGrid grid, IReadOnlyList<(string From, string To)>? links = null, IReadOnlyCollection<int>? ridge = null)
         {
+            var ridgeCells = new HashSet<int>(ridge ?? new int[0]);
             var cells = grid.Cells;
             var n = cells.Count;
             var depth = Depths(campaign);
@@ -72,6 +76,13 @@ namespace KnowledgeEmpire.Core
                     biomes[i] = Biome.beach;
                     fixedCell[i] = true;
                 }
+                else if (ridgeCells.Contains(i))
+                {
+                    // The ridge between regions: mountains, crossed only by the one link road's pass.
+                    elevation[i] = 3;
+                    biomes[i] = Biome.mountain;
+                    fixedCell[i] = true;
+                }
                 else
                 {
                     var row = cells[i].Row;
@@ -84,11 +95,13 @@ namespace KnowledgeEmpire.Core
 
             var roads = campaign.Concepts
                 .SelectMany(c => c.BuildsOn.Select(p => new RoadPath(p, c.Id, Route(grid, biomes, elevation, grid.IndexOf(p), grid.IndexOf(c.Id)))))
+                .Concat((links ?? new (string, string)[0]).Select(l => new RoadPath(l.From, l.To, Route(grid, biomes, elevation, grid.IndexOf(l.From), grid.IndexOf(l.To), pass: true), Link: true)))
                 .ToArray();
             var roadCells = new HashSet<int>(roads.SelectMany(r => r.Cells));
+            var passes = roads.Where(r => r.Link).SelectMany(r => r.Cells).Where(i => biomes[i] == Biome.mountain).Distinct().OrderBy(i => i).ToArray();
             var river = TraceRiver(grid, biomes, elevation, roadCells);
             var bridges = river.Where(roadCells.Contains).OrderBy(i => i).ToArray();
-            return new WorldTerrain(elevation, biomes, river, roads, bridges);
+            return new WorldTerrain(elevation, biomes, river, roads, bridges, passes);
         }
 
         private static Dictionary<string, int> Depths(Campaign campaign)
@@ -128,7 +141,7 @@ namespace KnowledgeEmpire.Core
         private static bool Walkable(Biome biome) => !IsWater(biome) && biome != Biome.mountain && biome != Biome.snow;
 
         // Cheapest walkable path: one per step, extra for climbing and for crossing another concept tile.
-        private static int[] Route(WorldGrid grid, Biome[] biomes, int[] elevation, int from, int to)
+        private static int[] Route(WorldGrid grid, Biome[] biomes, int[] elevation, int from, int to, bool pass = false)
         {
             var cost = Enumerable.Repeat(double.MaxValue, biomes.Length).ToArray();
             var parent = Enumerable.Repeat(-1, biomes.Length).ToArray();
@@ -141,7 +154,7 @@ namespace KnowledgeEmpire.Core
                 done[u] = true;
                 foreach (var v in grid.Neighbours(u))
                 {
-                    if (done[v] || !Walkable(biomes[v])) continue;
+                    if (done[v] || !(Walkable(biomes[v]) || (pass && biomes[v] == Biome.mountain))) continue;
                     var step = 1 + 0.5 * Math.Abs(elevation[v] - elevation[u]) + (v != to && grid.Cells[v].ConceptId != null ? 4 : 0);
                     if (cost[u] + step >= cost[v]) continue;
                     cost[v] = cost[u] + step;

@@ -1,7 +1,9 @@
 // Loads the bundled campaign and this device's progress, shows the map, and keeps the attempt log.
 // Saving and showing are separate: an answer is saved at once, the map catches up when told to.
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using KnowledgeEmpire.Core;
 using UnityEngine;
 
@@ -18,81 +20,68 @@ namespace KnowledgeEmpire.Game
         private ProgressStore? _store;
         private int _shownAttempts;
 
+        /// <summary>The merged campaign of every region (ids of regions 2+ prefixed); region 1's id and title.</summary>
         public Campaign? Campaign { get; private set; }
+        /// <summary>Every region's progress under the merged ids. Saving splits it back into per-campaign files.</summary>
         public Progress? Progress { get; private set; }
+        public RegionWorld? World { get; private set; }
+        /// <summary>The bundled campaign: region 1, the only region VS Rival plays on.</summary>
+        public Campaign? RegionOne => World?.Regions[0].Campaign;
+        /// <summary>Campaign files in the folder that could not be used, with their problems.</summary>
+        public IReadOnlyList<(string File, IReadOnlyList<string> Problems)> FileProblems { get; private set; } = new (string, IReadOnlyList<string>)[0];
 
-        /// <summary>Raised after a different campaign became the current one (the world is already rebuilt).</summary>
-        public event Action? CampaignChanged;
+        private Progress[] _saved = new Progress[0];
+        private CampaignResult? _bundled;
 
         private void Start()
         {
             var path = CampaignPath();
-            // WebGL embeds its campaign; otherwise the copy of the last file the player chose, if still valid, else the bundled one.
-            var result = EmbeddedCampaign.Load() ?? (path != BundledPath() ? CampaignLoader.LoadFile(path) : CampaignFiles.Startup(SavedCopy(), () => CampaignLoader.LoadFile(path)));
+            var result = EmbeddedCampaign.Load() ?? CampaignLoader.LoadFile(path);
             if (result.Campaign == null)
             {
                 foreach (var problem in result.Problems) Debug.LogError($"campaign.json: {problem}");
                 ShowProblem(path, result.Problems);
                 return;
             }
+            _bundled = result;
             _store = new ProgressStore(SaveFolder());
             map.TileChosen += id => Debug.Log($"TileChosen: {id}");
-            Use(result.Campaign);
+            map.SelectionChanged += (concept, _) => ShowHeader(concept?.Id);
+            Rescan();
         }
 
-        private void Use(Campaign campaign)
+        /// <summary>Re-reads the campaigns folder and rebuilds the world: region 1 is the bundled campaign, then each valid file.</summary>
+        public void Rescan()
         {
-            Campaign = campaign;
-            Progress = _store!.Load(campaign.Id);
+            if (_bundled?.Campaign == null || _store == null) return;
+            var others = new List<(Campaign, string?)>();
+            var problems = new List<(string, IReadOnlyList<string>)>();
+            // A runtime check, not #if: the Editor may be set to the WebGL target and must still read the folder.
+            if (Application.platform != RuntimePlatform.WebGLPlayer)
+                foreach (var file in CampaignFolder.List())
+                {
+                    var loaded = CampaignLoader.LoadFile(file);
+                    if (loaded.Campaign != null) others.Add((loaded.Campaign, file));
+                    else problems.Add((file, loaded.Problems));
+                }
+            FileProblems = problems;
+            World = RegionWorld.Build(RegionWorld.Order(_bundled.Campaign, others), map.Spacing);
+            _saved = World.Regions.Select(r => _store.Load(r.Campaign.Id)).ToArray();
+            Campaign = World.Merged;
+            Progress = World.Merge(_saved);
             var states = ProgressRules.HexStates(Campaign, Progress.Attempts);
             foreach (var concept in Campaign.Concepts) Debug.Log($"{concept.Id}: {states[concept.Id]}");
-            map.Show(Campaign, Progress);
+            Debug.Log($"Regions: {World.Regions.Count} ({string.Join(", ", World.Regions.Select(r => r.Campaign.Id))}); files skipped: {problems.Count}");
+            map.Show(World, Progress);
             _shownAttempts = Progress.Attempts.Count;
-            header.Show(Campaign);
+            ShowHeader(map.Selected);
         }
 
-        /// <summary>
-        /// Reads a campaign file the player chose (size cap, schema and checks as for the bundled one). Valid: a byte
-        /// copy goes into the save folder so it loads next launch, and it becomes the current campaign with its own
-        /// progress. Invalid: nothing changes and the problems are returned.
-        /// </summary>
-        public CampaignResult LoadCampaignFile(string path)
+        // The header names the region the selection is in.
+        private void ShowHeader(string? conceptId)
         {
-            var result = CampaignLoader.LoadFile(path);
-            if (result.Campaign == null || _store == null) return result;
-            try
-            {
-                var target = Path.Combine(SaveFolder(), CampaignFiles.SavedCopyName);
-                var temp = target + ".tmp";
-                File.Copy(path, temp, overwrite: true);
-                if (File.Exists(target)) File.Replace(temp, target, null);
-                else File.Move(temp, target);
-            }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
-            {
-                return new CampaignResult(null, new[] { $"the file could not be copied into the save folder: {e.Message}" });
-            }
-            Use(result.Campaign);
-            CampaignChanged?.Invoke();
-            return result;
-        }
-
-        /// <summary>Goes back to the campaign bundled with the game and forgets the chosen file.</summary>
-        public CampaignResult UseBundled()
-        {
-            var result = CampaignLoader.LoadFile(BundledPath());
-            if (result.Campaign == null || _store == null) return result;
-            try { File.Delete(Path.Combine(SaveFolder(), CampaignFiles.SavedCopyName)); }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Debug.LogError($"The saved campaign copy could not be removed: {e.Message}"); }
-            Use(result.Campaign);
-            CampaignChanged?.Invoke();
-            return result;
-        }
-
-        private static CampaignResult? SavedCopy()
-        {
-            var copy = Path.Combine(SaveFolder(), CampaignFiles.SavedCopyName);
-            return File.Exists(copy) ? CampaignLoader.LoadFile(copy) : null;
+            if (World == null) return;
+            header.Show(World.Regions[conceptId == null ? 0 : World.RegionOf(conceptId)].Campaign);
         }
 
         /// <summary>Appends an attempt, saves it and shows it on the map at once (the Editor hooks use this).</summary>
@@ -110,7 +99,14 @@ namespace KnowledgeEmpire.Game
             map.ShowFlags(progress);
             try
             {
-                _store?.Save(progress);
+                // Only the regions whose own log changed are written: answering in region 2 writes region 2's file only.
+                for (var k = 0; World != null && _store != null && k < World.Regions.Count; k++)
+                {
+                    var own = World.Split(progress, k);
+                    if (own.Attempts.SequenceEqual(_saved[k].Attempts) && own.Escalations.SequenceEqual(_saved[k].Escalations)) continue;
+                    _store.Save(own);
+                    _saved[k] = own;
+                }
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
@@ -132,7 +128,10 @@ namespace KnowledgeEmpire.Game
             if (Progress == null || _store == null) return null;
             try
             {
-                return _store.ExportEscalations(Progress);
+                // The file of the region the latest escalation belongs to.
+                var last = Progress.Escalations.Count == 0 ? null : Progress.Escalations[Progress.Escalations.Count - 1];
+                var region = World == null || last == null ? 0 : Enumerable.Range(0, World.Regions.Count).FirstOrDefault(k => World.Split(Progress, k).Escalations.Any(e => e.At == last.At));
+                return _store.ExportEscalations(World == null ? Progress : World.Split(Progress, region));
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
@@ -145,10 +144,11 @@ namespace KnowledgeEmpire.Game
         /// <summary>Editor only: empties this campaign's progress in the current save folder and redraws.</summary>
         public void ResetProgress()
         {
-            if (Campaign == null || _store == null) return;
-            Progress = ProgressRules.EmptyProgress(Campaign.Id);
-            _store.Save(Progress);
-            map.Show(Campaign, Progress);
+            if (Campaign == null || _store == null || World == null) return;
+            foreach (var r in World.Regions) _store.Save(ProgressRules.EmptyProgress(r.Campaign.Id));
+            _saved = World.Regions.Select(r => ProgressRules.EmptyProgress(r.Campaign.Id)).ToArray();
+            Progress = World.Merge(_saved);
+            map.Show(World, Progress);
             _shownAttempts = 0;
             _shownAttempts = Progress.Attempts.Count;
             header.Show(Campaign);

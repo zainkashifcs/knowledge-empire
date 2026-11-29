@@ -35,6 +35,8 @@ namespace KnowledgeEmpire.Game
             if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame) map.Choose();
             if (keys.escapeKey.wasPressedThisFrame) MenuRequested?.Invoke();
             if (keys.jKey.wasPressedThisFrame) JournalRequested?.Invoke();
+            if (keys.leftBracketKey.wasPressedThisFrame) map.JumpRegion(-1);
+            if (keys.rightBracketKey.wasPressedThisFrame) map.JumpRegion(1);
         }
 
         private void Click(Vector2 screen)

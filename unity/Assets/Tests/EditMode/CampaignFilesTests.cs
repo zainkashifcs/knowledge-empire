@@ -40,6 +40,21 @@ namespace KnowledgeEmpire.Tests
         }
 
         [Test]
+        public void TheExportFolderLayoutIsAcceptedOneLevelDeep()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "ke-campaigns");
+            var files = new[]
+            {
+                Path.Combine(folder, "lecture2", "campaign.json"),
+                Path.Combine(folder, "lecture2", "audio", "campaign.json"),
+                Path.Combine(folder, "lecture3", "other.json"),
+                Path.Combine(folder, "a.json"),
+            };
+            var listed = CampaignFiles.Candidates(folder, files).Select(f => Path.GetRelativePath(folder, f)).ToArray();
+            CollectionAssert.AreEqual(new[] { "a.json", Path.Combine("lecture2", "campaign.json") }, listed);
+        }
+
+        [Test]
         public void PathSafetyRejectsAnythingOutsideTheFolder()
         {
             var folder = Path.Combine(Path.GetTempPath(), "ke-campaigns");

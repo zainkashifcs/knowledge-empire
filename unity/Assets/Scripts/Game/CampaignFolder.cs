@@ -35,7 +35,13 @@ namespace KnowledgeEmpire.Game
 
         private static IEnumerable<string> Files(string folder)
         {
-            try { return Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json", SearchOption.TopDirectoryOnly) : new string[0]; }
+            // Both layouts: name.json directly inside, and name/campaign.json (an export folder; its audio is read later).
+            try
+            {
+                if (!Directory.Exists(folder)) return new string[0];
+                var exports = Directory.GetDirectories(folder).Select(d => Path.Combine(d, "campaign.json")).Where(File.Exists);
+                return Directory.GetFiles(folder, "*.json", SearchOption.TopDirectoryOnly).Concat(exports).ToArray();
+            }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return new string[0]; }
         }
     }

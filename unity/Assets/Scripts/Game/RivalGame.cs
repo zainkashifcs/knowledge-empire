@@ -42,7 +42,7 @@ namespace KnowledgeEmpire.Game
         {
             Stop();
             _save = save;
-            _campaignId = boot.Campaign?.Id;
+            _campaignId = boot.RegionOne?.Id;
             _elapsed = save.ElapsedSeconds;
             statusBar.SetActive(true);
             ScrollSummary();
@@ -136,8 +136,8 @@ namespace KnowledgeEmpire.Game
         private void Refresh(bool animate)
         {
             _sinceRefresh = 0f;
-            if (_save == null || boot.Campaign == null || boot.Progress == null) return;
-            var campaign = boot.Campaign;
+            if (_save == null || boot.RegionOne == null || boot.Progress == null) return;
+            var campaign = boot.RegionOne; // VS Rival plays on region 1 only
             var state = RivalSim.At(campaign, _save.Seed, _save.Difficulty, _elapsed);
             State = state;
             for (; _shownClaims < state.Claimed.Count; _shownClaims++) Mark(state.Claimed[_shownClaims], animate);

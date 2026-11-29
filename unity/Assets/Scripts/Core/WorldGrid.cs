@@ -36,9 +36,12 @@ namespace KnowledgeEmpire.Core
         public double HalfWidth => Math.Sqrt(3) * Spacing / 2;
         public double RowHeight => 1.5 * Spacing;
 
-        public static WorldGrid Build(Campaign campaign, double spacing, int minExtra = 150)
+        public static WorldGrid Build(Campaign campaign, double spacing, int minExtra = 150) =>
+            Build(HexLayout.LayoutMap(campaign.Concepts, spacing), spacing, minExtra);
+
+        /// <summary>From a layout (one campaign's, or several regions'); at least `minRings` rings fill the gaps between regions.</summary>
+        public static WorldGrid Build(MapLayout layout, double spacing, int minExtra = 150, int minRings = 0)
         {
-            var layout = HexLayout.LayoutMap(campaign.Concepts, spacing);
             var half = Math.Sqrt(3) * spacing / 2;
             var concepts = layout.Centres.ToDictionary(
                 p => ((int)Math.Round((p.Value.X - half) / half), (int)Math.Round((p.Value.Y - spacing) / (1.5 * spacing))),
@@ -46,7 +49,7 @@ namespace KnowledgeEmpire.Core
             // Grow rings round every concept until there are enough other cells.
             var depth = concepts.Keys.ToDictionary(k => k, _ => 0);
             var frontier = concepts.Keys.ToList();
-            for (var ring = 1; depth.Count - concepts.Count < minExtra; ring++)
+            for (var ring = 1; depth.Count - concepts.Count < minExtra || ring <= minRings; ring++)
             {
                 frontier = frontier.SelectMany(c => Steps.Select(s => (c.Item1 + s.Dc, c.Item2 + s.Dr)))
                     .Where(n => !depth.ContainsKey(n)).Distinct().ToList();

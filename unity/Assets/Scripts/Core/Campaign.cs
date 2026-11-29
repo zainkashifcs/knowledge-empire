@@ -35,7 +35,17 @@ namespace KnowledgeEmpire.Core
         [property: JsonProperty("sourceQuote")] string SourceQuote,
         [property: JsonProperty("sourcePage")] int SourcePage,
         [property: JsonProperty("approvedBy")] string ApprovedBy,
-        [property: JsonProperty("approvedAt")] string ApprovedAt);
+        [property: JsonProperty("approvedAt")] string ApprovedAt,
+        [property: JsonProperty("origin", NullValueHandling = NullValueHandling.Ignore)] string? Origin = null);
+
+    /// <summary>Who wrote a question, as the web schema's originOf: absent means the generation pipeline.</summary>
+    public static class QuestionOrigin
+    {
+        public const string GeminiRun = "gemini-run";
+        public const string ClaudeBank = "claude-bank";
+
+        public static string Of(Question question) => question.Origin ?? GeminiRun;
+    }
 
     /// <summary>BuildsOn names only concepts earlier in the campaign's list, which makes cycles impossible.</summary>
     public sealed record Concept(

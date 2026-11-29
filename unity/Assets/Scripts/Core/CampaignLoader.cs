@@ -113,7 +113,8 @@ namespace KnowledgeEmpire.Core
                 f.Text(o, "sourceQuote", path),
                 ReadPage(f, o, path),
                 f.Text(o, "approvedBy", path),
-                f.Text(o, "approvedAt", path));
+                f.Text(o, "approvedAt", path),
+                f.OptionalText(o, "origin", path));
         }
 
         /// <summary>z.number().int().min(1). Zod allows up to 2^53 - 1; this stops at int.MaxValue, far past any real page.</summary>

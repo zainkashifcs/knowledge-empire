@@ -56,7 +56,7 @@ namespace KnowledgeEmpire.Game
                 var biome = terrain.Biomes[i];
                 var c = top(i);
                 var corners = Enumerable.Range(0, 6).Select(k => c + Corner(k, radius)).ToArray();
-                var peak = PeakHeight(biome);
+                var peak = terrain.Passes.Contains(i) ? 0f : PeakHeight(biome); // the pass is flat, so its road shows
                 if (peak > 0f) for (var k = 0; k < 6; k++) tops[(int)biome].Tri(c + Vector3.up * peak, corners[(k + 1) % 6], corners[k]);
                 else for (var k = 0; k < 6; k++) tops[(int)biome].Tri(c, corners[(k + 1) % 6], corners[k]);
                 for (var k = 0; k < 6; k++)

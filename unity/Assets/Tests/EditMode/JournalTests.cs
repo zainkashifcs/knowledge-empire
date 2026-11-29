@@ -56,6 +56,15 @@ namespace KnowledgeEmpire.Tests
         }
 
         [Test]
+        public void ARowSaysWhenItsQuestionWasWrittenByClaude()
+        {
+            var bank = TestCampaign with { Questions = TestCampaign.Questions.Select(q => q.Id == "r1" ? q with { Origin = "claude-bank" } : q).ToArray() };
+            var rows = Journal.Rows(bank, new[] { Confirmed("r1", "root"), Confirmed("m1", "mid") });
+            Assert.IsTrue(rows.Single(r => r.ConceptId == "root").ClaudeBank);
+            Assert.IsFalse(rows.Single(r => r.ConceptId == "mid").ClaudeBank);
+        }
+
+        [Test]
         public void NoRowEverContainsACorrectOptionsText()
         {
             var log = TestCampaign.Questions.Select(q => Confirmed(q.Id, q.ConceptId)).ToArray();

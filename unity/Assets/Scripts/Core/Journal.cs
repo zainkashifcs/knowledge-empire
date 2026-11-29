@@ -10,7 +10,7 @@ namespace KnowledgeEmpire.Core
     public enum JournalOutcome { right, notYet, noLaterTry }
 
     /// <summary>Chosen and Explanation are null when the question has since been withdrawn.</summary>
-    public sealed record JournalRow(string ConceptTitle, string? Chosen, string? Explanation, JournalOutcome Outcome, bool Withdrawn);
+    public sealed record JournalRow(string ConceptTitle, string? Chosen, string? Explanation, JournalOutcome Outcome, bool Withdrawn, string ConceptId = "", bool ClaudeBank = false);
 
     public static class Journal
     {
@@ -35,7 +35,8 @@ namespace KnowledgeEmpire.Core
                 var next = live.Skip(i + 1).FirstOrDefault(b => b.ConceptId == a.ConceptId);
                 var outcome = next == null ? JournalOutcome.noLaterTry : next.Correct ? JournalOutcome.right : JournalOutcome.notYet;
                 var option = questions.TryGetValue(a.QuestionId, out var q) ? q.Options.FirstOrDefault(o => o.Id == a.ChosenOptionId && o.Id != q.CorrectOptionId) : null;
-                rows.Add(new JournalRow(concepts[a.ConceptId], option?.Text, option?.WhyWrong, outcome, option == null));
+                var bank = q != null && QuestionOrigin.Of(q) == QuestionOrigin.ClaudeBank;
+                rows.Add(new JournalRow(concepts[a.ConceptId], option?.Text, option?.WhyWrong, outcome, option == null, a.ConceptId, bank));
             }
             rows.Reverse();
             return rows;

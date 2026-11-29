@@ -53,6 +53,17 @@ namespace KnowledgeEmpire.Game
         public IReadOnlyDictionary<string, HexState> States => _states;
         public float Spacing => spacing;
         public WorldGrid? Grid => _grid;
+        /// <summary>The regions of the world (null for a lone campaign shown without them).</summary>
+        public RegionWorld? Regions => _regionWorld;
+        public MapLayout? Layout => _layout;
+        /// <summary>"Camps 5 of 12 across 2 regions", or null with one region.</summary>
+        public string? SurveyLine { get; private set; }
+        public int CameraRegion => _cameraRegion;
+
+        private RegionWorld? _regionWorld;
+        private int _cameraRegion;
+        private Coroutine? _panning;
+        private readonly List<(int Region, TileLabel Sign)> _signs = new();
         /// <summary>Null when the placeholder set has no terrain materials (the old flat island).</summary>
         public WorldTerrain? Terrain => _terrain;
         /// <summary>The highest point of the world: the top of the tallest peak.</summary>
@@ -91,8 +102,11 @@ namespace KnowledgeEmpire.Game
             var now = GameClock.Now;
             foreach (var pair in _tiles) pair.Value.Upgrade?.SetRevisit(TierRules.RevisitReady(_campaign, pair.Key, _attempts, now));
             var line = TierRules.RevisitLine(_campaign, _attempts, now);
-            if (line == RevisitLine) return;
+            var survey = _regionWorld?.SurveyLine(_tiles.ToDictionary(p => p.Key, p => p.Value.Upgrade?.Current ?? Tier.none));
+            foreach (var (region, sign) in _signs) sign.gameObject.SetActive(RegionOpen(region));
+            if (line == RevisitLine && survey == SurveyLine) return;
             RevisitLine = line;
+            SurveyLine = survey;
             Select(Selected);
         }
 
@@ -119,8 +133,18 @@ namespace KnowledgeEmpire.Game
             return found;
         }
 
+        /// <summary>Shows every region of the world; regions after the first stay locked until the one before is done.</summary>
+        public void Show(RegionWorld world, Progress progress)
+        {
+            _regionWorld = world;
+            _cameraRegion = 0;
+            Show(world.Merged, progress);
+        }
+
         public void Show(Campaign campaign, Progress progress)
         {
+            if (_regionWorld != null && !ReferenceEquals(_regionWorld.Merged, campaign)) _regionWorld = null;
+            _signs.Clear();
             if (_world != null) Destroy(_world.gameObject);
             _tiles.Clear();
             _roads.Clear();
@@ -130,7 +154,7 @@ namespace KnowledgeEmpire.Game
             _campaign = campaign;
             _attempts = progress.Attempts;
             BuildWorld(campaign);
-            SnapTo(ProgressRules.HexStates(campaign, _attempts));
+            SnapTo(StatesOf(_attempts));
             _flagged = new HashSet<string>();
             ShowFlags(progress);
             Select(Selection.Initial(campaign, _states, ScholarOn));
@@ -146,13 +170,44 @@ namespace KnowledgeEmpire.Game
             }
             var before = _attempts;
             _attempts = progress.Attempts;
-            _playing = StartCoroutine(Play(_states, ProgressRules.HexStates(_campaign, _attempts), MapRules.ScholarWalk(_campaign, before, _attempts)));
+            _playing = StartCoroutine(Play(_states, StatesOf(_attempts), MapRules.ScholarWalk(_campaign, before, _attempts)));
         }
 
         public void Move(Direction direction) =>
             Select(_campaign == null ? null : Selection.Move(_campaign, _states, _centres, Selected, direction));
 
-        public void Cycle(int step) => Select(_campaign == null ? null : Selection.Cycle(_campaign, _states, Selected, step));
+        // Tab cycles the tiles of the region the selection is in.
+        public void Cycle(int step) => Select(_campaign == null ? null : Selection.Cycle(_campaign, RegionStates(_cameraRegion), Selected, step));
+
+        /// <summary>[ and ]: to the previous or next region that is open, onto its first playable tile.</summary>
+        public void JumpRegion(int step)
+        {
+            if (_regionWorld == null) return;
+            for (var r = _cameraRegion + step; r >= 0 && r < _regionWorld.Regions.Count; r += step)
+                if (SelectRegion(r)) return;
+        }
+
+        /// <summary>Selects the first playable tile of a region; false when the region is still locked.</summary>
+        public bool SelectRegion(int region)
+        {
+            if (_campaign == null || _regionWorld == null) return false;
+            var first = _campaign.Concepts.FirstOrDefault(c => _regionWorld.RegionOf(c.Id) == region && Selection.IsPlayable(_states[c.Id]));
+            if (first == null) return false;
+            Select(first.Id);
+            return true;
+        }
+
+        private bool RegionOpen(int region) =>
+            _campaign != null && _campaign.Concepts.Any(c => (_regionWorld?.RegionOf(c.Id) ?? 0) == region && _states.TryGetValue(c.Id, out var s) && Selection.IsPlayable(s));
+
+        private IReadOnlyDictionary<string, HexState> RegionStates(int region) =>
+            _regionWorld == null ? _states : _states.ToDictionary(p => p.Key, p => _regionWorld.RegionOf(p.Key) == region ? p.Value : HexState.fogged);
+
+        private IReadOnlyDictionary<string, HexState> StatesOf(IReadOnlyList<Attempt> attempts)
+        {
+            var states = ProgressRules.HexStates(_campaign!, attempts);
+            return _regionWorld == null ? states : _regionWorld.Lock(states);
+        }
 
         public void Choose()
         {
@@ -179,17 +234,18 @@ namespace KnowledgeEmpire.Game
                     _cursor.transform.position = new Vector3(tile.Centre.x, tile.Tile.TopY + 0.015f, tile.Centre.z);
                 }
             }
+            if (Selected != null && _regionWorld != null && _regionWorld.RegionOf(Selected) != _cameraRegion) FrameRegion(_regionWorld.RegionOf(Selected), animate: !Motion.Reduced);
             var concept = Selected == null ? null : _tiles[Selected].Concept;
             SelectionChanged?.Invoke(concept, Selected == null ? HexState.unavailable : _states[Selected]);
         }
 
         private void BuildWorld(Campaign campaign)
         {
-            var layout = HexLayout.LayoutMap(campaign.Concepts, spacing);
+            var layout = _regionWorld?.Layout ?? HexLayout.LayoutMap(campaign.Concepts, spacing);
             _layout = layout;
             _centres = layout.Centres;
-            _grid = WorldGrid.Build(campaign, spacing);
-            _terrain = set.terrainTops.Length == Enum.GetValues(typeof(Biome)).Length ? WorldTerrain.Build(campaign, _grid) : null;
+            _grid = WorldGrid.Build(layout, spacing, minRings: _regionWorld?.Regions.Count > 1 ? 4 : 0);
+            _terrain = set.terrainTops.Length == Enum.GetValues(typeof(Biome)).Length ? WorldTerrain.Build(campaign, _grid, _regionWorld?.Links, _regionWorld?.Ridge(_grid)) : null;
             WorldTop = _terrain == null ? 0f : Enumerable.Range(0, _grid.Cells.Count).Max(i => CellTop(i).y + TerrainBuilder.PeakHeight(_terrain.Biomes[i]));
             foreach (var concept in campaign.Concepts)
             {
@@ -201,6 +257,24 @@ namespace KnowledgeEmpire.Game
             }
             var roads = MapRules.Roads(campaign, ProgressRules.HexStates(campaign, Array.Empty<Attempt>()));
             foreach (var road in roads) _roads[(road.From, road.To)] = LayRoad(road);
+            // The one road between neighbouring regions, over the ridge's pass.
+            if (_terrain != null)
+                foreach (var link in _terrain.Roads.Where(r => r.Link))
+                {
+                    var view = Instantiate(set.road, _world);
+                    view.Lay(TerrainBuilder.PathPoints(link.Cells, CellTop, 0.02f));
+                    view.SetLit(false, animate: false);
+                }
+            // A "Sample" sign beside the first tile of every region made from sample data.
+            if (_regionWorld != null)
+                foreach (var region in _regionWorld.Regions.Where(r => RegionWorld.IsSample(r.Campaign)))
+                {
+                    var first = _tiles[region.Prefix + region.Campaign.Concepts[0].Id];
+                    var sign = Instantiate(set.label, first.Centre + new Vector3(-2.6f * tileRadius, 0.2f, 0.2f), Quaternion.identity, _world);
+                    sign.name = "Sample sign";
+                    sign.SetSign("Sample", "placeholder questions");
+                    _signs.Add((region.Index, sign));
+                }
             FrameAndDress(campaign, roads);
             if (_terrain != null)
                 foreach (var pair in _tiles)
@@ -257,6 +331,19 @@ namespace KnowledgeEmpire.Game
         private void FrameAndDress(Campaign campaign, IReadOnlyList<Road> roads)
         {
             var centres = _tiles.Values.Select(t => t.Centre).ToArray();
+            var mustSee = MustSee(RegionCentres(0));
+            DioramaCamera.Frame(view, mustSee);
+            var bounds = new Bounds(mustSee[0], Vector3.zero);
+            foreach (var p in mustSee) bounds.Encapsulate(new Vector3(p.x, 0f, p.z));
+            DressAndSize(campaign, roads, centres, bounds);
+        }
+
+        private Vector3[] RegionCentres(int region) =>
+            _tiles.Where(p => (_regionWorld?.RegionOf(p.Key) ?? 0) == region).Select(p => p.Value.Centre).ToArray();
+
+        // What the fixed camera must keep in frame for one region: its tiles, banners, labels and a margin.
+        private List<Vector3> MustSee(IReadOnlyList<Vector3> centres)
+        {
             var mustSee = centres
                 .SelectMany(c => new[] { -1f, 1f }.SelectMany(sx => new[] { -1f, 1f }.Select(sz => c + new Vector3(sx * tileRadius, 0f, sz * tileRadius))))
                 .Concat(centres.Select(c => c + new Vector3(0f, tallestPiece, tileRadius)))
@@ -269,9 +356,42 @@ namespace KnowledgeEmpire.Game
                 var max = new Vector3(centres.Max(c => c.x), 0f, centres.Max(c => c.z));
                 mustSee.AddRange(new[] { new Vector3(min.x - 2.4f, 0f, max.z + 2.6f), new Vector3(max.x + 2.4f, 0f, max.z + 2.6f), new Vector3(min.x - 2.4f, 0f, min.z - 1.4f), new Vector3(max.x + 2.4f, 0f, min.z - 1.4f) });
             }
-            DioramaCamera.Frame(view, mustSee);
-            var bounds = new Bounds(centres[0], Vector3.zero);
-            foreach (var p in mustSee) bounds.Encapsulate(new Vector3(p.x, 0f, p.z));
+            return mustSee;
+        }
+
+        // The camera follows the selection between regions: a smooth pan, framing one region as before.
+        private void FrameRegion(int region, bool animate)
+        {
+            _cameraRegion = region;
+            var points = MustSee(RegionCentres(region));
+            var fromPos = view.transform.position;
+            var fromRot = view.transform.rotation;
+            DioramaCamera.Frame(view, points);
+            var focus = new Bounds(points[0], Vector3.zero);
+            foreach (var p in points) focus.Encapsulate(p);
+            FocusOn(focus.center);
+            if (!animate) return;
+            var toPos = view.transform.position;
+            var toRot = view.transform.rotation;
+            view.transform.SetPositionAndRotation(fromPos, fromRot);
+            if (_panning != null) StopCoroutine(_panning);
+            _panning = StartCoroutine(Pan(fromPos, fromRot, toPos, toRot));
+        }
+
+        private IEnumerator Pan(Vector3 fromPos, Quaternion fromRot, Vector3 toPos, Quaternion toRot)
+        {
+            for (var t = 0f; t < 0.8f; t += Time.deltaTime)
+            {
+                var k = Mathf.SmoothStep(0f, 1f, t / 0.8f);
+                view.transform.SetPositionAndRotation(Vector3.Lerp(fromPos, toPos, k), Quaternion.Slerp(fromRot, toRot, k));
+                yield return null;
+            }
+            view.transform.SetPositionAndRotation(toPos, toRot);
+            _panning = null;
+        }
+
+        private void DressAndSize(Campaign campaign, IReadOnlyList<Road> roads, Vector3[] centres, Bounds bounds)
+        {
             var roadLines = roads.Select(r => (_tiles[r.From].Centre, _tiles[r.To].Centre)).ToArray();
             if (_terrain == null) DioramaDressing.Build(set, _world!, bounds, centres, tileRadius, roadLines, campaign.Id);
             else
@@ -281,6 +401,7 @@ namespace KnowledgeEmpire.Game
             }
             // Compact labels: about 0.8 of the old em (titles still about 20 px tall) on a shorter plate.
             foreach (var tile in _tiles.Values) tile.Label.SizeFor(view, titleEmPixels * 0.8f);
+            foreach (var (_, sign) in _signs) sign.SizeFor(view, titleEmPixels * 0.8f);
             FocusOn(bounds.center);
         }
 

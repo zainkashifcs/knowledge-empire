@@ -47,7 +47,7 @@ namespace KnowledgeEmpire.Game
         private void Build(Campaign campaign)
         {
             _grid = map.Grid ?? WorldGrid.Build(campaign, map.Spacing);
-            _layout = HexLayout.LayoutMap(campaign.Concepts, map.Spacing);
+            _layout = map.Layout ?? HexLayout.LayoutMap(campaign.Concepts, map.Spacing);
             var cells = _grid.Cells;
             _minColumn = cells.Min(c => c.Column);
             _minRow = cells.Min(c => c.Row);

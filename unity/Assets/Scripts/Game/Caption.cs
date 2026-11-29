@@ -16,7 +16,8 @@ namespace KnowledgeEmpire.Game
         {
             // The key hints line (the one text that is neither title nor state) also names the journal and the menu.
             foreach (var text in GetComponentsInChildren<TextMeshProUGUI>(true))
-                if (text != title && text != state) text.text = "Arrows/WASD: move   Tab: next   Enter: choose   J: journal   Esc: menu";
+                if (text != title && text != state) _hints = text;
+            if (_hints != null) _hints.text = "Arrows/WASD: move   Tab: next   Enter: choose   J: journal   Esc: menu";
         }
 
         private void OnEnable()
@@ -28,10 +29,14 @@ namespace KnowledgeEmpire.Game
 
         private void OnDisable() => map.SelectionChanged -= Show;
 
+        private TextMeshProUGUI? _hints;
+
         private void Show(Concept? concept, HexState hexState)
         {
             title.text = concept?.Title ?? "Nothing to play yet";
-            state.text = concept == null ? "Waiting for your lecturer to approve more questions." : map.StateWord(concept.Id, hexState) + (map.IsFlagged(concept.Id) ? "  ·  Flagged for your lecturer." : "") + (map.RevisitLine is { } line ? $"  ·  {line}" : "");
+            state.text = concept == null ? "Waiting for your lecturer to approve more questions." : map.StateWord(concept.Id, hexState) + (map.IsFlagged(concept.Id) ? "  ·  Flagged for your lecturer." : "") + (map.RevisitLine is { } line ? $"  ·  {line}" : "") + (map.SurveyLine is { } survey ? $"  ·  {survey}" : "");
+            // With several regions the hints also name the region keys.
+            if (_hints != null && map.Regions?.Regions.Count > 1) _hints.text = "Arrows: move   Tab: next   [ ]: region   J: journal   Esc: menu";
         }
     }
 }

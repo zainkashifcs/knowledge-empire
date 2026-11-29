@@ -18,6 +18,8 @@ namespace KnowledgeEmpire.Game
         [SerializeField] private MapInput mapInput = null!;
         [SerializeField] private RivalGame rival = null!;
         [SerializeField] private PlaceholderSet set = null!;
+        private MapView map => _map ??= FindAnyObjectByType<MapView>();
+        private MapView? _map;
         [SerializeField] private Transform canvas = null!;
 
         private QuestionPanel? _panel;
@@ -36,11 +38,12 @@ namespace KnowledgeEmpire.Game
             _panel = Instantiate(set.questionPanel, canvas);
             _panel.UseScroll(set);
             mapInput.MenuRequested += Reopen;
-#if !UNITY_WEBGL
-            // Creates the Documents campaigns folder on first run and says in Player.log what the list will offer.
-            var found = CampaignFolder.List();
-            Debug.Log($"Campaign files available: {found.Count} ({string.Join(", ", found.Select(System.IO.Path.GetFileName))}) in {string.Join("; ", CampaignFolder.Folders())}");
-#endif
+            if (!WebGL)
+            {
+                // Creates the Documents campaigns folder on first run and says in Player.log what the list will offer.
+                var found = CampaignFolder.List();
+                Debug.Log($"Campaign files available: {found.Count} ({string.Join(", ", found.Select(System.IO.Path.GetFileName))}) in {string.Join("; ", CampaignFolder.Folders())}");
+            }
             Render(0);
         }
 
@@ -59,7 +62,7 @@ namespace KnowledgeEmpire.Game
             var buttons = new List<PanelButton>
             {
                 new($"{Mark(!_vs)} Solo Campaign", () => Choose(false)),
-                new($"{Mark(_vs)} VS Rival\n<size=80%>{RivalNote}</size>", () => Choose(true)),
+                new($"{Mark(_vs)} VS Rival\n<size=80%>{RivalNote}{(boot.World?.Regions.Count > 1 ? " It plays on region 1 only." : "")}</size>", () => Choose(true)),
             };
             if (_vs)
                 foreach (var d in Difficulties)
@@ -68,53 +71,44 @@ namespace KnowledgeEmpire.Game
             var motionIndex = buttons.Count;
             buttons.Add(new PanelButton($"{Mark(Motion.Reduced)} Reduce motion", () => { Motion.Reduced = !Motion.Reduced; Render(motionIndex); }));
             if (_saved != null) buttons.Add(new PanelButton($"Continue VS Rival ({_saved.Difficulty})", Continue));
-#if !UNITY_WEBGL
-            buttons.Add(new PanelButton("Load a campaign file...", () => RenderList(0)));
-#endif
-            var blocks = new[] { new PanelBlock(BlockKind.Info, $"Campaign: {boot.Campaign!.Title}\nChoose how to play.") };
+            if (!WebGL) buttons.Add(new PanelButton("Regions and campaign files...", () => RenderList(0)));
+            var blocks = new[] { new PanelBlock(BlockKind.Info, $"{(boot.World?.Regions.Count > 1 ? $"{boot.World.Regions.Count} regions, starting with {boot.Campaign!.Title}" : $"Campaign: {boot.Campaign!.Title}")}\nChoose how to play.") };
             _panel!.Show("Knowledge Empire", blocks, buttons, 0, () => { }, focus);
             _panel.SetHints("Up/Down or Left/Right: move   Enter or Space: choose");
         }
 
-#if !UNITY_WEBGL
-        // The campaign files the player can pick: keyboard-navigable like every other item.
+        private static bool WebGL => Application.platform == RuntimePlatform.WebGLPlayer;
+
+        // The regions of the world (choose one to move there once it is open) and the files that could not be used.
         private void RenderList(int focus)
         {
-            var files = CampaignFolder.List();
-            Debug.Log($"Campaign files listed: {files.Count} ({string.Join(", ", files.Select(System.IO.Path.GetFileName))})");
-            var buttons = files.Select(f => new PanelButton(System.IO.Path.GetFileName(f), () => LoadFile(f))).ToList();
-            buttons.Add(new PanelButton("Refresh", () => RenderList(files.Count)));
-            buttons.Add(new PanelButton("Use the bundled sample", UseBundled));
-            buttons.Add(new PanelButton("Back", () => Render(0)));
-            var where = string.Join("\n", CampaignFolder.Folders());
-            var blocks = new[]
+            var world = boot.World!;
+            var states = world.Lock(ProgressRules.HexStates(world.Merged, boot.Progress!.Attempts));
+            var buttons = world.Regions.Select(r =>
             {
-                new PanelBlock(BlockKind.Info, files.Count == 0 ? "No campaign files found yet." : $"{files.Count} campaign file{(files.Count == 1 ? "" : "s")} found."),
-                new PanelBlock(BlockKind.Info, $"Put campaign files (.json, from your lecturer) in:\n{where}"),
+                var open = world.IsUnlocked(r.Index, states);
+                var sample = RegionWorld.IsSample(r.Campaign) ? " (Sample)" : "";
+                return new PanelButton($"Region {r.Index + 1}: {r.Campaign.Title}{sample}{(open ? "" : "  (locked)")}", () => GoToRegion(r.Index));
+            }).ToList();
+            buttons.Add(new PanelButton("Refresh", () => { boot.Rescan(); RenderList(world.Regions.Count); }));
+            buttons.Add(new PanelButton("Back", () => Render(0)));
+            var blocks = new List<PanelBlock>
+            {
+                new(BlockKind.Info, $"Put campaign files from your lecturer (name.json, or a folder holding campaign.json) in:\n{string.Join("\n", CampaignFolder.Folders())}"),
             };
-            _panel!.Show("Load a campaign", blocks, buttons, 0, () => Render(0), focus);
+            foreach (var (file, problems) in boot.FileProblems.Take(4))
+                blocks.Add(new PanelBlock(BlockKind.Explanation, $"<noparse>{System.IO.Path.GetFileName(file)}</noparse> could not be used: <noparse>{string.Join("; ", problems.Take(2))}</noparse>"));
+            Debug.Log($"Regions listed: {world.Regions.Count}; files that could not be used: {boot.FileProblems.Count}");
+            _panel!.Show("Regions", blocks, buttons, 0, () => Render(0), focus);
             _panel.SetHints("Up/Down: move   Enter or Space: choose   Esc: back");
         }
 
-        private void LoadFile(string path) => Loaded(boot.LoadCampaignFile(path), System.IO.Path.GetFileName(path));
-
-        private void UseBundled() => Loaded(boot.UseBundled(), "the bundled sample");
-
-        // Valid: the world is already rebuilt for it; back to the main menu. Invalid: the problems, and nothing changed.
-        private void Loaded(CampaignResult result, string name)
+        // An open region: the selection moves there and the menu comes back. A locked one: nothing happens.
+        private void GoToRegion(int region)
         {
-            if (result.Campaign == null)
-            {
-                var blocks = new List<PanelBlock> { new(BlockKind.Heading, $"{name} could not be used."), new(BlockKind.Info, "The current campaign is still loaded.") };
-                blocks.AddRange(result.Problems.Take(5).Select(p => new PanelBlock(BlockKind.Explanation, p)));
-                _panel!.Show("Load a campaign", blocks, new[] { new PanelButton("Back to the list", () => RenderList(0)) }, 0, () => RenderList(0));
-                return;
-            }
-            rival.End();
-            _saved = new RivalStore(Bootstrap.SaveFolder()).Load(result.Campaign.Id);
+            if (!map.SelectRegion(region)) return;
             Render(0);
         }
-#endif
 
         private static string Mark(bool on) => on ? "[x]" : "[  ]";
 

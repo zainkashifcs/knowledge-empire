@@ -57,7 +57,13 @@ namespace KnowledgeEmpire.Game
         }
 
         // Campaign text is shown as plain text, never as markup.
-        private static string Entry(JournalRow row) =>
+        private string Entry(JournalRow row) => RegionMark(row) + Plain(row) + (row.ClaudeBank ? "\n<size=85%>Written by Claude, not by the pipeline</size>" : "");
+
+        // With several regions each entry names its region.
+        private string RegionMark(JournalRow row) =>
+            _boot.World is { } w && w.Regions.Count > 1 ? $"<size=85%><noparse>{w.Regions[w.RegionOf(row.ConceptId)].Campaign.Title}</noparse></size>\n" : "";
+
+        private static string Plain(JournalRow row) =>
             row.Withdrawn
                 ? $"<b><noparse>{row.ConceptTitle}</noparse></b>  ·  {Journal.OutcomeText(row.Outcome)}\n(question withdrawn)"
                 : $"<b><noparse>{row.ConceptTitle}</noparse></b>  ·  {Journal.OutcomeText(row.Outcome)}\nYou chose: <noparse>{row.Chosen}</noparse>\n<noparse>{row.Explanation}</noparse>";
