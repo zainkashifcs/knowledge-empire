@@ -1,0 +1,1190 @@
+{
+  "version": 1,
+  "id": "ods-background-v1",
+  "title": "Mathematical background and the model of computation",
+  "source": {
+    "title": "Open Data Structures (in pseudocode), sections 1.3 to 1.5",
+    "attribution": "Pat Morin, opendatastructures.org, Creative Commons Attribution licence",
+    "url": "https://opendatastructures.org/"
+  },
+  "publishedBy": "Warith Kolawole",
+  "publishedAt": "2026-11-29T07:33:50.987Z",
+  "concepts": [
+    {
+      "id": "exponentials-and-logarithms",
+      "title": "Exponentials and logarithms",
+      "summary": "Defines powers and base-b logarithms (binary and natural), including the identities for removing a log from an exponent and for changing base.",
+      "buildsOn": []
+    },
+    {
+      "id": "factorials-and-binomial-coefficients",
+      "title": "Factorials and binomial coefficients",
+      "summary": "Factorials count permutations, Stirling's approximation estimates n!, and binomial coefficients count k-element subsets of an n-element set.",
+      "buildsOn": [
+        "exponentials-and-logarithms"
+      ]
+    },
+    {
+      "id": "asymptotic-big-oh-notation",
+      "title": "Asymptotic big-Oh notation",
+      "summary": "Big-Oh describes a set of functions bounded by c·f(n) for large n, which simplifies running-time analysis and lets algorithms be compared by growth rate independent of machine constants.",
+      "buildsOn": [
+        "exponentials-and-logarithms"
+      ]
+    },
+    {
+      "id": "randomization-and-expected-value",
+      "title": "Randomization and expected value",
+      "summary": "Randomized data structures have random running times analyzed by expected value, and linearity of expectation with indicator variables simplifies the computation.",
+      "buildsOn": [
+        "factorials-and-binomial-coefficients"
+      ]
+    },
+    {
+      "id": "the-word-ram-model",
+      "title": "The word-RAM model",
+      "summary": "The w-bit word-RAM model assumes constant-time basic operations and memory access, w ≥ log n, and space measured in words.",
+      "buildsOn": [
+        "asymptotic-big-oh-notation"
+      ]
+    },
+    {
+      "id": "correctness-time-and-space-complexity",
+      "title": "Correctness, time, and space complexity",
+      "summary": "Data structures are judged on correctness, running time and memory use, with running-time guarantees being worst-case, amortized or expected, illustrated by mortgage and insurance examples.",
+      "buildsOn": [
+        "asymptotic-big-oh-notation",
+        "randomization-and-expected-value",
+        "the-word-ram-model"
+      ]
+    },
+    {
+      "id": "pseudocode-for-code-samples",
+      "title": "Pseudocode for code samples",
+      "summary": "The book presents algorithms in language-neutral pseudocode, illustrated with a function that computes an array's average.",
+      "buildsOn": []
+    }
+  ],
+  "questions": [
+    {
+      "id": "exponentials-and-logarithms-1",
+      "conceptId": "exponentials-and-logarithms",
+      "prompt": "According to the informal view of logarithms in the lecture, what does log_b k measure?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The number of times k must be divided by b before the result is at most 1"
+        },
+        {
+          "id": "b",
+          "text": "The number of times k must be multiplied by b before the result reaches b",
+          "whyWrong": "Multiplying moves away from 1 rather than counting reductions down to it, so this does not match the informal description."
+        },
+        {
+          "id": "c",
+          "text": "The number of times b must be subtracted from k before the result is zero",
+          "whyWrong": "Repeated subtraction measures division (quotient), not a logarithm."
+        },
+        {
+          "id": "d",
+          "text": "The number of digits needed to write k in base 10, regardless of b",
+          "whyWrong": "Digit count in base 10 ignores the base b and is not the stated interpretation."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "An informal, but useful, way to think about logarithms is to think of\nlogb k as the number of times we have to divide k by b before the result\nis less than or equal to 1.",
+      "sourcePage": 1,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.203Z"
+    },
+    {
+      "id": "exponentials-and-logarithms-2",
+      "conceptId": "exponentials-and-logarithms",
+      "prompt": "Why does binary search on at most n+1 possible answers need at most ceil(log2(n+1)) comparisons?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Each comparison halves the number of possible answers until at most one remains"
+        },
+        {
+          "id": "b",
+          "text": "Each comparison removes exactly one possible answer, so the count grows logarithmically",
+          "whyWrong": "Removing one answer at a time would need about n comparisons, not a logarithmic number."
+        },
+        {
+          "id": "c",
+          "text": "Each comparison squares the number of answers already ruled out",
+          "whyWrong": "Squaring the eliminated count is not how the search narrows; the reduction is by a constant factor."
+        },
+        {
+          "id": "d",
+          "text": "Each comparison reduces the answers by a factor of e, the natural base",
+          "whyWrong": "The reduction factor in binary search is 2, which matches the binary logarithm, not e."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "For example, when one does binary search,\neach comparison reduces the number of possible answers by a factor of 2.",
+      "sourcePage": 1,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.245Z"
+    },
+    {
+      "id": "exponentials-and-logarithms-3",
+      "conceptId": "exponentials-and-logarithms",
+      "prompt": "What does the identity b^(log_b k) = k express?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Raising b to the power of its base-b logarithm of k gives back k, so the log is removed from the exponent"
+        },
+        {
+          "id": "b",
+          "text": "Taking the base-b logarithm of k and multiplying by b gives k",
+          "whyWrong": "The identity involves exponentiation, not multiplication by b."
+        },
+        {
+          "id": "c",
+          "text": "The logarithm of k in base b always equals k raised to the power b",
+          "whyWrong": "This confuses logs with powers; log_b k is the exponent x solving b^x = k, not k^b."
+        },
+        {
+          "id": "d",
+          "text": "Changing the base of the logarithm leaves the value of k unchanged only when b = e",
+          "whyWrong": "The identity holds for any valid base b, not just e, and is not about changing base."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Two of the most common manipulations we do with logarithms are re-\nmoving them from an exponent:\nblogb k = k",
+      "sourcePage": 2,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.301Z"
+    },
+    {
+      "id": "exponentials-and-logarithms-4",
+      "conceptId": "exponentials-and-logarithms",
+      "prompt": "Which formula correctly changes the base of a logarithm from b to a, according to the lecture?",
+      "options": [
+        {
+          "id": "a",
+          "text": "log_b k = log_a k / log_a b"
+        },
+        {
+          "id": "b",
+          "text": "log_b k = log_a k × log_a b",
+          "whyWrong": "Multiplying by log_a b would scale the value the wrong way; the base change divides."
+        },
+        {
+          "id": "c",
+          "text": "log_b k = log_a b / log_a k",
+          "whyWrong": "This inverts the fraction, giving the reciprocal of the correct ratio."
+        },
+        {
+          "id": "d",
+          "text": "log_b k = log_a k − log_a b",
+          "whyWrong": "Subtraction corresponds to the log of a quotient, not to changing the base."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "and changing the base of a logarithm:\nlogb k = loga k\nloga b .",
+      "sourcePage": 2,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.351Z"
+    },
+    {
+      "id": "exponentials-and-logarithms-5",
+      "conceptId": "exponentials-and-logarithms",
+      "prompt": "How does the lecture relate the natural logarithm ln k to the binary logarithm log k?",
+      "options": [
+        {
+          "id": "a",
+          "text": "ln k is about 0.693 times log k, since ln k = (ln 2)(log k)"
+        },
+        {
+          "id": "b",
+          "text": "ln k is about 1.443 times smaller than log k, since ln k = log k / ln 2",
+          "whyWrong": "Dividing log k by ln 2 would make ln k larger, contradicting the base-change derivation."
+        },
+        {
+          "id": "c",
+          "text": "ln k equals log k exactly, because e and 2 are both constants",
+          "whyWrong": "The two logarithms use different bases, so they differ by the constant factor ln 2."
+        },
+        {
+          "id": "d",
+          "text": "ln k is about 2.718 times log k, because e is the base",
+          "whyWrong": "The factor is ln 2, not e itself; e is the base of ln but does not multiply the value."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "ln k = log k\nlog e = log k\n(ln e)/(ln 2) = (ln 2)(log k) ≈ 0.693147 log k .",
+      "sourcePage": 2,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.409Z"
+    },
+    {
+      "id": "exponentials-and-logarithms-6",
+      "conceptId": "exponentials-and-logarithms",
+      "prompt": "Why does the natural logarithm come up so frequently, according to the lecture?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It is the value of the common integral of 1/x from 1 to k"
+        },
+        {
+          "id": "b",
+          "text": "It is the only logarithm for which removing it from an exponent works",
+          "whyWrong": "The identity for removing a log from an exponent holds for every base."
+        },
+        {
+          "id": "c",
+          "text": "It counts the number of comparisons done by binary search",
+          "whyWrong": "Binary search is tied to the base-2 logarithm, not the natural one."
+        },
+        {
+          "id": "d",
+          "text": "It is the only logarithm that is defined for non-integer arguments",
+          "whyWrong": "Logarithms in any base are defined by b^x = k; this is not what makes ln special."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "The natural logarithm comes up frequently because it is the value of a\nparticularly common integral:\n∫ k\n1\n1/x dx = ln k .",
+      "sourcePage": 1,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.461Z"
+    },
+    {
+      "id": "factorials-and-binomial-coefficients-1",
+      "conceptId": "factorials-and-binomial-coefficients",
+      "prompt": "Why does the factorial function n! appear in counting problems, according to the lecture?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It counts the number of distinct orderings (permutations) of n distinct elements."
+        },
+        {
+          "id": "b",
+          "text": "It counts the number of subsets of size k in an n-element set.",
+          "whyWrong": "That describes a binomial coefficient, which divides out extra factorial terms, not n! alone."
+        },
+        {
+          "id": "c",
+          "text": "It counts the number of times n can be divided by 2 before reaching 1.",
+          "whyWrong": "Repeated division describes a logarithm, not the factorial function."
+        },
+        {
+          "id": "d",
+          "text": "It counts the number of random choices a randomized data structure makes.",
+          "whyWrong": "Factorials are not tied to randomized data structures in the lecture."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Factorials appear because n! counts the number of distinct permutations,\ni.e., orderings, of n distinct elements.",
+      "sourcePage": 2,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.532Z"
+    },
+    {
+      "id": "factorials-and-binomial-coefficients-2",
+      "conceptId": "factorials-and-binomial-coefficients",
+      "prompt": "What does the binomial coefficient (n choose k) count?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The number of size-k subsets of an n-element set."
+        },
+        {
+          "id": "b",
+          "text": "The number of orderings of all n elements of the set.",
+          "whyWrong": "Orderings of all n elements is counted by n!, not by a coefficient with k."
+        },
+        {
+          "id": "c",
+          "text": "The number of elements in the set after k removals.",
+          "whyWrong": "The coefficient is a count of selections, not a size after removals."
+        },
+        {
+          "id": "d",
+          "text": "The number of ways to pick k elements when order matters and repeats are allowed.",
+          "whyWrong": "The coefficient counts distinct subsets, so order and repetition do not matter."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "The binomial coefficient (n\nk\n) (pronounced “n choose k”) counts the num-\nber of subsets of an n element set that have size k",
+      "sourcePage": 3,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.579Z"
+    },
+    {
+      "id": "factorials-and-binomial-coefficients-3",
+      "conceptId": "factorials-and-binomial-coefficients",
+      "prompt": "What is the purpose of Stirling's Approximation in the lecture?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It gives an estimate of n! (and of ln(n!)) without multiplying out all the terms."
+        },
+        {
+          "id": "b",
+          "text": "It gives an exact formula for binomial coefficients when k is large.",
+          "whyWrong": "The approximation is about factorials, and it is not stated as an exact formula for binomials."
+        },
+        {
+          "id": "c",
+          "text": "It converts a logarithm from one base to another.",
+          "whyWrong": "Base change is a separate logarithm identity unrelated to factorials."
+        },
+        {
+          "id": "d",
+          "text": "It bounds the running time of an algorithm using constants c and n0.",
+          "whyWrong": "That describes big-Oh notation, a different concept."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "The quantity n! can be approximated using Stirling’s Approximation:",
+      "sourcePage": 2,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.629Z"
+    },
+    {
+      "id": "factorials-and-binomial-coefficients-4",
+      "conceptId": "factorials-and-binomial-coefficients",
+      "prompt": "According to the lecture, how is Stirling's Approximation most easily proven?",
+      "options": [
+        {
+          "id": "a",
+          "text": "By approximating ln(n!) = ln 1 + ln 2 + ... + ln n with an integral of ln."
+        },
+        {
+          "id": "b",
+          "text": "By expanding the binomial coefficient into subsets of size k.",
+          "whyWrong": "Binomial subset counting is not the proof technique mentioned."
+        },
+        {
+          "id": "c",
+          "text": "By using indicator random variables and linearity of expectation.",
+          "whyWrong": "Indicator variables are used for expected coin tosses, not for this proof."
+        },
+        {
+          "id": "d",
+          "text": "By repeatedly dividing n by e until the result is at most 1.",
+          "whyWrong": "This confuses the proof with the informal view of logarithms as repeated division."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "(In fact, Stirling’s Approximation is most easily proven by approximating\nln(n!) = ln 1 + ln 2 + · · · + ln n by the integral ∫ n\n1 ln n dn = n ln n − n + 1.)",
+      "sourcePage": 2,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.676Z"
+    },
+    {
+      "id": "factorials-and-binomial-coefficients-5",
+      "conceptId": "factorials-and-binomial-coefficients",
+      "prompt": "Why does the lecture define 0! as 1?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It is a defined special case so that the factorial is valid for all non-negative integers, consistent with there being one ordering of no elements."
+        },
+        {
+          "id": "b",
+          "text": "Because the product 1 · 2 · ... · n has no terms and equals zero when n is 0.",
+          "whyWrong": "An empty product is not zero here, and the lecture states a definition rather than a derivation."
+        },
+        {
+          "id": "c",
+          "text": "Because Stirling's Approximation yields exactly 1 when n is 0.",
+          "whyWrong": "Stirling's formula is an approximation for general n and is not the reason for the definition."
+        },
+        {
+          "id": "d",
+          "text": "Because the binomial coefficient is undefined unless 0! is replaced by e.",
+          "whyWrong": "The constant e plays no role in defining 0!."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "For the special case n = 0, 0! is\ndefined as 1.",
+      "sourcePage": 2,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.717Z"
+    },
+    {
+      "id": "asymptotic-big-oh-notation-2",
+      "conceptId": "asymptotic-big-oh-notation",
+      "prompt": "Two algorithms are shown to have demonstrably different big-Oh running times. What can be concluded?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The one with the smaller big-Oh running time will be faster for sufficiently large n, regardless of machine constants."
+        },
+        {
+          "id": "b",
+          "text": "The one with the smaller big-Oh running time is faster for every input size, including small n.",
+          "whyWrong": "The lecture's 15n versus 2n log n example shows the asymptotically better one can lose for small n."
+        },
+        {
+          "id": "c",
+          "text": "Nothing can be concluded until timing tests are run on the specific machine being used.",
+          "whyWrong": "Different big-Oh running times do give a machine-independent conclusion for large n; timing tests are needed only when big-Oh is the same."
+        },
+        {
+          "id": "d",
+          "text": "The one with the larger big-Oh running time will be faster on some machines for all large n.",
+          "whyWrong": "Constants can only change the winner when big-Oh running times are equal, not when they differ for large n."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "However, if the two algorithms have demonstrably different big-Oh running times, then we can be certain that the one with the smaller running time will be faster for large enough values of n.",
+      "sourcePage": 5,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.772Z"
+    },
+    {
+      "id": "asymptotic-big-oh-notation-3",
+      "conceptId": "asymptotic-big-oh-notation",
+      "prompt": "What happens when two algorithms have the same big-Oh running time?",
+      "options": [
+        {
+          "id": "a",
+          "text": "There may be no clear winner; one may be faster on one machine and the other faster on a different machine."
+        },
+        {
+          "id": "b",
+          "text": "The algorithm with the simpler code is guaranteed to be faster.",
+          "whyWrong": "Code simplicity is not part of what big-Oh establishes about speed."
+        },
+        {
+          "id": "c",
+          "text": "They must have identical running times for all values of n.",
+          "whyWrong": "Same big-Oh only means the same growth class, not identical running times."
+        },
+        {
+          "id": "d",
+          "text": "The one with larger constants is faster for large enough n.",
+          "whyWrong": "Larger constants give no such guarantee; the constants are hidden and can favor either algorithm depending on machine."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "If two algorithms have the same big-Oh running time, then we won’t know which is faster, and there may not be a clear winner.",
+      "sourcePage": 5,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.808Z"
+    },
+    {
+      "id": "asymptotic-big-oh-notation-5",
+      "conceptId": "asymptotic-big-oh-notation",
+      "prompt": "Why can 5n log n + 8n − 200 be written as O(n log n)?",
+      "options": [
+        {
+          "id": "a",
+          "text": "For n ≥ 2 the function is at most 13n log n, so constants c = 13 and n0 = 2 satisfy the definition."
+        },
+        {
+          "id": "b",
+          "text": "Because the lower-order terms 8n and −200 are exactly zero for large n.",
+          "whyWrong": "The lower-order terms do not vanish; they are merely absorbed into a larger constant multiple."
+        },
+        {
+          "id": "c",
+          "text": "Because 5n log n and 8n are equal once n is at least 2.",
+          "whyWrong": "They are not equal; 8n is bounded by 8n log n when log n ≥ 1."
+        },
+        {
+          "id": "d",
+          "text": "Because big-Oh only keeps the coefficient of the largest term, giving exactly 5n log n.",
+          "whyWrong": "Big-Oh does not preserve the coefficient; the bound uses a larger constant, 13."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "This demonstrates that the function f (n) = 5n log n + 8n − 200 is in the set O(n log n) using the constants c = 13 and n0 = 2.",
+      "sourcePage": 3,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.857Z"
+    },
+    {
+      "id": "asymptotic-big-oh-notation-6",
+      "conceptId": "asymptotic-big-oh-notation",
+      "prompt": "The lecture compares f1(n) = 15n with f2(n) = 2n log n. What does it illustrate about big-Oh?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Although f1 is larger for small n, f1 eventually wins out because O(n) ⊂ O(n log n), so asymptotic analysis predicts the large-n behavior."
+        },
+        {
+          "id": "b",
+          "text": "f1 is always larger than f2 since 15 exceeds 2, whatever the value of n.",
+          "whyWrong": "For small n, f2 is actually the smaller... the example shows the opposite ordering at small n, so the constant alone does not decide."
+        },
+        {
+          "id": "c",
+          "text": "f2 is always faster because divide-and-conquer algorithms have better big-Oh bounds than linear ones.",
+          "whyWrong": "The linear function has the smaller big-Oh class, so it is f2 that grows faster asymptotically."
+        },
+        {
+          "id": "d",
+          "text": "The two functions cross repeatedly, showing big-Oh cannot predict which grows faster.",
+          "whyWrong": "The functions cross once, and big-Oh correctly predicted the eventual ordering."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Eventually f1(n) wins out, by an increasingly wide margin. Analysis using big-Oh notation told us that this would happen, since O(n) ⊂ O(n log n).",
+      "sourcePage": 6,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.898Z"
+    },
+    {
+      "id": "randomization-and-expected-value-3",
+      "conceptId": "randomization-and-expected-value",
+      "prompt": "What is the main benefit of linearity of expectation when analyzing a complicated random variable?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It lets us split the variable into a sum of simpler random variables and add their expectations"
+        },
+        {
+          "id": "b",
+          "text": "It lets us assume the simpler variables are independent so their probabilities multiply",
+          "whyWrong": "Linearity of expectation is a statement about sums and does not rely on multiplying probabilities."
+        },
+        {
+          "id": "c",
+          "text": "It guarantees that the variable never exceeds its expected value",
+          "whyWrong": "Expectation is an average; actual values can be higher than it."
+        },
+        {
+          "id": "d",
+          "text": "It replaces the random variable by its worst-case value",
+          "whyWrong": "Expected value is not the worst case; it is a probability-weighted average."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Linearity of expectation allows us to break down complicated random variables (like the left hand sides of the above equations) into sums of simpler random variables (the right hand sides).",
+      "sourcePage": 8,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.946Z"
+    },
+    {
+      "id": "randomization-and-expected-value-4",
+      "conceptId": "randomization-and-expected-value",
+      "prompt": "In the coin-toss example, why is the indicator-variable approach easier than computing the expectation straight from the definition?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It avoids needing binomial identities or non-trivial probabilities, using only that each toss is heads with probability 1/2"
+        },
+        {
+          "id": "b",
+          "text": "It avoids using expected values altogether, replacing them with exact counts",
+          "whyWrong": "The indicator method still computes expected values and relies on linearity of expectation."
+        },
+        {
+          "id": "c",
+          "text": "It works only because the coin tosses are dependent on each other",
+          "whyWrong": "The method does not depend on the tosses being related; it just sums individual expectations."
+        },
+        {
+          "id": "d",
+          "text": "It gives a different answer than the definition, one that is easier to interpret",
+          "whyWrong": "Both methods give the same result, k/2."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "This is a bit more long-winded, but doesn’t require that we know any magical identities or compute any non-trivial probabilities.",
+      "sourcePage": 9,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:49.988Z"
+    },
+    {
+      "id": "randomization-and-expected-value-6",
+      "conceptId": "randomization-and-expected-value",
+      "prompt": "Why does the indicator-variable proof agree with our intuition that half the tosses come up heads?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Each individual toss is heads with probability 1/2, so each contributes 1/2 to the expected total"
+        },
+        {
+          "id": "b",
+          "text": "The tosses are arranged so heads and tails alternate exactly",
+          "whyWrong": "Nothing about the tosses alternating is assumed; they are random."
+        },
+        {
+          "id": "c",
+          "text": "The total number of heads is always exactly k/2 in every run",
+          "whyWrong": "k/2 is only the expected number; actual counts vary between runs."
+        },
+        {
+          "id": "d",
+          "text": "The binomial identities force the answer to be k/2 regardless of the coin",
+          "whyWrong": "The indicator proof does not use binomial identities at all."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Even better, it agrees with the intuition that we expect half the coins to turn up as heads precisely because each individual coin turns up as heads with a probability of 1/2.",
+      "sourcePage": 9,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.031Z"
+    },
+    {
+      "id": "the-word-ram-model-1",
+      "conceptId": "the-word-ram-model",
+      "prompt": "Why does the lecture adopt the w-bit word-RAM model when analyzing data structures?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It gives a precise mathematical model of computation, so theoretical running times of operations can be analyzed exactly."
+        },
+        {
+          "id": "b",
+          "text": "It lets running times be measured in seconds on one particular real machine.",
+          "whyWrong": "The model is theoretical and abstracts away machine-specific timings rather than measuring seconds."
+        },
+        {
+          "id": "c",
+          "text": "It removes the need to consider how many elements are stored in the structure.",
+          "whyWrong": "The number of elements n still matters, since the model's word-size assumption is stated in terms of n."
+        },
+        {
+          "id": "d",
+          "text": "It guarantees that every data structure operation runs in constant time.",
+          "whyWrong": "Only basic operations are assumed to be constant time; whole data structure operations can take longer."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "To do this precisely, we need a mathematical model of computation. For this, we use the w-bit word-RAM model.",
+      "sourcePage": 9,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.085Z"
+    },
+    {
+      "id": "the-word-ram-model-3",
+      "conceptId": "the-word-ram-model",
+      "prompt": "Which kinds of operations are treated as taking constant time in the word-RAM model?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Basic operations on words, such as arithmetic, comparisons, and bitwise boolean operations, plus reading or writing any cell."
+        },
+        {
+          "id": "b",
+          "text": "Only addition and subtraction; all other operations cost time depending on w.",
+          "whyWrong": "The model includes multiplication, division, mod, comparisons and bitwise operations too as constant time."
+        },
+        {
+          "id": "c",
+          "text": "Any operation on a data structure, regardless of how many elements it touches.",
+          "whyWrong": "Only basic word operations are constant time; data structure operations are built from many of them."
+        },
+        {
+          "id": "d",
+          "text": "Arithmetic and comparisons, but not reading or writing memory cells.",
+          "whyWrong": "Any cell can be read or written in constant time as well."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Any cell can be read or written in constant time.",
+      "sourcePage": 10,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.127Z"
+    },
+    {
+      "id": "the-word-ram-model-4",
+      "conceptId": "the-word-ram-model",
+      "prompt": "What does the model say about the cost of allocating a block of memory?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Allocating a block of size k takes O(k) time and returns a pointer that fits in a single word."
+        },
+        {
+          "id": "b",
+          "text": "Allocation takes constant time no matter how large the block is.",
+          "whyWrong": "The cost grows with the block size k, so it is not constant."
+        },
+        {
+          "id": "c",
+          "text": "Allocation takes O(w) time and returns a pointer spanning several words.",
+          "whyWrong": "The cost depends on block size k, and the reference is small enough for one word."
+        },
+        {
+          "id": "d",
+          "text": "Allocation is impossible; all memory has a fixed size in advance.",
+          "whyWrong": "The memory management system can allocate and deallocate blocks of any size."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Allocating a block of memory of size k takes O(k) time and returns a reference (a pointer) to the newly-allocated memory block.",
+      "sourcePage": 10,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.177Z"
+    },
+    {
+      "id": "the-word-ram-model-5",
+      "conceptId": "the-word-ram-model",
+      "prompt": "Why is the assumption w ≥ log n considered modest?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Otherwise a single word could not even hold a number big enough to count the elements stored in the structure."
+        },
+        {
+          "id": "b",
+          "text": "Otherwise arithmetic operations would no longer run in constant time.",
+          "whyWrong": "The lecture's justification concerns counting elements, not arithmetic speed."
+        },
+        {
+          "id": "c",
+          "text": "Otherwise the memory could not be allocated in blocks of size k.",
+          "whyWrong": "Block allocation is unrelated to the word-size lower bound."
+        },
+        {
+          "id": "d",
+          "text": "Otherwise the data structure would give incorrect answers to queries.",
+          "whyWrong": "Correctness is a separate matter and is not the reason for this assumption."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "This is a fairly modest assumption, since otherwise a word is not even big enough to count the number of elements stored in the data structure.",
+      "sourcePage": 10,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.217Z"
+    },
+    {
+      "id": "the-word-ram-model-6",
+      "conceptId": "the-word-ram-model",
+      "prompt": "How is space measured under the word-RAM model, and what is assumed about stored elements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Space is the number of words used, and each element of generic type T is assumed to occupy one word."
+        },
+        {
+          "id": "b",
+          "text": "Space is counted in bits, and elements may occupy any number of bits.",
+          "whyWrong": "Space is measured in words rather than bits."
+        },
+        {
+          "id": "c",
+          "text": "Space is counted in bytes of the physical machine, with elements sized by type.",
+          "whyWrong": "The model is abstract and does not count machine bytes."
+        },
+        {
+          "id": "d",
+          "text": "Space is the number of operations performed, and elements occupy log n words each.",
+          "whyWrong": "Space counts memory words, not operations, and elements take one word, not log n."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Space is measured in words, so that when we talk about the amount of space used by a data structure, we are referring to the number of words of memory used by the structure.",
+      "sourcePage": 10,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.259Z"
+    },
+    {
+      "id": "correctness-time-and-space-complexity-1",
+      "conceptId": "correctness-time-and-space-complexity",
+      "prompt": "A data structure operation has an amortized running time of f(n). Which statement correctly describes what this guarantees?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A sequence of m operations takes at most m·f(n) total time, although some individual operations may take longer than f(n)."
+        },
+        {
+          "id": "b",
+          "text": "Every single operation finishes in at most f(n) time, with no exceptions.",
+          "whyWrong": "This describes a stronger guarantee that allows no individual operation to exceed the bound; amortized bounds explicitly allow some costly operations."
+        },
+        {
+          "id": "c",
+          "text": "Each operation's running time is a random variable whose expected value is at most f(n).",
+          "whyWrong": "This brings in randomness from the data structure's choices, which is not what an amortized bound is about; it averages over a sequence."
+        },
+        {
+          "id": "d",
+          "text": "The first operation takes f(n) time and every later operation takes constant time.",
+          "whyWrong": "The definition says nothing about a special first operation or constant-time later ones; it bounds the total over a sequence."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "More precisely, if a data structure has an amortized running time of f (n), then a sequence of m operations takes at most mf (n) time.",
+      "sourcePage": 11,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.315Z"
+    },
+    {
+      "id": "correctness-time-and-space-complexity-2",
+      "conceptId": "correctness-time-and-space-complexity",
+      "prompt": "Why is a worst-case running time considered the strongest kind of guarantee?",
+      "options": [
+        {
+          "id": "a",
+          "text": "No single operation can ever take longer than the stated bound, regardless of luck or what other operations did."
+        },
+        {
+          "id": "b",
+          "text": "It guarantees that the average operation is much faster than the stated bound.",
+          "whyWrong": "A worst-case bound is about the maximum per operation, not about averages being much lower."
+        },
+        {
+          "id": "c",
+          "text": "It is derived from random choices made by the data structure, so it holds with high probability.",
+          "whyWrong": "Randomization underlies expected running times, not worst-case ones."
+        },
+        {
+          "id": "d",
+          "text": "It only has to hold over a long sequence of operations rather than for each one.",
+          "whyWrong": "Bounding a whole sequence describes the amortized guarantee, which is weaker than a per-operation bound."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "If a data structure operation has a worst-case running time of f (n), then one of these operations never takes longer than f (n) time.",
+      "sourcePage": 11,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.349Z"
+    },
+    {
+      "id": "correctness-time-and-space-complexity-3",
+      "conceptId": "correctness-time-and-space-complexity",
+      "prompt": "In the house-buying example, what does paying cash for the house illustrate?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The amortized monthly cost can be lower than the worst-case monthly cost of a mortgage, even though one payment is huge."
+        },
+        {
+          "id": "b",
+          "text": "The worst-case cost of a single month is lower than with a mortgage.",
+          "whyWrong": "Paying outright makes one month's cost enormous, so its worst case is higher, not lower."
+        },
+        {
+          "id": "c",
+          "text": "Amortized cost is always higher than worst-case cost.",
+          "whyWrong": "The example shows the opposite: the amortized figure is smaller than the mortgage's worst-case figure."
+        },
+        {
+          "id": "d",
+          "text": "The expected cost is lower than the actual cost because of random fires.",
+          "whyWrong": "Fire damage belongs to the insurance example about expected cost, not the cash purchase."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "In this case, over a period of 10 years, the amortized monthly cost of buying this house is\n$120 000/120 months = $1 000 per month .",
+      "sourcePage": 11,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.406Z"
+    },
+    {
+      "id": "correctness-time-and-space-complexity-4",
+      "conceptId": "correctness-time-and-space-complexity",
+      "prompt": "In the fire insurance example, what trade-off does self-insuring at an expected cost of $10 per month represent?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A lower cost in expectation, but the actual cost could be far higher in the unlikely event of a disaster."
+        },
+        {
+          "id": "b",
+          "text": "A guaranteed monthly cost that is lower than the insurance premium.",
+          "whyWrong": "Self-insuring has no guaranteed monthly figure; the actual cost varies."
+        },
+        {
+          "id": "c",
+          "text": "A higher expected cost but protection against any large loss.",
+          "whyWrong": "The expected cost is lower, and there is no protection against a large loss when self-insuring."
+        },
+        {
+          "id": "d",
+          "text": "A cost that is amortized evenly over every month so no month is much worse.",
+          "whyWrong": "Costs are not spread evenly; a house burning down yields a single huge cost."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "Clearly, the $10 per month costs less in expectation,\nbut we have to be able to accept the possibility that the actual cost may be\nmuch higher.",
+      "sourcePage": 12,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.634Z"
+    },
+    {
+      "id": "correctness-time-and-space-complexity-5",
+      "conceptId": "correctness-time-and-space-complexity",
+      "prompt": "Why might a designer settle for amortized or expected running times instead of worst-case ones?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It is often possible to obtain lower amortized or expected times, or a much simpler data structure, than with worst-case guarantees."
+        },
+        {
+          "id": "b",
+          "text": "Amortized and expected guarantees are stronger than worst-case ones, so they are preferred.",
+          "whyWrong": "They are weaker guarantees, which is exactly why they may be easier to achieve."
+        },
+        {
+          "id": "c",
+          "text": "Worst-case times can never be proven for any data structure.",
+          "whyWrong": "Worst-case bounds can be achieved; the issue is that relaxing them can give better or simpler results."
+        },
+        {
+          "id": "d",
+          "text": "Amortized and expected bounds remove the need for the structure to be correct.",
+          "whyWrong": "Correctness is a separate requirement and is taken as given regardless of the type of time guarantee."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "It is often possible to get a lower expected or amortized running time than a worst-case running time.",
+      "sourcePage": 12,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.668Z"
+    },
+    {
+      "id": "correctness-time-and-space-complexity-6",
+      "conceptId": "correctness-time-and-space-complexity",
+      "prompt": "What is the effect of a data structure making an extra effort to minimize space usage, according to the text?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It usually does not affect asymptotic running times but can make the structure a little slower in practice."
+        },
+        {
+          "id": "b",
+          "text": ":It always improves asymptotic running time as well as memory use.",
+          "whyWrong": "The text says space savings do not usually change asymptotic running times, and may slow things in practice."
+        },
+        {
+          "id": "c",
+          "text": "It makes the structure give incorrect answers to some queries.",
+          "whyWrong": "Correctness is taken as a given and is not sacrificed for space."
+        },
+        {
+          "id": "d",
+          "text": "It changes the worst-case guarantee into an expected guarantee.",
+          "whyWrong": "Space-saving is unrelated to the type of running-time guarantee."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "This won’t usu-\nally affect the (asymptotic) running times of operations, but can make the\ndata structures a little slower in practice.",
+      "sourcePage": 11,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.718Z"
+    },
+    {
+      "id": "pseudocode-for-code-samples-1",
+      "conceptId": "pseudocode-for-code-samples",
+      "prompt": "In what form does the book present its code samples?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Language-neutral pseudocode that is meant to be readable to programmers of common languages"
+        },
+        {
+          "id": "b",
+          "text": "Fully compilable Java programs that must be run on a specific virtual machine",
+          "whyWrong": "The book does not tie its samples to one real language or a particular virtual machine."
+        },
+        {
+          "id": "c",
+          "text": "Assembly code for the word-RAM machine model used in the analysis",
+          "whyWrong": "The word-RAM model is a cost model for analysis; the samples are not written as machine-level assembly."
+        },
+        {
+          "id": "d",
+          "text": "Formal mathematical proofs written in place of any executable procedures",
+          "whyWrong": "The samples are algorithmic code-like descriptions, not proofs replacing procedures."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "The code samples in this book are written in pseudocode.",
+      "sourcePage": 12,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.766Z"
+    },
+    {
+      "id": "pseudocode-for-code-samples-2",
+      "conceptId": "pseudocode-for-code-samples",
+      "prompt": "Why can the book's choice of pseudocode work for readers who know different programming languages?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It assumes only experience in any of the most common languages of recent decades, so no one language is required"
+        },
+        {
+          "id": "b",
+          "text": "It requires readers to first learn a new special-purpose language defined in an appendix",
+          "whyWrong": "The text says the pseudocode should be easy to read without learning a new language."
+        },
+        {
+          "id": "c",
+          "text": "It is restricted to constructs that exist only in the oldest programming languages",
+          "whyWrong": "The claim covers languages of the last 40 years generally, not only the oldest ones."
+        },
+        {
+          "id": "d",
+          "text": "It is aimed solely at readers with a background in the mathematics of asymptotic analysis",
+          "whyWrong": "The stated audience is anyone with programming experience, not just those with mathematical analysis background."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "These should be easy enough to read for anyone who has any programming experience in any of the most common programming languages of the last 40 years.",
+      "sourcePage": 12,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.800Z"
+    },
+    {
+      "id": "pseudocode-for-code-samples-3",
+      "conceptId": "pseudocode-for-code-samples",
+      "prompt": "What is the purpose of the average(a) example in this part of the book?",
+      "options": [
+        {
+          "id": "a",
+          "text": "To give a sense of what the book's pseudocode looks like"
+        },
+        {
+          "id": "b",
+          "text": "To prove that the average of an array is always computed in constant time",
+          "whyWrong": "The example is a style illustration; it makes no claim about constant-time computation."
+        },
+        {
+          "id": "c",
+          "text": "To demonstrate how amortized running time differs from worst-case running time",
+          "whyWrong": "Amortized versus worst-case cost is explained with a financial house example, not this function."
+        },
+        {
+          "id": "d",
+          "text": "To show how memory is allocated in the word-RAM model",
+          "whyWrong": "The function is not introduced to illustrate memory allocation."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "To get an idea of what the pseudocode in this book looks like, here is a function that computes the average of an array, a:",
+      "sourcePage": 12,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.835Z"
+    },
+    {
+      "id": "pseudocode-for-code-samples-4",
+      "conceptId": "pseudocode-for-code-samples",
+      "prompt": "What does the average(a) function compute, according to the text?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The average of the values in an array a"
+        },
+        {
+          "id": "b",
+          "text": "The number of elements stored in a data structure",
+          "whyWrong": "The function is described as operating on an array's values, not simply counting elements."
+        },
+        {
+          "id": "c",
+          "text": "The largest value found in the array a",
+          "whyWrong": "The text describes an average, not a maximum."
+        },
+        {
+          "id": "d",
+          "text": "The binary logarithm of the array's length",
+          "whyWrong": "No logarithm is involved in the function's description."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "here is a function that computes the average of an array, a:",
+      "sourcePage": 12,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.869Z"
+    },
+    {
+      "id": "pseudocode-for-code-samples-5",
+      "conceptId": "pseudocode-for-code-samples",
+      "prompt": "In the sample, what does the loop header 'for i in 0, 1, 2, . . . , length(a) − 1 do' indicate about how the pseudocode is written?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It iterates over every valid index of the array, from 0 up to length minus one"
+        },
+        {
+          "id": "b",
+          "text": "It iterates only over the even-numbered positions of the array",
+          "whyWrong": "The listed indices 0, 1, 2, ... include every index, not just even ones."
+        },
+        {
+          "id": "c",
+          "text": "It runs once for each bit in a memory word",
+          "whyWrong": "The bound is the array's length, not the word size w."
+        },
+        {
+          "id": "d",
+          "text": "It loops indefinitely until a value is found",
+          "whyWrong": "The loop has an explicit finite upper bound, length(a) − 1."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "for i in 0, 1, 2, . . . , length(a) − 1 do",
+      "sourcePage": 12,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.905Z"
+    },
+    {
+      "id": "pseudocode-for-code-samples-6",
+      "conceptId": "pseudocode-for-code-samples",
+      "prompt": "Why is using pseudocode rather than one actual programming language a sensible choice for a book about data structures?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The ideas of the algorithms can be conveyed without tying readers to the syntax of one language"
+        },
+        {
+          "id": "b",
+          "text": "Pseudocode runs faster than code in real languages on every machine",
+          "whyWrong": "Pseudocode is not executed; speed is not the reason for using it."
+        },
+        {
+          "id": "c",
+          "text": "Pseudocode eliminates the need to analyze running times",
+          "whyWrong": "Running times are still analyzed using the model of computation."
+        },
+        {
+          "id": "d",
+          "text": "Real languages cannot express arrays or loops",
+          "whyWrong": "Real languages can express arrays and loops; the point is language neutrality."
+        }
+      ],
+      "correctOptionId": "a",
+      "sourceQuote": "The code samples in this book are written in pseudocode. These should be easy enough to read for anyone who has any programming experience in any of the most common programming languages of the last 40 years.",
+      "sourcePage": 12,
+      "origin": "openrouter-run",
+      "approvedBy": "Warith Kolawole",
+      "approvedAt": "2026-11-29T07:33:50.939Z"
+    }
+  ]
+}
