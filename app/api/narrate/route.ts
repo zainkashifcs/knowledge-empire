@@ -1,7 +1,8 @@
-// POST { text } answers the MP3 of one read-aloud clip; GET answers { remaining } ElevenLabs characters.
+// POST { text } answers the MP3 of one read-aloud clip; GET answers { remaining, voice }: the ElevenLabs characters
+// left and the voice id clips are made with, which the lecturer page needs to name them (lib/narration.ts clipKey).
 // Both need the lecturer access code. Nothing is stored on the server.
 import { z } from "zod";
-import { NarrationError, remainingCharacters, synthesise } from "@/lib/elevenlabs";
+import { NarrationError, narrationVoiceId, remainingCharacters, synthesise } from "@/lib/elevenlabs";
 import { MAX_CLIP_CHARS } from "@/lib/narration";
 import { checkAccess, fail } from "@/lib/upload-guard";
 
@@ -29,5 +30,5 @@ export async function POST(request: Request): Promise<Response> {
 export async function GET(request: Request): Promise<Response> {
   const denied = checkAccess(request, "ELEVENLABS_API_KEY");
   if (denied) return denied;
-  return Response.json({ remaining: await remainingCharacters() }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ remaining: await remainingCharacters(), voice: narrationVoiceId() },{ headers: { "Cache-Control": "no-store" } });
 }

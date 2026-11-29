@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { clipKey } from "@/lib/narration";
+import { NARRATION_VOICE, clipKey } from "@/lib/narration";
 import { audioPlan, clipsFor, runInPairs, type Clip } from "@/lib/read-aloud";
 // The bundling script's own copy of the key algorithm; it cannot import TypeScript.
-import { PINNED_CLIP, clipKey as scriptClipKey, narrationTexts as scriptTexts } from "@/scripts/narration.mjs";
+import { PINNED_CLIP, clipKey as scriptClipKey, narrationTexts as scriptTexts, voiceIdFrom as scriptVoiceIdFrom } from "@/scripts/narration.mjs";
 
 const question = {
   prompt: "Which structure removes the newest item first?",
@@ -18,7 +18,10 @@ describe("clipKey pin", () => {
   it("matches the bundling script's copy byte for byte", async () => {
     for (const text of ["A stack removes the newest item.", "  Ünïcode ﬁ  spacing\n", "x"]) {
       expect(await scriptClipKey(text)).toBe(await clipKey(text));
+      expect(await scriptClipKey(text, "wizard-voice")).toBe(await clipKey(text, "wizard-voice"));
     }
+    expect(scriptVoiceIdFrom(" wizard-voice ")).toBe("wizard-voice");
+    expect(scriptVoiceIdFrom("")).toBe(NARRATION_VOICE.id);
     expect(scriptTexts(question)).toEqual(
       ["Which structure removes the newest item first?", "A stack", "A queue", "A queue removes the oldest item."],
     );
@@ -36,6 +39,12 @@ describe("clipsFor", () => {
       "Another?",
     ]);
     expect(clips[1].key).toBe(await clipKey("A stack"));
+  });
+
+  it("keys them by the given voice", async () => {
+    const clips = await clipsFor([question], "wizard-voice");
+    expect(clips[0].key).toBe(await clipKey(question.prompt, "wizard-voice"));
+    expect(clips[0].key).not.toBe(await clipKey(question.prompt));
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLIP_KEY, clipKey, clipUrl, narrationTexts } from "@/lib/narration";
+import { CLIP_KEY, NARRATION_VOICE, clean, clipKey, clipUrl, narrationTexts, textHash, voiceIdFrom } from "@/lib/narration";
 
 describe("clipKey", () => {
   it("gives the same 32-hex key for the same words, whatever the spacing", async () => {
@@ -33,5 +33,32 @@ describe("narrationTexts", () => {
       "A queue",
       "A queue removes the oldest item.",
     ]);
+  });
+});
+
+describe("voice", () => {
+  it("keys the same words differently for another voice, and the default voice is the one in this file", async () => {
+    const text = "A stack removes the newest item.";
+    expect(await clipKey(text, NARRATION_VOICE.id)).toBe(await clipKey(text));
+    expect(await clipKey(text, "another-voice")).not.toBe(await clipKey(text));
+    expect(await clipKey(text, "another-voice")).toMatch(CLIP_KEY);
+  });
+
+  it("takes the configured voice, or the default when it is absent or blank", () => {
+    expect(voiceIdFrom(" wizard-voice \n")).toBe("wizard-voice");
+    expect(voiceIdFrom(undefined)).toBe(NARRATION_VOICE.id);
+    expect(voiceIdFrom("")).toBe(NARRATION_VOICE.id);
+    expect(voiceIdFrom("   ")).toBe(NARRATION_VOICE.id);
+  });
+});
+
+describe("textHash", () => {
+  // The Unity client pins these same three pairs: change one and both sides must change.
+  it("is the full SHA-256 of the cleaned words alone, with no voice in it", async () => {
+    expect(clean("  Which  structure\nremoves the newest item first? ")).toBe("Which structure removes the newest item first?");
+    expect(clean("Ünïcode ﬁ  spacing\n")).toBe("Ünïcode fi spacing");
+    expect(await textHash("A stack removes the newest item.")).toBe("dbe69af9fa62778b891b757f1ade4be2eebd58e3a1e47d76fcb68e811e9e72b6");
+    expect(await textHash("  Which  structure\nremoves the newest item first? ")).toBe("c1e3eafbef9b1dcc025cf78943b139a8fbd58f920ec2a80da7c1fbc508c7339d");
+    expect(await textHash("Ünïcode ﬁ  spacing\n")).toBe("a5a1a4af7678ae2860941f3bc3c66d53eff87804bd4ff6869b45d92ec95f53c5");
   });
 });

@@ -220,6 +220,14 @@ describe("buildCampaign", () => {
     expect(await buildCampaign(d, "Dr Ada", AT, [stranger, unpublished])).not.toHaveProperty("narration");
   });
 
+  it("keys and names the clips by the voice the server made them with", async () => {
+    const d = approve(approve(draft, "queue-1", "Dr Ada", AT), "queue-2", "Dr Ada", AT);
+    const prompt = find(d, "queue-1").prompt;
+    const [wizard, alice] = await Promise.all([clipKey(prompt, "wizard-voice"), clipKey(prompt)]);
+    const campaign = await buildCampaign(d, "Dr Ada", AT, [wizard, alice], "wizard-voice");
+    expect(campaign.narration).toEqual({ provider: "elevenlabs", voice: "wizard-voice", clips: [wizard] });
+  });
+
   it("publishes no questions when nothing is approved, and throws a readable error when invalid", async () => {
     expect((await buildCampaign(draft, "Dr Ada", AT, [])).questions).toEqual([]);
     await expect(buildCampaign(draft, "", AT, [])).rejects.toThrow(/publishedBy/);

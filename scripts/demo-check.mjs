@@ -63,7 +63,8 @@ function startServer(port) {
   const child = spawn(process.execPath, [next, "start", "-p", String(port), "-H", "127.0.0.1"], {
     cwd: root,
     // The process environment wins over .env.local: a one-off code, and a key ElevenLabs would refuse, so nothing is spent.
-    env: { ...process.env, LECTURER_CODE: CODE, ELEVENLABS_API_KEY: "demo-check-not-a-key" },
+    // A blank voice id means the default voice, which is what this script keys its fake clips by.
+    env: { ...process.env, LECTURER_CODE: CODE, ELEVENLABS_API_KEY: "demo-check-not-a-key", ELEVENLABS_VOICE_ID: "" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.log = "";
@@ -243,7 +244,7 @@ async function checkNarrateRoute(base) {
   say("/api/narrate answers 401 without the access code and 400 for an over-long text");
 }
 
-const clipsOf = async (candidates) => Promise.all([...new Set(candidates.flatMap(narrationTexts))].map(clipKey));
+const clipsOf = async (candidates) => Promise.all([...new Set(candidates.flatMap(narrationTexts))].map((text) => clipKey(text)));
 
 async function waitForAudio(lecturer, ready, total) {
   const pattern = new RegExp(`(^|\\s)${ready} of ${total} clips ready$`);
