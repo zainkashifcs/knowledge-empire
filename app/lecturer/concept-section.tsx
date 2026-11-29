@@ -1,5 +1,6 @@
 import { statusOf, tally, type ConceptStatus, type Run } from "@/lib/lecturer-run";
-import { readiness, rejectedByChecks } from "@/lib/review";
+import { itemFlags } from "@/lib/item-flags";
+import { passedChecks, readiness, rejectedByChecks } from "@/lib/review";
 import type { Candidate, Concept } from "@/lib/schema";
 import { CandidateCard } from "./candidate-card";
 import { ConceptReview, readinessLine } from "./concept-review";
@@ -52,8 +53,11 @@ export function ConceptSection({ run, concept, busy, hasFile, onMore, reviewer, 
   const action = status.state === "failed" ? "Retry" : status.state === "done" ? "Generate more questions" : null;
   const own = run.draft.candidates.filter((c) => c.conceptId === concept.id);
   const byChecks = own.filter(rejectedByChecks);
+  // Hints compare a question with everything else that could be published, across concepts.
+  const publishable = run.draft.candidates.filter((c) => passedChecks(c) && c.status !== "rejected");
+  const hintsFor = (candidate: Candidate) => (passedChecks(candidate) ? itemFlags(candidate, publishable) : []);
   const card = (candidate: Candidate) => (
-    <CandidateCard key={candidate.id} candidate={candidate} checking={status.state === "checking"}>
+    <CandidateCard key={candidate.id} candidate={candidate} checking={status.state === "checking"} hints={hintsFor(candidate)} writer={run.draft.models?.writer}>
       {!rejectedByChecks(candidate) && <ReviewControls candidate={candidate} reviewer={reviewer} />}
     </CandidateCard>
   );

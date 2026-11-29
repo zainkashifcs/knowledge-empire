@@ -10,6 +10,9 @@ function OptionItem({ group }: { group: OptionGroup }) {
       </p>
       <p>Student chose: {group.text ?? `option ${group.optionId} (its text is no longer in this draft)`}</p>
       {group.whyWrong && <p>Explanation shown: {group.whyWrong}</p>}
+      {group.guessing > 0 && (
+        <p>{group.count === 1 ? "Student was guessing" : `${group.guessing} of these students were guessing`}</p>
+      )}
       {group.notes.length === 0 ? (
         <p className="text-sm text-ink-soft">No notes.</p>
       ) : (

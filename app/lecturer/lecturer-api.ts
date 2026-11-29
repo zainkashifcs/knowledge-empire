@@ -1,5 +1,6 @@
 // The requests the lecturer page makes. The PDF goes up with each generation request; nothing is kept on the server.
 import { z } from "zod";
+import { NARRATION_VOICE } from "@/lib/narration";
 import { readNdjson } from "@/lib/ndjson";
 import { PipelineEventSchema, type PipelineEvent } from "@/lib/pipeline-events";
 import { ConceptSchema, type Concept } from "@/lib/schema";
@@ -60,15 +61,17 @@ export async function* streamConcept(
   }
 }
 
-const RemainingSchema = z.object({ remaining: z.number().nullable() });
+// An older server names no voice: it used the default one.
+const BalanceSchema = z.object({ remaining: z.number().nullable(), voice: z.string().min(1).default(NARRATION_VOICE.id) });
+export type Balance = z.infer<typeof BalanceSchema>;
 
-/** ElevenLabs characters left, or null when the server could not read them. Throws on a refused request. */
-export async function fetchRemaining(code: string): Promise<number | null> {
+/** ElevenLabs characters left (null when the server could not read them) and the voice id it makes clips with. Throws on a refused request. */
+export async function fetchBalance(code: string): Promise<Balance> {
   const response = await fetch("/api/narrate", { headers: { "x-lecturer-code": code }, cache: "no-store" });
   if (!response.ok) throw new Error(await errorFrom(response));
-  const parsed = RemainingSchema.safeParse(await response.json().catch(() => null));
+  const parsed = BalanceSchema.safeParse(await response.json().catch(() => null));
   if (!parsed.success) throw new Error("The server sent a balance this page does not understand.");
-  return parsed.data.remaining;
+  return parsed.data;
 }
 
 /** The MP3 of one read-aloud clip. */

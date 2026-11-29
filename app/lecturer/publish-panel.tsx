@@ -4,7 +4,7 @@ import { useState } from "react";
 import { buildCampaign, readiness } from "@/lib/review";
 import type { Campaign, Draft } from "@/lib/schema";
 import { publishCampaign } from "@/lib/storage";
-import { cachedClipKeys } from "./audio-cache";
+import { cachedClipKeys, rememberedVoice } from "./audio-cache";
 import { downloadJson } from "./files";
 import { LecturerNameField } from "./lecturer-name";
 
@@ -37,7 +37,7 @@ export function PublishBar({ draft, lecturer, onLecturer, status, announce }: Pr
     if (!draft) return;
     try {
       // Only clips already in this browser are listed; Publish never waits for audio to be made.
-      const campaign = await buildCampaign(draft, lecturer, new Date().toISOString(), await cachedClipKeys());
+      const campaign = await buildCampaign(draft, lecturer, new Date().toISOString(), await cachedClipKeys(), rememberedVoice());
       publishCampaign(campaign);
       setPublished(campaign);
       setError(null);

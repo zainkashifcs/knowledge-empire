@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { CampaignSchema, DraftSchema, type Campaign } from "@/lib/schema";
+import {
+  AttemptSchema,
+  CampaignSchema,
+  CandidateSchema,
+  DraftSchema,
+  EscalationReportSchema,
+  EscalationSchema,
+  originOf,
+  type Campaign,
+} from "@/lib/schema";
 
 const question = (id: string, conceptId: string) => ({
   id,
@@ -120,5 +129,52 @@ describe("DraftSchema", () => {
     expect(DraftSchema.safeParse(draft([{ id: "a", buildsOn: [] }, { id: "b", buildsOn: ["a"] }])).success).toBe(true);
     expect(DraftSchema.safeParse(draft([{ id: "a", buildsOn: ["b"] }, { id: "b", buildsOn: ["a"] }])).success).toBe(false);
     expect(DraftSchema.safeParse(draft([{ id: "a", buildsOn: ["a"] }])).success).toBe(false);
+  });
+});
+
+describe("question origin", () => {
+  it("accepts gemini-run, claude-bank or no origin, and rejects any other string", () => {
+    const withOrigin = (origin: unknown) => ({ ...valid(), questions: [{ ...question("q1", "interface"), origin }] });
+    expect(CampaignSchema.safeParse(withOrigin("gemini-run")).success).toBe(true);
+    expect(CampaignSchema.safeParse(withOrigin("claude-bank")).success).toBe(true);
+    expect(CampaignSchema.safeParse(withOrigin("openrouter-run")).success).toBe(true);
+    expect(CampaignSchema.safeParse(valid()).success).toBe(true);
+    expect(CampaignSchema.safeParse(withOrigin("human")).success).toBe(false);
+    expect(CandidateSchema.safeParse({ ...question("q1", "interface"), origin: "gpt", verdict: { quoteFound: true, blindAnswerMatched: null }, status: "pending" }).success).toBe(false);
+  });
+
+  it("defaults an absent origin to gemini-run", () => {
+    expect(originOf({})).toBe("gemini-run");
+    expect(originOf({ origin: "claude-bank" })).toBe("claude-bank");
+    expect(originOf({ origin: "openrouter-run" })).toBe("openrouter-run");
+  });
+
+  it("lets a draft name the models an OpenRouter run reported, and keeps them through a parse", () => {
+    const draft = { id: "d", title: "T", source: { title: "S", attribution: "A" }, concepts: [], candidates: [] };
+    expect(DraftSchema.parse(draft)).not.toHaveProperty("models");
+    expect(DraftSchema.parse({ ...draft, models: { writer: "a/b", verifier: "c/d" } }).models).toEqual({ writer: "a/b", verifier: "c/d" });
+    expect(DraftSchema.safeParse({ ...draft, models: { verifier: "c/d" } }).success).toBe(false);
+  });
+});
+
+describe("confidence on attempts and escalations", () => {
+  const attempt = { questionId: "q1", conceptId: "c1", chosenOptionId: "b", correct: false, at: "2026-11-29T09:00:00.000Z", explanationMatched: null };
+  const escalation = { questionId: "q1", optionId: "b", at: "2026-11-29T09:00:00.000Z" };
+
+  it("accepts no confidence, sure and guessing", () => {
+    for (const schema of [AttemptSchema, EscalationSchema] as const) {
+      const base = schema === AttemptSchema ? attempt : escalation;
+      expect(schema.safeParse(base).success).toBe(true);
+      expect(schema.parse({ ...base, confidence: "sure" })).toMatchObject({ confidence: "sure" });
+      expect(schema.parse({ ...base, confidence: "guessing" })).toMatchObject({ confidence: "guessing" });
+      expect(schema.safeParse({ ...base, confidence: "unsure" }).success).toBe(false);
+      expect(schema.safeParse({ ...base, confidence: 0.5 }).success).toBe(false);
+    }
+  });
+
+  it("keeps a Unity escalation's confidence when the lecturer imports the report", () => {
+    const report = EscalationReportSchema.parse({ campaignId: "c1", escalations: [{ ...escalation, confidence: "guessing" }, escalation] });
+    expect(report.escalations[0].confidence).toBe("guessing");
+    expect(report.escalations[1]).not.toHaveProperty("confidence");
   });
 });

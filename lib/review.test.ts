@@ -220,6 +220,14 @@ describe("buildCampaign", () => {
     expect(await buildCampaign(d, "Dr Ada", AT, [stranger, unpublished])).not.toHaveProperty("narration");
   });
 
+  it("keys and names the clips by the voice the server made them with", async () => {
+    const d = approve(approve(draft, "queue-1", "Dr Ada", AT), "queue-2", "Dr Ada", AT);
+    const prompt = find(d, "queue-1").prompt;
+    const [wizard, alice] = await Promise.all([clipKey(prompt, "wizard-voice"), clipKey(prompt)]);
+    const campaign = await buildCampaign(d, "Dr Ada", AT, [wizard, alice], "wizard-voice");
+    expect(campaign.narration).toEqual({ provider: "elevenlabs", voice: "wizard-voice", clips: [wizard] });
+  });
+
   it("publishes no questions when nothing is approved, and throws a readable error when invalid", async () => {
     expect((await buildCampaign(draft, "Dr Ada", AT, [])).questions).toEqual([]);
     await expect(buildCampaign(draft, "", AT, [])).rejects.toThrow(/publishedBy/);
@@ -233,5 +241,27 @@ describe("importDraft", () => {
     const imported = importDraft({ ...draft, candidates: [forged] });
     expect(imported.candidates[0]).toMatchObject({ status: "pending", approvedBy: undefined, approvedAt: undefined });
     expect((await buildCampaign(imported, "Dr Ada", AT, [])).questions).toEqual([]);
+  });
+});
+
+describe("question origin", () => {
+  const banked = { ...draft, candidates: draft.candidates.map((c) => (c.id === "queue-1" ? { ...c, origin: "claude-bank" as const } : c)) };
+
+  it("buildCampaign carries origin unchanged, and adds none to a question that had none", async () => {
+    const d = approve(approve(banked, "queue-1", "Dr Ada", AT), "queue-2", "Dr Ada", AT);
+    const questions = (await buildCampaign(d, "Dr Ada", AT, [])).questions;
+    expect(questions.find((q) => q.id === "queue-1")?.origin).toBe("claude-bank");
+    expect(questions.find((q) => q.id === "queue-2")).not.toHaveProperty("origin");
+  });
+
+  it("importDraft clears approvals but keeps origin", () => {
+    const imported = importDraft(approve(banked, "queue-1", "Dr Ada", AT));
+    expect(find(imported, "queue-1")).toMatchObject({ status: "pending", origin: "claude-bank" });
+    expect(find(imported, "queue-1").approvedBy).toBeUndefined();
+  });
+
+  it("editing the wording does not change origin", () => {
+    const edited = edit(banked, "queue-1", wording(find(banked, "queue-1"), { prompt: "Which operation adds?" }), "Dr Ada").draft;
+    expect(find(edited, "queue-1")).toMatchObject({ prompt: "Which operation adds?", origin: "claude-bank", editedBy: "Dr Ada" });
   });
 });

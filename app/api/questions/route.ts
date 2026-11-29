@@ -1,5 +1,5 @@
 // POST a lecture PDF and one concept; streams candidate, verdict and done events back as NDJSON.
-import { callGemini } from "@/lib/gemini";
+import { modelProvider } from "@/lib/model-provider";
 import { pdfPages } from "@/lib/pdf-text";
 import { ConceptRequestSchema, generateQuestions } from "@/lib/pipeline";
 import type { PipelineEvent } from "@/lib/pipeline-events";
@@ -29,7 +29,9 @@ function toNdjson(events: AsyncGenerator<PipelineEvent>): ReadableStream<Uint8Ar
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const upload = await readUpload(request);
+  const provider = modelProvider();
+  if (!provider) return fail(503, "Generation is not configured on this server.");
+  const upload = await readUpload(request, provider.keyVar);
   if (upload instanceof Response) return upload;
   const { form, pdf } = upload;
   const concept = ConceptRequestSchema.safeParse({
@@ -42,7 +44,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!concept.success) {
     return fail(400, "Send conceptId, conceptTitle, conceptSummary, every conceptTitles entry and an integer startIndex.");
   }
-  const events = generateQuestions(pdf, concept.data, { callModel: callGemini, pdfText: pdfPages });
+  const events = generateQuestions(pdf, concept.data, { callModel: provider.callModel, pdfText: pdfPages, origin: provider.origin });
   return new Response(toNdjson(events), {
     headers: {
       "Content-Type": "application/x-ndjson; charset=utf-8",

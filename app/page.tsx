@@ -139,7 +139,8 @@ export default function Home() {
         <h2 id="device" className="text-xl">What stays on your device</h2>
         <p className="text-ink-soft">
           Answers, attempts and escalations stay in your browser. You can export escalations to share with a lecturer.
-          The lecture PDF is sent to Google&apos;s Gemini API when questions are generated.
+          When questions are generated, the lecture is sent to the model provider the server is set up with: Google&apos;s
+          Gemini API by default, or OpenRouter.
         </p>
       </section>
 

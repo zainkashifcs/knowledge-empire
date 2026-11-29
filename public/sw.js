@@ -65,12 +65,15 @@ async function networkFirst(request, key) {
   return Promise.race([fresh.catch(() => cached), stalled]);
 }
 
+// A campaign file that is neither cached nor reachable is simply absent: the page then falls back to
+// the fixture or to what it has stored, instead of seeing a failed request.
 async function campaignResponse(request, path) {
+  const absent = () => new Response(null, { status: 404 });
   if (!self.navigator.onLine) {
     const cache = await caches.open(CACHE);
-    return (await cache.match(path, { ignoreVary: true })) ?? new Response(null, { status: 404 });
+    return (await cache.match(path, { ignoreVary: true })) ?? absent();
   }
-  return networkFirst(request, path);
+  return networkFirst(request, path).catch(absent);
 }
 
 // Build assets have content hashes in their names, so a cached copy never goes stale.

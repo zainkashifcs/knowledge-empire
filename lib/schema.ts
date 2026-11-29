@@ -2,7 +2,7 @@
 // mode reads one and keeps a Progress on the device. Nothing else crosses over.
 import { z } from "zod";
 
-/** Hexes sit in fixed 2-3-2 slots, so a campaign holds at most seven concepts. */
+/** Hexes are placed by prerequisite depth in three rows of at most three (lib/hex.ts); a campaign holds at most seven concepts. */
 export const MAX_CONCEPTS = 7;
 /** A hex is playable only once it has this many approved questions: one to attempt, one to clear a wrong answer. */
 export const MIN_QUESTIONS_PER_CONCEPT = 2;
@@ -38,7 +38,14 @@ const questionFields = {
   // Verbatim from the lecture PDF. Code checks it is a substring of the PDF text.
   sourceQuote: text,
   sourcePage: z.number().int().min(1),
+  // Who wrote the question. Absent means "gemini-run"; read it through originOf.
+  // "openrouter-run" is a pipeline run answered through OpenRouter, whichever model wrote it (the draft's models name it).
+  origin: z.enum(["gemini-run", "claude-bank", "openrouter-run"]).optional(),
 };
+
+export type Origin = "gemini-run" | "claude-bank" | "openrouter-run";
+/** A question's origin, with the default for files written before the field existed. */
+export const originOf = (question: { origin?: Origin }): Origin => question.origin ?? "gemini-run";
 
 /** An approved question, as students see it. */
 export const QuestionSchema = z.object({
@@ -179,6 +186,8 @@ export const DraftSchema = z.object({
   source: SourceSchema,
   concepts: z.array(ConceptSchema).max(MAX_CONCEPTS),
   candidates: z.array(CandidateSchema),
+  // The models that answered an OpenRouter run, as its responses named them. Absent for a Gemini run or a bank.
+  models: z.object({ writer: text, verifier: text.optional() }).optional(),
 }).superRefine((draft, ctx) => {
   // Same rule as a campaign: a draft can arrive as a file, and a forward link could never be unticked.
   const seen = new Set<string>();
@@ -196,6 +205,9 @@ export const DraftSchema = z.object({
 
 // ---- Student side (never leaves the student's device) ----
 
+// What the student said before answering. Written by the Unity client, only when "guessing"; absent means sure.
+const Confidence = z.enum(["sure", "guessing"]).optional();
+
 export const AttemptSchema = z.object({
   questionId: id,
   conceptId: id,
@@ -205,6 +217,7 @@ export const AttemptSchema = z.object({
   // The student's answer to "Was that your thinking?" after a wrong answer.
   // null for correct answers and until the student has answered.
   explanationMatched: z.boolean().nullable(),
+  confidence: Confidence,
 });
 
 /** Raised when the offered explanation did not match the student's thinking. */
@@ -213,6 +226,7 @@ export const EscalationSchema = z.object({
   optionId: id,
   note: z.string().max(280).optional(),
   at: text, // ISO 8601
+  confidence: Confidence,
 });
 
 /**

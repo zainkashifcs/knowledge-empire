@@ -46,7 +46,15 @@ export function pageCoverage(draft: Draft): PageCount[] {
   });
 }
 
-export type OptionGroup = { optionId: string; text: string | null; whyWrong: string | null; count: number; notes: string[] };
+/** `guessing`: how many of `count` said they were guessing when they answered. */
+export type OptionGroup = {
+  optionId: string;
+  text: string | null;
+  whyWrong: string | null;
+  count: number;
+  guessing: number;
+  notes: string[];
+};
 export type QuestionGroup = { questionId: string; prompt: string | null; options: OptionGroup[] };
 export type ConceptGroup = { conceptId: string; title: string; questions: QuestionGroup[] };
 /** `orphaned`: escalations for questions that are no longer in this draft. */
@@ -61,7 +69,8 @@ function optionGroups(question: Candidate | undefined, escalations: Escalation[]
     if (mine.length === 0) return [];
     const option = question?.options.find((o) => o.id === optionId);
     const notes = mine.map((e) => e.note?.trim() ?? "").filter((note) => note !== "");
-    return [{ optionId, text: option?.text ?? null, whyWrong: option?.whyWrong ?? null, count: mine.length, notes }];
+    const guessing = mine.filter((e) => e.confidence === "guessing").length;
+    return [{ optionId, text: option?.text ?? null, whyWrong: option?.whyWrong ?? null, count: mine.length, guessing, notes }];
   });
 }
 

@@ -37,6 +37,19 @@ async function fetchCampaign(url: string): Promise<Campaign> {
   return CampaignSchema.parse(JSON.parse(body));
 }
 
+/** The bundled fixture names itself this way; it is a stand-in, never a lecturer's campaign. */
+export const SAMPLE_PUBLISHER = "Sample data";
+export const isSampleCampaign = (campaign: Campaign) => campaign.publishedBy === SAMPLE_PUBLISHER;
+
+/**
+ * Which campaign to start with: a lecturer's campaign already on this device always wins. A stored
+ * sample does not: a device that first loaded before a real campaign was bundled must not stay on
+ * placeholder questions.
+ */
+export function startingCampaign(stored: Campaign | null, bundled: Campaign): Campaign {
+  return stored && !isSampleCampaign(stored) ? stored : bundled;
+}
+
 export function loadBundledCampaign(): Promise<Campaign> {
   return fetchCampaign("/campaign.json").catch(() => fetchCampaign("/fixture-campaign.json"));
 }

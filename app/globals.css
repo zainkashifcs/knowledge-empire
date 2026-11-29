@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Never scan the Unity project for class names: it is large and its editor locks files while open. */
+@source not "../unity";
 
 /* A surveyor's field sheet: cool drafting paper, blue-black ink, contour sepia. Light mode only. */
 @theme {
@@ -269,18 +271,20 @@
   opacity: 0.2;
 }
 .hex .hex-title {
-  transition: fill 220ms ease-out, color 220ms ease-out;
+  transition: fill 320ms ease-out 200ms, color 320ms ease-out 200ms;
 }
+/* A clear is shown when the question dialog closes (app/play/page.tsx), so each step waits out the
+   dialog's 260ms fade: ink floods the hex, the stamp lands, routes draw, then fog lifts further on. */
 .hex .hex-fog {
   opacity: 0;
-  transition: opacity 700ms ease-out;
+  transition: opacity 900ms ease-out 700ms;
 }
 .hex[data-state="fogged"] .hex-fog {
   opacity: 1;
 }
 .hex .hex-ink {
   opacity: 0;
-  transition: opacity 220ms ease-out;
+  transition: opacity 320ms ease-out 200ms;
 }
 .hex[data-state="cleared"] .hex-ink {
   opacity: 1;
@@ -292,9 +296,9 @@
   transform-box: fill-box;
   transform-origin: center;
   transition:
-    opacity 100ms linear 150ms,
-    scale 560ms var(--spring) 150ms,
-    rotate 560ms var(--spring) 150ms;
+    opacity 100ms linear 420ms,
+    scale 560ms var(--spring) 420ms,
+    rotate 560ms var(--spring) 420ms;
 }
 .hex[data-state="cleared"] .hex-stamp {
   opacity: 1;
@@ -315,7 +319,7 @@
   stroke-width: 2.6;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  transition: stroke-dashoffset 650ms cubic-bezier(0.65, 0, 0.35, 1) 300ms;
+  transition: stroke-dashoffset 650ms cubic-bezier(0.65, 0, 0.35, 1) 550ms;
 }
 .map-link[data-inked="true"] .link-ink {
   stroke-dashoffset: 0;
@@ -323,7 +327,7 @@
 .map-link .link-head {
   fill: #6a7480;
   stroke: none;
-  transition: fill 200ms ease-out 850ms;
+  transition: fill 200ms ease-out 1100ms;
 }
 .map-link[data-inked="true"] .link-head {
   fill: var(--color-ink);

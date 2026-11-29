@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
+import { FLAG_LABEL, type ItemFlag } from "@/lib/item-flags";
 import { rejectedByChecks } from "@/lib/review";
-import type { Candidate } from "@/lib/schema";
+import { originOf, type Candidate } from "@/lib/schema";
 
-type Props = { candidate: Candidate; checking: boolean; children?: ReactNode };
+/** `hints` are advisory (lib/item-flags.ts): they never block approval, they tell the lecturer where to look. */
+/** `writer` is the model an OpenRouter run's responses named (the draft's models), shown on its questions. */
+type Props = { candidate: Candidate; checking: boolean; hints?: readonly ItemFlag[]; writer?: string; children?: ReactNode };
 
 function Badge({ icon, children }: { icon: string; children: string }) {
   return (
@@ -63,7 +66,7 @@ function Details({ candidate }: { candidate: Candidate }) {
   );
 }
 
-export function CandidateCard({ candidate, checking, children }: Props) {
+export function CandidateCard({ candidate, checking, hints = [], writer, children }: Props) {
   const { verdict } = candidate;
   const blind = blindBadge(verdict.blindAnswerMatched, candidate.status, checking);
   const rejected = candidate.status === "rejected";
@@ -79,6 +82,16 @@ export function CandidateCard({ candidate, checking, children }: Props) {
         <h4 className="min-w-0 flex-1 basis-72 font-bold leading-snug">{candidate.prompt}</h4>
         <StatusPill candidate={candidate} byChecks={byChecks} />
       </div>
+      {originOf(candidate) === "claude-bank" && (
+        <p className="text-sm font-bold" data-origin="claude-bank">
+          <span aria-hidden="true">✍ </span>Written by Claude, not by the pipeline
+        </p>
+      )}
+      {originOf(candidate) === "openrouter-run" && (
+        <p className="text-sm font-bold" data-origin="openrouter-run">
+          <span aria-hidden="true">✍ </span>Written by {writer ?? "a model"} through OpenRouter
+        </p>
+      )}
       {correct && (
         <p className="text-sm">
           <span aria-hidden="true">✓ </span>
@@ -93,6 +106,16 @@ export function CandidateCard({ candidate, checking, children }: Props) {
         )}
         {blind && <Badge icon={blind[0]}>{blind[1]}</Badge>}
       </ul>
+      {hints.length > 0 && (
+        <ul className="space-y-0.5 text-sm font-bold text-sepia" aria-label="Review hints">
+          {hints.map((flag) => (
+            <li key={flag} data-hint={flag}>
+              <span aria-hidden="true">⚑ </span>
+              {FLAG_LABEL[flag]}
+            </li>
+          ))}
+        </ul>
+      )}
       {candidate.editedBy && (
         <p className="text-sm font-bold">
           <span aria-hidden="true">✎ </span>Edited by {candidate.editedBy} after the checks

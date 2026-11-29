@@ -55,6 +55,23 @@ describe("applyEvent", () => {
     expect(tally(done, "queue")).toEqual({ passing: 1, total: 1 });
   });
 
+  it("records the models an OpenRouter batch reported, and none for a Gemini batch", () => {
+    const info = { via: "openrouter" as const, requested: "x", attempts: 1, promptTokens: 1, completionTokens: 1, costUsd: 0.01 };
+    const gemini = applyEvent(start, "queue", { type: "done", candidates: 0, survivors: 0, calls: [{ model: "gemini-3.6-flash", ms: 1 }] });
+    expect(gemini.draft).not.toHaveProperty("models");
+    const both = applyEvent(start, "queue", {
+      type: "done",
+      candidates: 1,
+      survivors: 1,
+      calls: [{ ...info, model: "writer/model", ms: 1 }, { ...info, model: "verifier/model", ms: 1 }],
+    });
+    expect(both.draft.models).toEqual({ writer: "writer/model", verifier: "verifier/model" });
+    // A batch whose candidates all failed the quote check makes no blind call; the verifier named earlier stays.
+    const writerOnly = applyEvent(both, "deque", { type: "done", candidates: 1, survivors: 0, calls: [{ ...info, model: "writer/model", ms: 1 }] });
+    expect(writerOnly.draft.models).toEqual({ writer: "writer/model", verifier: "verifier/model" });
+    expect(withConcepts(both, concepts, []).draft).not.toHaveProperty("models");
+  });
+
   it("keeps the rejection reason on the candidate, so it survives a reload", () => {
     const rejected = { ...candidate, status: "rejected" as const, reason: "the blind check chose a different option" };
     const run = applyEvent(applyEvent(start, "queue", { type: "candidate", candidate }), "queue", { type: "verdict", candidate: rejected });

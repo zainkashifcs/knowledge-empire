@@ -3,7 +3,7 @@ import { z, type ZodType } from "zod";
 import { questionRejection, type QuestionDraft } from "@/lib/checks";
 import { GENERATOR_MODEL, VERIFIER_MODEL, type CallModel, type JsonSchema, type ModelName } from "@/lib/gemini";
 import { findInjections, type InjectionHit } from "@/lib/injection";
-import type { PipelineEvent } from "@/lib/pipeline-events";
+import type { CallInfo, PipelineEvent } from "@/lib/pipeline-events";
 import {
   BLIND_LABELS,
   BLIND_SCHEMA,
@@ -15,9 +15,14 @@ import {
   QUESTIONS_TASK,
 } from "@/lib/pipeline-prompts";
 import { findQuote, MIN_QUOTE_LENGTH, normalise } from "@/lib/quote";
-import { MAX_CONCEPTS, type Candidate, type Concept } from "@/lib/schema";
+import { MAX_CONCEPTS, type Candidate, type Concept, type Origin } from "@/lib/schema";
 
-export type PipelineDeps = { callModel: CallModel; pdfText: (bytes: Uint8Array) => Promise<string[]> };
+export type PipelineDeps = {
+  callModel: CallModel;
+  pdfText: (bytes: Uint8Array) => Promise<string[]>;
+  // Stamped on every candidate when the provider is not Gemini (lib/model-provider.ts).
+  origin?: Origin;
+};
 
 const field = z.string().trim().min(1).max(300);
 /** What the browser sends to generate one batch of questions for one concept. */
@@ -55,7 +60,7 @@ const GeneratedSchema = z.object({
 const BlindSchema = z.object({ answers: z.array(z.object({ questionId: z.string(), choice: z.string() })) });
 
 type Generated = z.infer<typeof GeneratedSchema>["questions"][number];
-type Call = (model: ModelName, task: string, schema: JsonSchema, data: unknown) => Promise<unknown>;
+export type Call = (model: ModelName, task: string, schema: JsonSchema, data: unknown) => Promise<unknown>;
 
 function parsed<T>(schema: ZodType<T>, value: unknown, what: string): T {
   const result = schema.safeParse(value);
@@ -117,10 +122,15 @@ function quoteRejection(quote: string, page: number | null): string | null {
   return page === null ? "the source quote is not in the document" : null;
 }
 
-function toCandidate(id: string, conceptId: string, q: Generated, pages: string[]): Candidate {
+/** The deterministic checks every candidate meets: the page its quote was found on, and the first rejection reason or null. */
+export function questionChecks(draft: QuestionDraft, pages: string[]): { page: number | null; reason: string | null } {
+  const page = findQuote(pages, draft.sourceQuote);
+  return { page, reason: questionRejection(draft) ?? quoteRejection(draft.sourceQuote, page) };
+}
+
+function toCandidate(id: string, conceptId: string, q: Generated, pages: string[], origin?: Origin): Candidate {
   const draft = toDraft(q);
-  const page = findQuote(pages, q.sourceQuote);
-  const reason = questionRejection(draft) ?? quoteRejection(q.sourceQuote, page);
+  const { page, reason } = questionChecks(draft, pages);
   return {
     id,
     conceptId,
@@ -134,6 +144,7 @@ function toCandidate(id: string, conceptId: string, q: Generated, pages: string[
     sourceQuote: shown(draft.sourceQuote),
     // The model's page number is not trusted; the page the code found is.
     sourcePage: page ?? Math.max(1, Math.round(q.sourcePage) || 1),
+    ...(origin ? { origin } : {}),
     verdict: { quoteFound: page !== null, blindAnswerMatched: null },
     status: reason ? "rejected" : "pending",
     ...(reason ? { reason } : {}),
@@ -155,7 +166,8 @@ function blindItem(candidate: Candidate, index: number) {
   return { item, labelled };
 }
 
-async function blindCheck(pending: Candidate[], call: Call): Promise<Candidate[]> {
+/** One verifier call answers every pending candidate blind; a mismatch rejects the candidate. */
+export async function blindCheck(pending: Candidate[], call: Call): Promise<Candidate[]> {
   const items = pending.map(blindItem);
   const raw = await call(VERIFIER_MODEL, BLIND_TASK, BLIND_SCHEMA, { questions: items.map(({ item }) => item) });
   const answers = parsed(BlindSchema, raw, "blind answers").answers;
@@ -179,27 +191,39 @@ async function blindCheck(pending: Candidate[], call: Call): Promise<Candidate[]
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : "Unexpected error.");
 
 /** One generator call: the lecture's concepts with ids assigned and links sanitised. */
-export async function outlineConcepts(pdf: Uint8Array, lectureTitle: string, callModel: CallModel): Promise<Concept[]> {
+export async function outlineConcepts(
+  pdf: Uint8Array,
+  lectureTitle: string,
+  callModel: CallModel,
+  onResult?: (info: CallInfo) => void,
+): Promise<Concept[]> {
   const raw = await callModel({
     model: GENERATOR_MODEL,
     pdf,
     task: OUTLINE_TASK,
     schema: OUTLINE_SCHEMA,
     data: JSON.stringify({ lectureTitle }),
+    onResult,
   });
   const concepts = toConcepts(parsed(OutlineSchema, raw, "an outline").concepts);
   if (concepts.length === 0) throw new Error("The model found no concepts in this PDF.");
   return concepts;
 }
 
-/** The outline plus a tripwire report for the lecturer; the warnings never change what the model is sent. */
+/** The outline plus a tripwire report for the lecturer; the warnings never change what the model is sent. `call` is there when the provider reported one. */
 export async function outlineLecture(
   pdf: Uint8Array,
   lectureTitle: string,
   pages: string[],
   callModel: CallModel,
-): Promise<{ concepts: Concept[]; warnings: InjectionHit[] }> {
-  return { concepts: await outlineConcepts(pdf, lectureTitle, callModel), warnings: findInjections(pages) };
+): Promise<{ concepts: Concept[]; warnings: InjectionHit[]; call?: CallInfo & { ms: number } }> {
+  const started = Date.now();
+  let reported: CallInfo[] = [];
+  const concepts = await outlineConcepts(pdf, lectureTitle, callModel, (info) => {
+    reported = [...reported, info];
+  });
+  const [info] = reported;
+  return { concepts, warnings: findInjections(pages), ...(info ? { call: { ...info, ms: Date.now() - started } } : {}) };
 }
 
 /** At most two model calls: write a batch on the generator, then answer it blind on the verifier. */
@@ -208,13 +232,19 @@ export async function* generateQuestions(
   request: ConceptRequest,
   deps: PipelineDeps,
 ): AsyncGenerator<PipelineEvent> {
-  let calls: { model: string; ms: number }[] = [];
+  let calls: (Partial<CallInfo> & { model: string; ms: number })[] = [];
   const call: Call = async (model, task, schema, data) => {
     const started = Date.now();
+    let reported: CallInfo[] = [];
+    const onResult = (info: CallInfo) => {
+      reported = [...reported, info];
+    };
     try {
-      return await deps.callModel({ model, pdf, task, schema, data: JSON.stringify(data) });
+      return await deps.callModel({ model, pdf, task, schema, data: JSON.stringify(data), onResult });
     } finally {
-      calls = [...calls, { model, ms: Date.now() - started }];
+      const ms = Date.now() - started;
+      // A provider that reports the model that answered replaces the name the call was made under.
+      calls = [...calls, reported[0] ? { ...reported[0], ms } : { model, ms }];
     }
   };
   try {
@@ -225,7 +255,7 @@ export async function* generateQuestions(
       otherConcepts: request.conceptTitles.filter((title) => title !== request.conceptTitle),
     });
     const built = parsed(GeneratedSchema, raw, "questions").questions.map((q, n) =>
-      toCandidate(`${request.conceptId}-${request.startIndex + n}`, request.conceptId, q, pages),
+      toCandidate(`${request.conceptId}-${request.startIndex + n}`, request.conceptId, q, pages, deps.origin),
     );
     for (const candidate of built) yield { type: "candidate", candidate };
     const pending = built.filter((candidate) => candidate.status === "pending");

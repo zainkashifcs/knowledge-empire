@@ -27,18 +27,23 @@ async function fetchClip(url: string, signal: AbortSignal): Promise<Response | u
   }
 }
 
-export async function hasPromptClip(text: string, clips: readonly string[]): Promise<boolean> {
+export async function hasPromptClip(text: string, clips: readonly string[], voice: string | undefined): Promise<boolean> {
   try {
-    const key = await clipKey(text);
+    const key = await clipKey(text, voice);
     return clips.includes(key) || !!(await cachedClip(await openAudioCache(), clipUrl(key)));
   } catch {
     return false;
   }
 }
 
-export async function readClip(text: string, clips: readonly string[], signal: AbortSignal): Promise<Blob | undefined> {
+export async function readClip(
+  text: string,
+  clips: readonly string[],
+  voice: string | undefined,
+  signal: AbortSignal,
+): Promise<Blob | undefined> {
   try {
-    const key = await clipKey(text);
+    const key = await clipKey(text, voice);
     const url = clipUrl(key);
     const cache = await openAudioCache();
     const cached = await cachedClip(cache, url);

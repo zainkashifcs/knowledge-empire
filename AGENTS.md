@@ -1,3 +1,7 @@
+# Agent instructions
+
+The project's rules, state and checks are in [`CLAUDE.md`](CLAUDE.md). Read it first, whichever tool you are: it is the single source, and this file only adds the framework note below. Tools that read `AGENTS.md` and not `CLAUDE.md` (Codex, for one) get the rules through this pointer.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
