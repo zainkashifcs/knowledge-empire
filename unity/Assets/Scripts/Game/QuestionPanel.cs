@@ -45,7 +45,7 @@ namespace KnowledgeEmpire.Game
         public int Focus => _focus;
 
         /// <summary>Replaces everything on the panel. The first `numbered` buttons answer to the number keys.</summary>
-        public void Show(string heading, IReadOnlyList<PanelBlock> blocks, IReadOnlyList<PanelButton> buttons, int numbered, Action close)
+        public void Show(string heading, IReadOnlyList<PanelBlock> blocks, IReadOnlyList<PanelButton> buttons, int numbered, Action close, int focus = 0)
         {
             gameObject.SetActive(true);
             _close = close;
@@ -59,8 +59,10 @@ namespace KnowledgeEmpire.Game
             _buttons.Clear();
             foreach (var block in blocks) AddBlock(block);
             for (var i = 0; i < buttons.Count; i++) AddButton(buttons[i], i);
-            SetFocus(0);
+            SetFocus(focus);
         }
+
+        public void SetHints(string text) => hints.text = text;
 
         public void Hide()
         {
@@ -100,8 +102,8 @@ namespace KnowledgeEmpire.Game
             if (Time.frameCount == _shownFrame || Keyboard.current == null) return;
             var keys = Keyboard.current;
             if (keys.escapeKey.wasPressedThisFrame) { _close?.Invoke(); return; }
-            if (keys.upArrowKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame) SetFocus((_focus - 1 + _buttons.Count) % Math.Max(1, _buttons.Count));
-            if (keys.downArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame) SetFocus((_focus + 1) % Math.Max(1, _buttons.Count));
+            if (keys.upArrowKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame || keys.leftArrowKey.wasPressedThisFrame || keys.aKey.wasPressedThisFrame) SetFocus((_focus - 1 + _buttons.Count) % Math.Max(1, _buttons.Count));
+            if (keys.downArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame || keys.rightArrowKey.wasPressedThisFrame || keys.dKey.wasPressedThisFrame) SetFocus((_focus + 1) % Math.Max(1, _buttons.Count));
             for (var n = 1; n <= Math.Min(_numbered, 9); n++)
                 if (keys[Key.Digit1 + (n - 1)].wasPressedThisFrame || keys[Key.Numpad1 + (n - 1)].wasPressedThisFrame) { _buttons[n - 1].onClick.Invoke(); return; }
             if ((keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame) && _buttons.Count > 0)

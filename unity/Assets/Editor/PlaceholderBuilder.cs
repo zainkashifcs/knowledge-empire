@@ -41,11 +41,14 @@ namespace KnowledgeEmpire.EditorTools
             set.dust = PlaceholderWorldPrefabs.Dust(look);
             set.props = PlaceholderWorldPrefabs.Props(look);
             set.questionPanel = PanelPrefab.Build(pixel, regular, bold);
+            set.rivalScholar = RivalPrefabs.Sprite();
+            set.rivalBanner = RivalPrefabs.Banner();
+            set.rivalBorder = RivalPrefabs.Border();
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
             MapSceneBuilder.Build(SetPath);
             AssetDatabase.SaveAssets();
-            return $"Built {set.props.Length + 16} prefabs, the PlaceholderSet and {MapSceneBuilder.ScenePath}. {missingGlyphs}";
+            return $"Built {set.props.Length + 19} prefabs, the PlaceholderSet and {MapSceneBuilder.ScenePath}. {missingGlyphs}";
         }
 
         private static PlaceholderSet LoadOrCreateSet()

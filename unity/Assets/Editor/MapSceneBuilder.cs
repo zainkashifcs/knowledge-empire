@@ -65,6 +65,26 @@ namespace KnowledgeEmpire.EditorTools
             Wire(loop, "canvas", canvas);
             EventSystem();
 
+            // VS Rival: the rival and its status line exist in the scene but stay idle and hidden in Solo.
+            var rival = map.AddComponent<RivalGame>();
+            Wire(rival, "boot", boot);
+            Wire(rival, "map", mapView);
+            Wire(rival, "set", set);
+            var (statusBar, statusText) = Banner(canvas, "Rival Status", -12f, 58f, bold, 20f, "Simulated rival");
+            var (summary, summaryText) = Banner(canvas, "Rival Summary", -76f, 64f, regular, 17f, null);
+            Wire(rival, "statusBar", statusBar);
+            Wire(rival, "statusText", statusText);
+            Wire(rival, "summary", summary);
+            Wire(rival, "summaryText", summaryText);
+            // The start screen comes first; the map takes no input until Start.
+            input.enabled = false;
+            var start = map.AddComponent<StartScreen>();
+            Wire(start, "boot", boot);
+            Wire(start, "mapInput", input);
+            Wire(start, "rival", rival);
+            Wire(start, "set", set);
+            Wire(start, "canvas", canvas);
+
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
@@ -144,6 +164,29 @@ namespace KnowledgeEmpire.EditorTools
             module.move = null;
             module.submit = null;
             module.cancel = null;
+        }
+
+        // A hidden dark strip at the top left: the rival's status line (with a fixed second line) or its summary.
+        private static (GameObject Panel, TextMeshProUGUI Text) Banner(Transform canvas, string name, float top, float height,
+            TMP_FontAsset font, float size, string? secondLine)
+        {
+            var panel = new GameObject(name, typeof(RectTransform), typeof(Image));
+            panel.transform.SetParent(canvas, false);
+            var rect = panel.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(18f, top);
+            rect.sizeDelta = new Vector2(600f, height);
+            panel.GetComponent<Image>().color = new Color(0.07f, 0.06f, 0.05f, 0.82f);
+            var text = UiText("Text", panel.transform, font, size, new Vector2(14f, -6f), Color.white);
+            text.rectTransform.sizeDelta = new Vector2(572f, height - 8f);
+            text.textWrappingMode = TextWrappingModes.Normal;
+            if (secondLine != null)
+            {
+                var second = UiText("Note", panel.transform, FontAssets.Get(FontAssets.Regular), 16f, new Vector2(14f, -32f), new Color(1f, 0.83f, 0.45f));
+                second.text = secondLine;
+            }
+            panel.SetActive(false);
+            return (panel, text);
         }
 
         // Hidden until campaign.json cannot be used; then it covers everything with what is wrong and where the file goes.

@@ -24,6 +24,37 @@ namespace KnowledgeEmpire.EditorTools
             return Save(name, Prism(ring, 0f, height, uvPerUnit, centreTop: true));
         }
 
+        /// <summary>A flat pointy-top hexagonal ring at y = 0; u runs round the rim, v from the inner edge (0) to the outer (1).</summary>
+        public static Mesh HexRing(string name, float inner, float outer, float uvPerUnit)
+        {
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+            var u = 0f;
+            for (var i = 0; i < 6; i++)
+            {
+                Vector3 Corner(int k, float r)
+                {
+                    var a = Mathf.Deg2Rad * (60 * k - 30);
+                    return new Vector3(r * Mathf.Cos(a), 0f, r * Mathf.Sin(a));
+                }
+                var length = Vector3.Distance(Corner(i, outer), Corner(i + 1, outer)) * uvPerUnit;
+                var start = vertices.Count;
+                vertices.AddRange(new[] { Corner(i, inner), Corner(i, outer), Corner(i + 1, outer), Corner(i + 1, inner) });
+                uvs.AddRange(new[] { new Vector2(u, 0f), new Vector2(u, 1f), new Vector2(u + length, 1f), new Vector2(u + length, 0f) });
+                // Counter-clockwise corners seen from above, so this winding faces up.
+                triangles.AddRange(new[] { start, start + 2, start + 1, start, start + 3, start + 2 });
+                u += length;
+            }
+            var mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return Save(name, mesh);
+        }
+
         public static Mesh Plane(float size, float uvPerUnit)
         {
             var h = size / 2f;

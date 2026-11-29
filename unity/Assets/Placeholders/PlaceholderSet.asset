@@ -24,6 +24,9 @@ MonoBehaviour:
   scholar: {fileID: 4782052614799641909, guid: 8c7b681b9d1052e45ba173fe3fcdc22d, type: 3}
   blobShadow: {fileID: 9159834502819807175, guid: d5739fb1cd683a44aa52bac54e8d62e4, type: 3}
   selectionCursor: {fileID: 7999663687254900154, guid: 321954f7c3ffd244f8b1771083a52d11, type: 3}
+  rivalScholar: {fileID: 8234820601028361520, guid: 78d971621fe62594a9e96d6beef4eddb, type: 3}
+  rivalBanner: {fileID: 3625088836652368750, guid: 58080320034666b42be8c6054e741793, type: 3}
+  rivalBorder: {fileID: 983478616320717021, guid: 29469e5603b3b854f9292c0231ad3234, type: 3}
   questionPanel: {fileID: 5539810474052219948, guid: 9b9eb92c6fa9b464dad0e57d2c60e0eb, type: 3}
   ground: {fileID: 1682498869159285728, guid: 57806c80baab67b4794e7f2fadf5bd90, type: 3}
   backdrop: {fileID: 1753609604532336877, guid: 60ecac3fcdf43384ea7531ac9dd31200, type: 3}

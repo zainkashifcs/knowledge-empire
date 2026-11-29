@@ -25,6 +25,11 @@ namespace KnowledgeEmpire.Game
         public GameObject blobShadow = null!;
         public GameObject selectionCursor = null!;
 
+        [Header("VS Rival (simulated rival)")]
+        public Scholar rivalScholar = null!;
+        public BannerRaise rivalBanner = null!;
+        public GameObject rivalBorder = null!;
+
         [Header("Screens")]
         public QuestionPanel questionPanel = null!;
 

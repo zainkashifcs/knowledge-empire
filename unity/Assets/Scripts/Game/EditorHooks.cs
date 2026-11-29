@@ -40,7 +40,32 @@ namespace KnowledgeEmpire.Game
             return $"{(correct ? "right" : "wrong")} on {question.ConceptId}";
         }
 
-        public static void ResetProgress() => Find().Boot.ResetProgress();
+        /// <summary>Empties the student's log and ends any rival game, deleting its file, so no stale rival state outlives the reset.</summary>
+        public static void ResetProgress()
+        {
+            var (boot, _) = Find();
+            boot.ResetProgress();
+            var rival = UnityEngine.Object.FindAnyObjectByType<RivalGame>();
+            if (rival != null) rival.Stop();
+            if (boot.Campaign != null) new RivalStore(Bootstrap.SaveFolder()).Delete(boot.Campaign.Id);
+        }
+
+        /// <summary>Jumps the running rival game's active play time (VS Rival mode only).</summary>
+        public static string SetRivalElapsed(double seconds)
+        {
+            var rival = UnityEngine.Object.FindAnyObjectByType<RivalGame>();
+            if (rival == null || !rival.Running) return "no rival game running";
+            rival.SetElapsed(seconds);
+            return DescribeRival();
+        }
+
+        public static string DescribeRival()
+        {
+            var rival = UnityEngine.Object.FindAnyObjectByType<RivalGame>();
+            if (rival == null || !rival.Running || rival.State == null) return "no rival game running";
+            var s = rival.State;
+            return $"rival {rival.Save!.Difficulty} seed={rival.Save.Seed} elapsed={rival.Save.ElapsedSeconds:F1} claimed=[{string.Join(",", s.Claimed)}] working={s.WorkingOn} next={s.NextAttemptAt:F1}";
+        }
 
         public static string Move(string direction)
         {

@@ -34,6 +34,7 @@ Do not call it a "4X", an "empire game" or an "AI Dungeon Master" in any user-fa
 - Escalations reach the lecturer live on a `BroadcastChannel` (same device) or as an exported file. Nothing else leaves the student's device.
 - **No screen ever reveals the correct option.** There is no hint or tutor feature.
 - No timers, streaks, scores, lockouts or penalties. Cleared hexes stay replayable.
+- One exception, made by the owner: the Unity client's opt-in "VS Rival" mode runs a simulated rival on a timer and shows territory counts. Solo keeps the rule in full, and the rival never blocks, locks, un-clears or re-fogs anything for the student.
 - Hex state is derived from the attempt log every time. Do not store it. While the dialog says "Correct", the map is drawn from the log as it was before that answer, so the clear plays in view when the dialog closes (`app/play/page.tsx`).
 - "Cleared" means one question on the concept was answered right once. Do not write "mastered" or "proved understanding" in user-facing text: a student can clear a hex by elimination (`content/hand-check.md`).
 - Options are shuffled when rendered.

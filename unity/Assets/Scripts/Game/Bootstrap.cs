@@ -122,7 +122,7 @@ namespace KnowledgeEmpire.Game
             return Path.Combine(Application.streamingAssetsPath, "campaign.json");
         }
 
-        private static string SaveFolder()
+        public static string SaveFolder()
         {
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(EditorHooks.SaveFolderOverride)) return EditorHooks.SaveFolderOverride;

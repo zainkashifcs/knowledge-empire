@@ -47,6 +47,16 @@ namespace KnowledgeEmpire.Game
         public string? ScholarOn { get; private set; }
         public IReadOnlyDictionary<string, HexState> States => _states;
 
+        /// <summary>Where a tile is: its centre on the ground, its top height and its radius. False for an unknown concept.</summary>
+        public bool TryGetTile(string conceptId, out Vector3 centre, out float topY, out float radius)
+        {
+            var found = _tiles.TryGetValue(conceptId, out var tile);
+            centre = found ? tile!.Centre : Vector3.zero;
+            topY = found ? tile!.Tile.TopY : 0f;
+            radius = tileRadius;
+            return found;
+        }
+
         public void Show(Campaign campaign, Progress progress)
         {
             if (_world != null) Destroy(_world.gameObject);
