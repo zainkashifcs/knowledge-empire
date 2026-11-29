@@ -15,6 +15,7 @@ namespace KnowledgeEmpire.EditorTools
         [MenuItem("Knowledge Empire/Build Windows Player")]
         public static void BuildWindows()
         {
+            if (!OnTarget(BuildTarget.StandaloneWindows64)) return;
             Configure();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
@@ -34,6 +35,7 @@ namespace KnowledgeEmpire.EditorTools
         [MenuItem("Knowledge Empire/Build WebGL Player")]
         public static void BuildWebGL()
         {
+            if (!OnTarget(BuildTarget.WebGL)) return;
             Configure();
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
@@ -85,6 +87,17 @@ namespace KnowledgeEmpire.EditorTools
             const string off = "// config.autoSyncPersistentDataPath = true;";
             if (!html.Contains(off)) throw new InvalidOperationException("index.html no longer has the autoSyncPersistentDataPath line; saves would not persist.");
             System.IO.File.WriteAllText(indexHtml, html.Replace(off, "config.autoSyncPersistentDataPath = true;"));
+        }
+
+        // Build only from the matching active target. Built from another one (even after switching in the same call), URP
+        // strips by the other target's quality level and pipeline asset: the Windows player lost its SSAO resources and
+        // threw every frame, and the WebGL player drew the 3D world black. Switch first (Build Profiles), then build.
+        private static bool OnTarget(BuildTarget target)
+        {
+            if (EditorUserBuildSettings.activeBuildTarget == target) return true;
+            Debug.LogError($"Build refused: the active build target is {EditorUserBuildSettings.activeBuildTarget}. Switch it to {target} first, let the Editor finish importing, then build.");
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+            return false;
         }
 
         private static void Configure()

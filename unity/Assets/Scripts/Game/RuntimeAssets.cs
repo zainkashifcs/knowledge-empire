@@ -10,6 +10,12 @@ namespace KnowledgeEmpire.Game
         private readonly List<Object> _owned = new();
 
         /// <summary>Registers `asset` with the RuntimeAssets on `under` or its parents (added to `under` if none).</summary>
+        /// <summary>Small props skip the shadow pass: their shadows are a few pixels, the pass draws them once per cascade.</summary>
+        public static void NoShadows(GameObject go)
+        {
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
         public static T Track<T>(Transform under, T asset) where T : Object
         {
             var owner = under.GetComponentInParent<RuntimeAssets>() ?? under.gameObject.AddComponent<RuntimeAssets>();

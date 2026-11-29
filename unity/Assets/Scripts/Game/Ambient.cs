@@ -8,7 +8,7 @@ namespace KnowledgeEmpire.Game
 {
     public sealed class Ambient : MonoBehaviour
     {
-        private readonly List<(Transform T, Quaternion Home, float Phase)> _trees = new();
+        private readonly List<(Transform T, Quaternion Home, float Phase, Renderer? Seen)> _trees = new();
         private readonly List<(Transform T, Vector3 Home, float Phase)> _boats = new();
         private readonly List<Transform> _sails = new();
         private readonly List<Transform> _birds = new();
@@ -30,7 +30,7 @@ namespace KnowledgeEmpire.Game
 
         public void Init(IEnumerable<Transform> trees, IEnumerable<Transform> boats, IEnumerable<Transform> sails, Material? clouds, GameObject? bird, Bounds area)
         {
-            foreach (var t in trees) _trees.Add((t, t.localRotation, Random.value * 6.3f));
+            foreach (var t in trees) _trees.Add((t, t.localRotation, Random.value * 6.3f, t.GetComponentInChildren<Renderer>()));
             foreach (var b in boats) _boats.Add((b, b.position, Random.value * 6.3f));
             _sails.AddRange(sails);
             _clouds = clouds;
@@ -55,8 +55,9 @@ namespace KnowledgeEmpire.Game
             }
             if (reduced) return;
             var t = Time.time;
-            foreach (var (tree, rest, phase) in _trees)
-                tree.localRotation = rest * Quaternion.Euler(Mathf.Sin(t * 1.3f + phase) * 1.6f, 0f, Mathf.Sin(t * 0.9f + phase * 1.7f) * 1.2f);
+            // Only trees some camera draws (on screen or casting a shadow on it) sway; the rest are left alone.
+            foreach (var (tree, rest, phase, seen) in _trees)
+                if (seen == null || seen.isVisible) tree.localRotation = rest * Quaternion.Euler(Mathf.Sin(t * 1.3f + phase) * 1.6f, 0f, Mathf.Sin(t * 0.9f + phase * 1.7f) * 1.2f);
             foreach (var (boat, rest, phase) in _boats)
             {
                 boat.position = rest + Vector3.up * (Mathf.Sin(t * 1.4f + phase) * 0.03f);

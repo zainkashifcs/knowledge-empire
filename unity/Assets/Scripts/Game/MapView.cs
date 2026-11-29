@@ -303,7 +303,9 @@ namespace KnowledgeEmpire.Game
                 if (_tiles.Values.Any(t => Vector3.Distance(Flat(t.Centre), Flat(at)) < tileRadius + 0.08f)) continue;
                 if (_terrain != null && _terrain.Bridges.Any(b => Vector3.Distance(Flat(CellTop(b)), Flat(at)) < 1.0f)) continue; // never on a bridge deck
                 var side = Vector3.Cross(Vector3.up, Flat(dir).normalized) * lampOffset * (lamps.Count % 2 == 0 ? 1 : -1);
-                lamps.Add(Instantiate(set.lampPost, at + side, Quaternion.identity, view.transform));
+                var lamp = Instantiate(set.lampPost, at + side, Quaternion.identity, view.transform);
+                RuntimeAssets.NoShadows(lamp);
+                lamps.Add(lamp);
             }
             view.AddLamps(lamps.ToArray());
             return view;

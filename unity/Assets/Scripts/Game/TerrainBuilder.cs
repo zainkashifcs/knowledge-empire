@@ -200,6 +200,7 @@ namespace KnowledgeEmpire.Game
                 var slope = PeakHeight(terrain.Biomes[spot.Cell]) * Mathf.Max(0f, 1f - offset.magnitude / (0.87f * radius));
                 at.y = spot.Kind == PropKind.Boat ? WaterY - 0.03f : at.y + slope;
                 var prop = UnityEngine.Object.Instantiate(set.propKinds[(int)spot.Kind], at, Quaternion.Euler(0f, (float)spot.Turn, 0f), parent);
+                if (spot.Kind is PropKind.RockSmall or PropKind.Bush or PropKind.Flowers or PropKind.Reeds or PropKind.Cactus or PropKind.Fence or PropKind.FieldCrops) RuntimeAssets.NoShadows(prop);
                 prop.transform.localScale *= (float)spot.Scale;
                 if (spot.Kind is PropKind.TreeConifer or PropKind.TreeRound or PropKind.TreeBirch or PropKind.TreePalm or PropKind.TreeDead) trees.Add(prop.transform);
                 if (spot.Kind == PropKind.Boat) boats.Add(prop.transform);

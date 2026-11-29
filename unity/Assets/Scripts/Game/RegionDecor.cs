@@ -83,6 +83,7 @@ namespace KnowledgeEmpire.Game
                     t.localPosition = new Vector3(x * radius, y, z * radius);
                     t.localRotation = Quaternion.Euler(0f, turn, 0f);
                     t.localScale *= scale;
+                    if (prefab == Kind(PropKind.RockSmall) || prefab == Kind(PropKind.Flowers) || prefab == Kind(PropKind.Fence) || prefab == Kind(PropKind.Bush)) RuntimeAssets.NoShadows(t.gameObject);
                     return t;
                 }
                 switch (spot.Kind)
@@ -145,7 +146,9 @@ namespace KnowledgeEmpire.Game
                 switch (piece.Kind)
                 {
                     case BorderKind.Signpost when set.signpost != null:
-                        Object.Instantiate(set.signpost, at, turn, root).name = $"Border signpost {piece.Cell}";
+                        var post = Object.Instantiate(set.signpost, at, turn, root);
+                        post.name = $"Border signpost {piece.Cell}";
+                        RuntimeAssets.NoShadows(post);
                         break;
                     case BorderKind.GatePillar:
                         Object.Instantiate(Kind(PropKind.RuinPillar), at, turn, root).name = $"Pass gate {piece.Cell}";
@@ -155,6 +158,8 @@ namespace KnowledgeEmpire.Game
                         cairn.name = $"Cairn {piece.Cell}";
                         var cap = Object.Instantiate(Kind(PropKind.RockSmall), new Vector3(at.x, Height(cairn.transform) - 0.03f, at.z), turn * Quaternion.Euler(0f, 60f, 0f), root);
                         cap.transform.localScale *= 0.6f;
+                        RuntimeAssets.NoShadows(cairn);
+                        RuntimeAssets.NoShadows(cap);
                         break;
                     case BorderKind.Boat:
                         var boat = Object.Instantiate(Kind(PropKind.Boat), new Vector3(at.x, TerrainBuilder.WaterY - 0.03f, at.z), turn, root);
@@ -181,6 +186,7 @@ namespace KnowledgeEmpire.Game
             crate.transform.localPosition = local;
             crate.transform.localScale = Vector3.one * 0.14f;
             crate.transform.localRotation = Quaternion.Euler(0f, local.x * 300f, 0f);
+            crate.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (wood != null) crate.GetComponent<Renderer>().sharedMaterial = wood;
         }
     }
