@@ -16,10 +16,7 @@ Built at HackSheffield 11 (28–29 November 2026), predominantly for the Reply t
 
 
 ## How to run it
-
-1. With Node.js 24 installed, run `npm ci`.
-2. Copy `.env.local.example` to `.env.local` and set `GEMINI_API_KEY` and `LECTURER_CODE`.
-3. Run `npm run dev` and open `/lecturer` and `/play`.
+Launch the Unity application for the game
 
 **Getting a lecturer's campaign into it**
 
