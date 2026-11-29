@@ -44,7 +44,7 @@ namespace KnowledgeEmpire.Game
         private void Open(string conceptId)
         {
             if (boot.Campaign == null || boot.Progress == null || _panel == null || _panel.IsOpen) return;
-            var session = Questions.Open(boot.Campaign, conceptId, boot.Progress, _seed++);
+            var session = OwnSource(Questions.Open(boot.Campaign, conceptId, boot.Progress, _seed++));
             if (session == null) return;
             _revisit = map.States.TryGetValue(conceptId, out var state) && state == HexState.cleared;
             mapInput.enabled = false;
@@ -52,6 +52,10 @@ namespace KnowledgeEmpire.Game
             _escalationFile = null;
             Render(session);
         }
+
+        // The merged campaign carries region 1's source: a question names the source of its own region.
+        private QuestionSession? OwnSource(QuestionSession? session) =>
+            session == null || boot.World == null ? session : session with { SourceTitle = boot.World.SourceTitleOf(session.ConceptId) };
 
         // Read aloud: shown only when it is on and the question's region has audio (hidden otherwise).
         private bool CanRead => ReadAloudSettings.Enabled && _session != null && _read != null && _read.HasAudio(Region);
@@ -67,11 +71,24 @@ namespace KnowledgeEmpire.Game
             else if (_session.Stage == QuestionStage.Wrong && _session.Chosen != null) _read.Play(Region, ReadingQueue.Wrong(_session.Question, _session.Chosen.Id));
         }
 
-        // R toggles reading, except while the note field takes the typing.
+        // R toggles reading, except while the note field takes the typing; S and G answer "Sure or guessing?".
         private void Update()
         {
-            if (_panel == null || !_panel.IsOpen || _panel.IsCapturing || !CanRead) return;
-            if (UnityEngine.InputSystem.Keyboard.current?.rKey.wasPressedThisFrame == true) ToggleRead();
+            if (_panel == null || !_panel.IsOpen || _panel.IsCapturing) return;
+            var keys = UnityEngine.InputSystem.Keyboard.current;
+            if (keys == null) return;
+            if (_session?.Asking is { Picked: false })
+            {
+                if (keys.sKey.wasPressedThisFrame) { PickConfidence(false); return; }
+                if (keys.gKey.wasPressedThisFrame) { PickConfidence(true); return; }
+            }
+            if (CanRead && keys.rKey.wasPressedThisFrame) ToggleRead();
+        }
+
+        private void PickConfidence(bool guessing)
+        {
+            if (_session == null) return;
+            Render(Questions.Pick(_session, guessing));
         }
 
         private ReadAloud? _read;
@@ -87,12 +104,27 @@ namespace KnowledgeEmpire.Game
 
         private void RenderAsking(AskingView view)
         {
+            var heading = _revisit ? $"Revisit {view.ConceptTitle}" : view.ConceptTitle;
+            var blocks = new List<PanelBlock>();
+            if (view.Reminder != null) blocks.Add(new PanelBlock(BlockKind.Info, $"<noparse>{view.Reminder}</noparse>"));
+            blocks.Add(new PanelBlock(BlockKind.Prompt, view.Prompt));
             var buttons = new List<PanelButton>();
-            foreach (var option in view.Options) buttons.Add(new PanelButton(option.Text, () => Answer(option.Id)));
+            if (!view.Picked)
+            {
+                // The options show, numbered but inert, until the student says Sure or Guessing.
+                blocks.Add(new PanelBlock(BlockKind.Explanation, string.Join("\n", view.Options.Select((o, i) => $"{i + 1}. <noparse>{o.Text}</noparse>"))));
+                blocks.Add(new PanelBlock(BlockKind.Heading, "Sure or guessing?"));
+                buttons.Add(new PanelButton("Sure (S)", () => PickConfidence(false)));
+                buttons.Add(new PanelButton("Guessing (G)", () => PickConfidence(true)));
+            }
+            else foreach (var option in view.Options) buttons.Add(new PanelButton(option.Text, () => Answer(option.Id)));
             if (CanRead) buttons.Add(new PanelButton("Read aloud", ToggleRead));
             buttons.Add(new PanelButton("Back to the map", Close));
-            _panel!.Show(_revisit ? $"Revisit {view.ConceptTitle}" : view.ConceptTitle, new[] { new PanelBlock(BlockKind.Prompt, view.Prompt) }, buttons, view.Options.Count, Close);
-            if (CanRead) _panel.SetHints($"Up/Down: move   1-{view.Options.Count}: pick   R: read aloud   Enter: choose   Esc: back to the map");
+            _panel!.Show(heading, blocks, buttons, view.Picked ? view.Options.Count : 0, Close);
+            var read = CanRead ? "   R: read aloud" : "";
+            _panel.SetHints(view.Picked
+                ? $"Up/Down: move   1-{view.Options.Count}: pick{read}   Enter: choose   Esc: back to the map"
+                : $"S: sure   G: guessing   Up/Down: move{read}   Enter: choose   Esc: back to the map");
         }
 
         private void RenderWrong(WrongView view)
@@ -142,7 +174,7 @@ namespace KnowledgeEmpire.Game
 
         private void Answer(string optionId)
         {
-            if (_session == null || boot.Progress == null) return;
+            if (_session == null || boot.Progress == null || _session.Picked == null) return;
             _read?.Stop();
             var step = Questions.Answer(_session, boot.Progress, optionId, Now());
             boot.Save(step.Progress);
@@ -218,7 +250,7 @@ namespace KnowledgeEmpire.Game
         private void Another()
         {
             if (_session == null || boot.Campaign == null || boot.Progress == null) return;
-            var next = Questions.Another(boot.Campaign, _session, boot.Progress, _seed++);
+            var next = OwnSource(Questions.Another(boot.Campaign, _session, boot.Progress, _seed++));
             if (next == null) Close();
             else
             {

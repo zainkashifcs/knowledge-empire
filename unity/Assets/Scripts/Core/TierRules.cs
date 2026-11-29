@@ -1,8 +1,9 @@
 // Tile upgrades, derived from the attempt log only (the rival is never an input):
 // Camp: one question on the concept answered right (today's "cleared", permanent).
-// Village: every approved question on the concept answered right at least once. Questions are judged by
+// Village: every approved question on the concept answered right while Sure at least once (a right answer marked
+//   Guessing makes a Camp but never counts here; old attempts without the field are Sure). Questions are judged by
 //   their approvedAt: one approved after the moment Village was reached (added in a republish) never takes it away.
-// Town hall: at Village, and a question answered right again at least RevisitGap after Village was reached,
+// Town hall: at Village, and a question answered right while Sure at least RevisitGap after Village was reached,
 //   compared with the attempts' own timestamps. A tier never goes down as the log grows.
 using System;
 using System.Collections.Generic;
@@ -61,14 +62,14 @@ namespace KnowledgeEmpire.Core
             var right = new HashSet<string>();
             for (var k = 0; k < own.Length; k++)
             {
-                if (!own[k].Correct) continue;
+                if (!own[k].Correct || AttemptConfidence.IsGuessing(own[k])) continue;
                 right.Add(own[k].QuestionId);
                 var at = Time(own[k].At);
                 // An unreadable time asks for every current question; otherwise only those approved by then.
                 var required = questions.Where(q => at == null || (Time(q.ApprovedAt) ?? DateTimeOffset.MinValue) <= at).ToArray();
                 if (required.Length == 0 || !required.All(q => right.Contains(q.Id))) continue;
                 if (at == null) return (Tier.village, null);
-                var later = own.Skip(k + 1).Any(a => a.Correct && Time(a.At) is { } t && t >= at.Value + RevisitGap);
+                var later = own.Skip(k + 1).Any(a => a.Correct && !AttemptConfidence.IsGuessing(a) && Time(a.At) is { } t && t >= at.Value + RevisitGap);
                 return (later ? Tier.townHall : Tier.village, at);
             }
             return (Tier.camp, null);

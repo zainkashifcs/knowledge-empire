@@ -107,6 +107,24 @@ namespace KnowledgeEmpire.Core
 
         public int RegionOf(string conceptId) => _regionOf.TryGetValue(conceptId, out var r) ? r : 0;
 
+        /// <summary>The source title of the region a concept belongs to (the merged campaign carries region 1's).</summary>
+        public string SourceTitleOf(string conceptId) => Regions[RegionOf(conceptId)].Campaign.Source.Title;
+
+        /// <summary>Where the scholar stands in one region: the standing rule applied to that region's tiles and attempts only.</summary>
+        public string? ScholarTile(int region, IReadOnlyList<Attempt> attempts) => MapRules.ScholarTile(RegionCampaign(region), In(region, attempts));
+
+        /// <summary>The scholar's walk inside one region, so it never crosses the sea or a ridge to another.</summary>
+        public Walk ScholarWalk(int region, IReadOnlyList<Attempt> before, IReadOnlyList<Attempt> after) =>
+            MapRules.ScholarWalk(RegionCampaign(region), In(region, before), In(region, after));
+
+        private Campaign RegionCampaign(int region) => Merged with
+        {
+            Concepts = Merged.Concepts.Where(c => RegionOf(c.Id) == region).ToArray(),
+            Questions = Merged.Questions.Where(q => RegionOf(q.ConceptId) == region).ToArray(),
+        };
+
+        private IReadOnlyList<Attempt> In(int region, IReadOnlyList<Attempt> attempts) => attempts.Where(a => _regionOf.TryGetValue(a.ConceptId, out var k) && k == region).ToArray();
+
         /// <summary>Region n+1 is open once region n is open and none of its tiles is still open or contested.</summary>
         public bool IsUnlocked(int region, IReadOnlyDictionary<string, HexState> states)
         {

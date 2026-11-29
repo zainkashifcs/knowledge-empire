@@ -15,8 +15,12 @@ namespace KnowledgeEmpire.Core
 
     public sealed record OptionChoice(string Id, string Text);
 
-    /// <summary>The question and its options in the order shown. Nothing marks which option is right.</summary>
-    public sealed record AskingView(string ConceptTitle, string Prompt, IReadOnlyList<OptionChoice> Options);
+    /// <summary>
+    /// The question and its options in the order shown. Nothing marks which option is right. Picked is false until
+    /// the student says Sure or Guessing (the options stay inert till then). Reminder is the explanation the student
+    /// confirmed as their thinking on the previous attempt at this concept, or null.
+    /// </summary>
+    public sealed record AskingView(string ConceptTitle, string Prompt, IReadOnlyList<OptionChoice> Options, bool Picked = false, string? Reminder = null);
 
     /// <summary>Why the chosen option fails, and the thinking check. Matched is null until the student answers it.</summary>
     public sealed record WrongView(string ConceptTitle, string Heading, string YouChose, string WhyWrong, string Status, string WhereToLook, bool? Matched);
@@ -33,14 +37,16 @@ namespace KnowledgeEmpire.Core
         bool Replay,
         Option? Chosen,
         int AttemptIndex,
-        bool? Matched)
+        bool? Matched,
+        string? Picked = null,
+        string? Reminder = null)
     {
         public QuestionStage Stage =>
             Chosen == null ? QuestionStage.Asking : Chosen.Id == Question.CorrectOptionId ? QuestionStage.Correct : QuestionStage.Wrong;
 
         public AskingView? Asking => Stage != QuestionStage.Asking
             ? null
-            : new AskingView(ConceptTitle, Question.Prompt, Options.Select(o => new OptionChoice(o.Id, o.Text)).ToArray());
+            : new AskingView(ConceptTitle, Question.Prompt, Options.Select(o => new OptionChoice(o.Id, o.Text)).ToArray(), Picked != null, Reminder);
 
         public WrongView? Wrong => Stage != QuestionStage.Wrong
             ? null
@@ -79,7 +85,25 @@ namespace KnowledgeEmpire.Core
             if (question == null) return null;
             var concept = campaign.Concepts.First(c => c.Id == conceptId);
             return new QuestionSession(conceptId, concept.Title, campaign.Source.Title, question, Shuffle(question.Options, seed),
-                state == HexState.cleared, null, -1, null);
+                state == HexState.cleared, null, -1, null, null, Reminder(campaign, conceptId, progress.Attempts));
+        }
+
+        /// <summary>Sure or Guessing, once, before an answer. It never changes or marks the options.</summary>
+        public static QuestionSession Pick(QuestionSession session, bool guessing) =>
+            session.Stage != QuestionStage.Asking || session.Picked != null ? session : session with { Picked = guessing ? AttemptConfidence.Guessing : AttemptConfidence.Sure };
+
+        /// <summary>
+        /// "Last time you said this was your thinking: ..." when the previous attempt at the concept was wrong and the
+        /// student said Yes to the thinking check; else null. It quotes only the explanation already shown for their own choice.
+        /// </summary>
+        public static string? Reminder(Campaign campaign, string conceptId, IReadOnlyList<Attempt> attempts)
+        {
+            var last = attempts.LastOrDefault(a => a.ConceptId == conceptId);
+            if (last == null || last.Correct || last.ExplanationMatched != true) return null;
+            var why = campaign.Questions.FirstOrDefault(q => q.Id == last.QuestionId)?.Options.FirstOrDefault(o => o.Id == last.ChosenOptionId)?.WhyWrong;
+            if (string.IsNullOrWhiteSpace(why)) return null;
+            var end = why!.TrimEnd();
+            return $"Last time you said this was your thinking: {end}{(end.EndsWith(".") || end.EndsWith("!") || end.EndsWith("?") ? "" : ".")}";
         }
 
         /// <summary>Records the answer at once. A second answer to the same question is ignored.</summary>
@@ -87,7 +111,7 @@ namespace KnowledgeEmpire.Core
         {
             var option = session.Options.FirstOrDefault(o => o.Id == optionId);
             if (session.Chosen != null || option == null) return new SessionStep(session, progress);
-            var attempt = new Attempt(session.Question.Id, session.ConceptId, option.Id, option.Id == session.Question.CorrectOptionId, at, null);
+            var attempt = new Attempt(session.Question.Id, session.ConceptId, option.Id, option.Id == session.Question.CorrectOptionId, at, null, Guessed(session));
             var next = ProgressRules.RecordAttempt(progress, attempt);
             return new SessionStep(session with { Chosen = option, AttemptIndex = next.Attempts.Count - 1 }, next);
         }
@@ -97,9 +121,12 @@ namespace KnowledgeEmpire.Core
         {
             if (session.Stage != QuestionStage.Wrong || session.Matched != null) return new SessionStep(session, progress);
             var marked = ProgressRules.MarkExplanation(progress, session.AttemptIndex, matched);
-            var next = matched ? marked : ProgressRules.AddEscalation(marked, new Escalation(session.Question.Id, session.Chosen!.Id, null, at));
+            var next = matched ? marked : ProgressRules.AddEscalation(marked, new Escalation(session.Question.Id, session.Chosen!.Id, null, at, Guessed(session)));
             return new SessionStep(session with { Matched = matched }, next);
         }
+
+        // Only a guess is written; Sure (or no pick) stays absent, as in old logs.
+        private static string? Guessed(QuestionSession session) => session.Picked == AttemptConfidence.Guessing ? AttemptConfidence.Guessing : null;
 
         /// <summary>"Try another question": the next question on the same concept, a different one when there is one.</summary>
         public static QuestionSession? Another(Campaign campaign, QuestionSession session, Progress progress, int seed) =>

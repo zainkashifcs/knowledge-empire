@@ -57,7 +57,7 @@ namespace KnowledgeEmpire.Game
         }
 
         // Campaign text is shown as plain text, never as markup.
-        private string Entry(JournalRow row) => RegionMark(row) + Plain(row) + (row.ClaudeBank ? "\n<size=85%>Written by Claude, not by the pipeline</size>" : "");
+        private string Entry(JournalRow row) => RegionMark(row) + Plain(row) + $"\n<size=85%>{(row.Guessing ? "Guessing" : "Sure")}</size>" + (row.ClaudeBank ? "\n<size=85%>Written by Claude, not by the pipeline</size>" : "");
 
         // With several regions each entry names its region.
         private string RegionMark(JournalRow row) =>

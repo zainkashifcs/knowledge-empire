@@ -55,7 +55,8 @@ namespace KnowledgeEmpire.Core
         /// <summary>Buildings and boats have their cell to themselves.</summary>
         public static bool StandsAlone(PropKind kind) => Alone.Contains(kind);
 
-        public static IReadOnlyList<PropSpot> Place(WorldGrid grid, WorldTerrain terrain)
+        /// <summary>`theme` gives each cell's region theme; region 1's (Meadow) and a world without themes scatter as today.</summary>
+        public static IReadOnlyList<PropSpot> Place(WorldGrid grid, WorldTerrain terrain, Func<int, RegionTheme>? theme = null)
         {
             var cells = grid.Cells;
             var tiles = Enumerable.Range(0, cells.Count).Where(i => cells[i].ConceptId != null).ToArray();
@@ -114,7 +115,8 @@ namespace KnowledgeEmpire.Core
                 var next = HexLayout.Jitter(WorldTerrain.Seed ^ HexLayout.SeedOf($"prop:{cells[i].Column},{cells[i].Row}"));
                 double U() => (next() + 1) / 2;
                 var nearWater = grid.Neighbours(i).Any(n => river.Contains(n) || WorldTerrain.IsWater(B(n)));
-                foreach (var kind in Scatter(B(i), nearWater, U))
+                var look = theme?.Invoke(i) ?? RegionTheme.Meadow;
+                foreach (var kind in look == RegionTheme.Meadow ? Scatter(B(i), nearWater, U) : RegionLooks.Scatter(look, B(i), nearWater, U))
                 {
                     var far = B(i) is Biome.mountain or Biome.snow;
                     var angle = U() * 2 * Math.PI;

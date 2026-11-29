@@ -83,6 +83,10 @@ namespace KnowledgeEmpire.Game
         [Tooltip("The note pin on a tile whose concept has an escalation.")]
         public GameObject? flagMarker;
 
+        [Header("Regions")]
+        [Tooltip("The signpost at each end of a link road between regions.")]
+        public GameObject? signpost;
+
         [Header("Read aloud")]
         [Tooltip("The speech mark that shows above the scholar while a clip plays.")]
         public GameObject? talkingCue;

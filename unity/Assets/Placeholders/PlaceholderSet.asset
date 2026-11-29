@@ -91,4 +91,5 @@ MonoBehaviour:
   scrollParchment: {fileID: 21300000, guid: b5e3783ce3ef6ee47b2c2013d8490369, type: 3}
   scrollRoller: {fileID: 8670515858032070623, guid: 8969cfb6d9d0a6849a5e47983eec92e0, type: 3}
   flagMarker: {fileID: 378329075850623675, guid: 7c2258bcfce08164098ae81d354f61c1, type: 3}
+  signpost: {fileID: 4148149120018170124, guid: 40c6ffca223ae8541847437d590083da, type: 3}
   talkingCue: {fileID: 3511710506165287920, guid: 1170e09983abe1b4599fc0908a7e6f92, type: 3}

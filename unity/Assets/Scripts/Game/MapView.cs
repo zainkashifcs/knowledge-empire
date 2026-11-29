@@ -157,7 +157,8 @@ namespace KnowledgeEmpire.Game
             SnapTo(StatesOf(_attempts));
             _flagged = new HashSet<string>();
             ShowFlags(progress);
-            Select(Selection.Initial(campaign, _states, ScholarOn));
+            // Start where the student is working (any open region); the scholar then appears in that region.
+            Select(Selection.Initial(campaign, _states, _regionWorld == null ? ScholarOn : MapRules.ScholarTile(campaign, _attempts)));
         }
 
         public void Apply(Progress progress)
@@ -170,7 +171,7 @@ namespace KnowledgeEmpire.Game
             }
             var before = _attempts;
             _attempts = progress.Attempts;
-            _playing = StartCoroutine(Play(_states, StatesOf(_attempts), MapRules.ScholarWalk(_campaign, before, _attempts)));
+            _playing = StartCoroutine(Play(_states, StatesOf(_attempts), _regionWorld?.ScholarWalk(_cameraRegion, before, _attempts) ?? MapRules.ScholarWalk(_campaign, before, _attempts)));
         }
 
         public void Move(Direction direction) =>
@@ -367,10 +368,15 @@ namespace KnowledgeEmpire.Game
             var fromPos = view.transform.position;
             var fromRot = view.transform.rotation;
             DioramaCamera.Frame(view, points);
+            SizeLabels(); // each region's framing has its own distance: titles keep their on-screen size
             var focus = new Bounds(points[0], Vector3.zero);
             foreach (var p in points) focus.Encapsulate(p);
             FocusOn(focus.center);
-            if (!animate) return;
+            if (!animate)
+            {
+                if (_playing == null) PlaceScholar();
+                return;
+            }
             var toPos = view.transform.position;
             var toRot = view.transform.rotation;
             view.transform.SetPositionAndRotation(fromPos, fromRot);
@@ -388,6 +394,7 @@ namespace KnowledgeEmpire.Game
             }
             view.transform.SetPositionAndRotation(toPos, toRot);
             _panning = null;
+            if (_playing == null) PlaceScholar(); // appears in the new region after the pan; never walks across the sea or a ridge
         }
 
         private void DressAndSize(Campaign campaign, IReadOnlyList<Road> roads, Vector3[] centres, Bounds bounds)
@@ -396,13 +403,21 @@ namespace KnowledgeEmpire.Game
             if (_terrain == null) DioramaDressing.Build(set, _world!, bounds, centres, tileRadius, roadLines, campaign.Id);
             else
             {
-                TerrainBuilder.Build(set, _world!, _grid!, _terrain, CellTop, campaign.Id);
+                var look = set.propKinds.Length == Enum.GetValues(typeof(PropKind)).Length
+                    ? WorldLook.Build(_grid!, _terrain, id => _regionWorld?.RegionOf(id) ?? 0, _regionWorld?.Regions.Count ?? 1, _regionWorld?.Ridge(_grid!))
+                    : null;
+                TerrainBuilder.Build(set, _world!, _grid!, _terrain, CellTop, campaign.Id, look);
                 Instantiate(set.dust, new Vector3(bounds.center.x, 0.8f, bounds.center.z), Quaternion.identity, _world);
             }
-            // Compact labels: about 0.8 of the old em (titles still about 20 px tall) on a shorter plate.
+            SizeLabels();
+            FocusOn(bounds.center);
+        }
+
+        // Compact labels: about 0.8 of the old em (titles still about 20 px tall) on a shorter plate.
+        private void SizeLabels()
+        {
             foreach (var tile in _tiles.Values) tile.Label.SizeFor(view, titleEmPixels * 0.8f);
             foreach (var (_, sign) in _signs) sign.SizeFor(view, titleEmPixels * 0.8f);
-            FocusOn(bounds.center);
         }
 
         // The middle rows stay sharp; the far top and near bottom of the frame blur like a miniature.
@@ -428,6 +443,8 @@ namespace KnowledgeEmpire.Game
             foreach (var id in unfogged) _tiles[id].SetState(now[id], animate: true);
             if (unfogged.Length > 0) yield return new WaitForSeconds(0.8f);
             yield return WalkScholar(walk);
+            // The student moved to another region during the walk: the scholar appears there once it ends.
+            if (_regionWorld != null && ScholarOn != null && _regionWorld.RegionOf(ScholarOn) != _cameraRegion) PlaceScholar();
             // The selection follows the scholar only after a walk; otherwise it stays where the student left it.
             var keep = walk.Tiles.Count < 2 && Selected != null && Selection.IsPlayable(now[Selected]);
             Select(keep ? Selected : ScholarOn != null && Selection.IsPlayable(now[ScholarOn]) ? ScholarOn : Selection.Initial(_campaign!, now, null));
@@ -518,7 +535,13 @@ namespace KnowledgeEmpire.Game
             foreach (var road in MapRules.Roads(_campaign!, states)) _roads[(road.From, road.To)].SetLit(road.Lit, animate: false);
             ApplyTiers(animate: false);
             RefreshRevisit();
-            ScholarOn = MapRules.ScholarTile(_campaign!, _attempts);
+            PlaceScholar();
+        }
+
+        // The standing rule for the region the selection is in.
+        private void PlaceScholar()
+        {
+            ScholarOn = _regionWorld != null ? _regionWorld.ScholarTile(_cameraRegion, _attempts) : MapRules.ScholarTile(_campaign!, _attempts);
             if (_scholar == null) return;
             _scholar.gameObject.SetActive(ScholarOn != null);
             if (ScholarOn != null) _scholar.Place(_tiles[ScholarOn].StandPoint);

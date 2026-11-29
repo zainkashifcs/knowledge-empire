@@ -1,5 +1,6 @@
 // The world's quiet life, in one Update: trees sway a little, windmill sails turn, boats bob, cloud shadows
-// drift and now and then a bird or two crosses the sky. With Motion.Reduced none of it runs: everything holds still.
+// drift, the water moves and now and then a bird or two crosses the sky. With Motion.Reduced none of it runs:
+// everything holds still, checked every frame so the start screen's switch takes effect at once.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,6 +16,17 @@ namespace KnowledgeEmpire.Game
         private GameObject? _bird;
         private Bounds _area;
         private float _nextBird;
+        private Material? _water;
+        private float _waterSpeed;
+        private bool? _wasReduced;
+
+        /// <summary>The sea and river material, whose motion stops under Reduce motion.</summary>
+        public void UseWater(Material water)
+        {
+            _water = water;
+            _waterSpeed = water.GetFloat("_Speed");
+            _wasReduced = null;
+        }
 
         public void Init(IEnumerable<Transform> trees, IEnumerable<Transform> boats, IEnumerable<Transform> sails, Material? clouds, GameObject? bird, Bounds area)
         {
@@ -25,11 +37,18 @@ namespace KnowledgeEmpire.Game
             _bird = bird;
             _area = area;
             _nextBird = Time.time + 4f;
-            enabled = !Motion.Reduced;
         }
 
         private void Update()
         {
+            var reduced = Motion.Reduced;
+            if (reduced != _wasReduced)
+            {
+                _wasReduced = reduced;
+                if (_water != null) _water.SetFloat("_Speed", reduced ? 0f : _waterSpeed);
+                foreach (var b in _birds) if (b != null) b.gameObject.SetActive(!reduced);
+            }
+            if (reduced) return;
             var t = Time.time;
             foreach (var (tree, rest, phase) in _trees)
                 tree.localRotation = rest * Quaternion.Euler(Mathf.Sin(t * 1.3f + phase) * 1.6f, 0f, Mathf.Sin(t * 0.9f + phase * 1.7f) * 1.2f);

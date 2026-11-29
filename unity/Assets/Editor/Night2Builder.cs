@@ -223,6 +223,24 @@ namespace KnowledgeEmpire.EditorTools
             return "Talking cue: speech mark prefab; PlaceholderSet updated.";
         }
 
+        // Region decoration: points the PlaceholderSet at the existing Signpost prefab for the link roads' border
+        // signposts. Makes no asset; landmarks are built at run time from the kit prefabs already in the set.
+        // CLI: unity command script eval --project-path <unity> -- --code 'return KnowledgeEmpire.EditorTools.Night2Builder.BuildRegionDecor();' --timeout 120000
+        [MenuItem("Knowledge Empire/Night 2/Build Region Decor")]
+        public static void BuildRegionDecorFromMenu() => Debug.Log(BuildRegionDecor());
+
+        public static string BuildRegionDecor()
+        {
+            var signpost = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Placeholders/Prefabs/Signpost.prefab");
+            if (signpost == null) return "Region decor: Signpost.prefab not found; nothing changed.";
+            var set = AssetDatabase.LoadAssetAtPath<PlaceholderSet>(PlaceholderBuilder.SetPath);
+            var so = new SerializedObject(set);
+            so.FindProperty("signpost").objectReferenceValue = signpost;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            return "Region decor: PlaceholderSet.signpost set to the existing Signpost prefab.";
+        }
+
         // Notes for the lecturer: a note pin (a small white card on a red pin), unlike the banner, the contested
         // marker and the revisit pennant. Menu: Knowledge Empire > Night 2 > Build Flag.
         // CLI: unity command script eval --project-path unity -- --code 'return KnowledgeEmpire.EditorTools.Night2Builder.BuildFlag();' --timeout 120000

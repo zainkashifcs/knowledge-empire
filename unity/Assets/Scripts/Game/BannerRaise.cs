@@ -41,7 +41,8 @@ namespace KnowledgeEmpire.Game
                 var flat = Vector3.ProjectOnPlane(view.transform.forward, Vector3.up);
                 if (flat.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.LookRotation(flat);
             }
-            cloth.localRotation = Quaternion.Euler(0f, Mathf.Sin(Time.time * 2.1f) * 8f, 0f);
+            // A gentle sway and ripple; still under Reduce motion.
+            cloth.localRotation = Motion.Reduced ? Quaternion.identity : Quaternion.Euler(0f, Mathf.Sin(Time.time * 2.1f) * 8f, Mathf.Sin(Time.time * 3.3f + 1f) * 2.5f);
         }
     }
 }

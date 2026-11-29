@@ -13,8 +13,8 @@ namespace KnowledgeEmpire.Core
         /// <summary>Returns a message for the first thing wrong with a question's options, or null.</summary>
         public static string? QuestionProblem(Question question)
         {
-            if (question.Origin != null && question.Origin != QuestionOrigin.GeminiRun && question.Origin != QuestionOrigin.ClaudeBank)
-                return $"origin must be \"{QuestionOrigin.GeminiRun}\" or \"{QuestionOrigin.ClaudeBank}\"";
+            if (question.Origin != null && !QuestionOrigin.All.Contains(question.Origin))
+                return "origin must be one of " + string.Join(", ", QuestionOrigin.All.Select(o => $"\"{o}\""));
             var optionIds = question.Options.Select(option => option.Id).ToArray();
             if (optionIds.Distinct().Count() != optionIds.Length) return "option ids must be unique";
             if (!optionIds.Contains(question.CorrectOptionId)) return "correctOptionId must be one of the options";

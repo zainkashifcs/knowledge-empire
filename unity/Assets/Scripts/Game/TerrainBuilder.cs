@@ -44,12 +44,21 @@ namespace KnowledgeEmpire.Game
             return points;
         }
 
-        public static void Build(PlaceholderSet set, Transform parent, WorldGrid grid, WorldTerrain terrain, Func<int, Vector3> top, string seedText)
+        public static void Build(PlaceholderSet set, Transform parent, WorldGrid grid, WorldTerrain terrain, Func<int, Vector3> top, string seedText, WorldLook? look = null)
         {
             var root = new GameObject("Terrain").transform;
             root.SetParent(parent, false);
             var radius = (float)grid.Spacing;
-            var tops = Enumerable.Range(0, set.terrainTops.Length).Select(_ => new MeshData()).ToArray();
+            // One merged mesh per material: per biome, and per region theme where a theme repaints the ground.
+            var tinted = new Dictionary<(RegionTheme, Biome), Material>();
+            var tops = new Dictionary<Material, MeshData>();
+            MeshData TopsOf(int cell)
+            {
+                var theme = look == null ? RegionTheme.Meadow : RegionLooks.ThemeOf(look.CellRegion[cell]);
+                var material = RegionDecor.TopMaterial(set, parent, tinted, theme, terrain.Biomes[cell]);
+                if (!tops.TryGetValue(material, out var data)) tops[material] = data = new MeshData();
+                return data;
+            }
             var sides = new MeshData();
             for (var i = 0; i < grid.Cells.Count; i++)
             {
@@ -57,8 +66,8 @@ namespace KnowledgeEmpire.Game
                 var c = top(i);
                 var corners = Enumerable.Range(0, 6).Select(k => c + Corner(k, radius)).ToArray();
                 var peak = terrain.Passes.Contains(i) ? 0f : PeakHeight(biome); // the pass is flat, so its road shows
-                if (peak > 0f) for (var k = 0; k < 6; k++) tops[(int)biome].Tri(c + Vector3.up * peak, corners[(k + 1) % 6], corners[k]);
-                else for (var k = 0; k < 6; k++) tops[(int)biome].Tri(c, corners[(k + 1) % 6], corners[k]);
+                var mesh = TopsOf(i);
+                for (var k = 0; k < 6; k++) mesh.Tri(c + Vector3.up * peak, corners[(k + 1) % 6], corners[k]);
                 for (var k = 0; k < 6; k++)
                 {
                     var cell = grid.Cells[i];
@@ -66,15 +75,18 @@ namespace KnowledgeEmpire.Game
                     if (below < c.y - 0.01f) sides.Wall(corners[k], corners[(k + 1) % 6], below);
                 }
             }
-            for (var b = 0; b < tops.Length; b++) Part(root, $"Tops {(Biome)b}", tops[b].ToMesh(), set.terrainTops[b]);
+            foreach (var pair in tops) Part(root, $"Tops {pair.Key.name}", pair.Value.ToMesh(), pair.Key);
             if (set.terrainSides != null) Part(root, "Cliffs", sides.ToMesh(), set.terrainSides);
             var water = set.water == null ? null : RuntimeAssets.Track(parent, new Material(set.water));
-            if (water != null && Motion.Reduced) water.SetFloat("_Speed", 0f);
             if (water != null) Part(root, "Sea", Sea(top(0)), water, shadows: false);
             if (set.foam != null) Part(root, "Shore foam", Foam(grid, terrain, top, radius), set.foam, shadows: false);
             River(set, root, terrain, top, water);
             Bridges(set, root, terrain, top);
-            if (set.propKinds.Length == Enum.GetValues(typeof(PropKind)).Length) KitProps(set, parent, grid, terrain, top);
+            if (set.propKinds.Length == Enum.GetValues(typeof(PropKind)).Length)
+            {
+                KitProps(set, parent, grid, terrain, top, look);
+                if (water != null) parent.GetComponent<Ambient>().UseWater(water);
+            }
             else Props(set, parent, grid, terrain, top, seedText);
         }
 
@@ -174,13 +186,13 @@ namespace KnowledgeEmpire.Game
         }
 
         // The placement list from Core, drawn with the kit prefabs; then the ambient life is started on them.
-        private static void KitProps(PlaceholderSet set, Transform parent, WorldGrid grid, WorldTerrain terrain, Func<int, Vector3> top)
+        private static void KitProps(PlaceholderSet set, Transform parent, WorldGrid grid, WorldTerrain terrain, Func<int, Vector3> top, WorldLook? look)
         {
             var radius = (float)grid.Spacing;
             var trees = new List<Transform>();
             var boats = new List<Transform>();
             var sails = new List<Transform>();
-            foreach (var spot in WorldProps.Place(grid, terrain))
+            foreach (var spot in look?.Props ?? WorldProps.Place(grid, terrain))
             {
                 var offset = new Vector3((float)spot.Dx, 0f, (float)spot.Dy) * radius;
                 var at = top(spot.Cell) + offset;
@@ -194,6 +206,7 @@ namespace KnowledgeEmpire.Game
                 var sail = prop.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Sails");
                 if (sail != null) sails.Add(sail);
             }
+            if (look != null) RegionDecor.Build(set, parent, grid, look, top, boats, sails);
             var area = new Bounds(top(0), Vector3.zero);
             for (var i = 0; i < grid.Cells.Count; i++) area.Encapsulate(top(i));
             Material? clouds = null;

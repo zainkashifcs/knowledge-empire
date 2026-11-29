@@ -73,6 +73,7 @@ namespace KnowledgeEmpire.Tests
             var bank = Parse(With(j => j["questions"]![1]!["origin"] = "claude-bank")).Campaign!;
             Assert.AreEqual(QuestionOrigin.ClaudeBank, QuestionOrigin.Of(bank.Questions[1]));
             Assert.AreEqual(QuestionOrigin.GeminiRun, QuestionOrigin.Of(Parse(With(j => j["questions"]![1]!["origin"] = "gemini-run")).Campaign!.Questions[1]));
+            Assert.AreEqual(QuestionOrigin.OpenRouterRun, QuestionOrigin.Of(Parse(With(j => j["questions"]![1]!["origin"] = "openrouter-run")).Campaign!.Questions[1]));
             AssertRejected(With(j => j["questions"]![0]!["origin"] = "someone-else"), "origin");
         }
 

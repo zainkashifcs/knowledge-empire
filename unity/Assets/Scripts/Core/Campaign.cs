@@ -43,6 +43,8 @@ namespace KnowledgeEmpire.Core
     {
         public const string GeminiRun = "gemini-run";
         public const string ClaudeBank = "claude-bank";
+        public const string OpenRouterRun = "openrouter-run";
+        public static readonly string[] All = { GeminiRun, ClaudeBank, OpenRouterRun };
 
         public static string Of(Question question) => question.Origin ?? GeminiRun;
     }

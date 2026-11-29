@@ -120,6 +120,34 @@ namespace KnowledgeEmpire.Tests
         }
 
         [Test]
+        public void EachQuestionNamesTheSourceOfItsOwnRegion()
+        {
+            var six = Six with { Source = Six.Source with { Title = "Six lecture" } };
+            var world = RegionWorld.Build(RegionWorld.Order(Load(), new[] { (six, (string?)null) }), Spacing);
+            Assert.AreEqual(Load().Source.Title, world.SourceTitleOf(Load().Concepts[0].Id));
+            Assert.AreEqual("Six lecture", world.SourceTitleOf("r2/" + six.Concepts[0].Id));
+        }
+
+        [Test]
+        public void TheScholarStandsAndWalksOnlyWithinTheRegionAskedFor()
+        {
+            var (world, _, _) = Build(Six, Five);
+            var r1 = world.Regions[0].Campaign.Concepts.Select(c => c.Id).ToArray();
+            Attempt Right(string id) => ProgressFixtures.Attempt($"{id}-q", id, true);
+            var log = new List<Attempt>();
+            Assert.AreEqual(0, world.RegionOf(world.ScholarTile(0, log)!));
+            foreach (var id in r1.Take(r1.Length - 1)) log.Add(Right(id));
+            var before = log.ToArray();
+            log.Add(Right(r1.Last()));
+            // Region 1 finished: the merged rule would send the scholar on to region 2, the per-region rule does not.
+            Assert.AreEqual(1, world.RegionOf(MapRules.ScholarTile(world.Merged, log)!));
+            Assert.AreEqual(0, world.RegionOf(world.ScholarTile(0, log)!), "back in region 1, the scholar stands in region 1");
+            Assert.AreEqual(1, world.RegionOf(world.ScholarTile(1, log)!));
+            Assert.That(world.ScholarWalk(0, before, log).Tiles.Select(world.RegionOf), Is.All.EqualTo(0));
+            Assert.AreEqual(world.ScholarTile(1, log), world.ScholarWalk(1, before, log).Tiles.Single(), "a region entered fresh is appeared in, not walked to");
+        }
+
+        [Test]
         public void UnavailableTilesDoNotBlockTheUnlock()
         {
             var thin = Load() with { Questions = Load().Questions.Where(q => q.Id != "sset-2").ToArray() };
