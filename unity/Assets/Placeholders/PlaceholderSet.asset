@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: KnowledgeEmpire.Game::KnowledgeEmpire.Game.PlaceholderSet
   tile: {fileID: 8593083037173783125, guid: 3f52199d3ecd99d4d85327d2f1147630, type: 3}
   label: {fileID: 6881468106320615777, guid: 6b1f880454ea31e4f984217868b02d76, type: 3}
-  fog: {fileID: 2068188302042514094, guid: 835e2ccc6f5b8d743b156755c3d8a8f7, type: 3}
+  fog: {fileID: 0}
   banner: {fileID: 3375834052867541731, guid: d6d1fad11a1c25e409162b86ba04974d, type: 3}
   contestedMarker: {fileID: 4561726131225349138, guid: 18c7dd3fc2bb70b43a37f31eb944f8e3, type: 3}
   tileLight: {fileID: 3355868395641596002, guid: e8e3f153102b12a4883837ba45d7be2a, type: 3}
@@ -31,6 +31,7 @@ MonoBehaviour:
   ground: {fileID: 1682498869159285728, guid: 57806c80baab67b4794e7f2fadf5bd90, type: 3}
   backdrop: {fileID: 1753609604532336877, guid: 60ecac3fcdf43384ea7531ac9dd31200, type: 3}
   dust: {fileID: 1782762791997748145, guid: 2b2d9cbeeba50f249ae8737628a04533, type: 3}
+  worldFog: {fileID: 7949560397424028621, guid: 2ec8ebdbb46910f45af59e242c441ef2, type: 3}
   props:
   - {fileID: 1380763294652709562, guid: b173caff94c164b408fa13c26c120248, type: 3}
   - {fileID: 5329147583265699659, guid: 6134c8531c1f04648a4f4a74f228ced1, type: 3}

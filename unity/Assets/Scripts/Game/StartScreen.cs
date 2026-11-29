@@ -47,6 +47,8 @@ namespace KnowledgeEmpire.Game
                 foreach (var d in Difficulties)
                     buttons.Add(new PanelButton($"      {Mark(_difficulty == d)} {d}", () => Pick(d)));
             buttons.Add(new PanelButton("Start", Begin));
+            var motionIndex = buttons.Count;
+            buttons.Add(new PanelButton($"{Mark(Motion.Reduced)} Reduce motion", () => { Motion.Reduced = !Motion.Reduced; Render(motionIndex); }));
             if (_saved != null) buttons.Add(new PanelButton($"Continue VS Rival ({_saved.Difficulty})", Continue));
             var blocks = new[] { new PanelBlock(BlockKind.Info, "Choose how to play.") };
             _panel!.Show("Knowledge Empire", blocks, buttons, 0, () => { }, focus);

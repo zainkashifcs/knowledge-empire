@@ -37,6 +37,8 @@ namespace KnowledgeEmpire.Game
         public GameObject ground = null!;
         public GameObject backdrop = null!;
         public GameObject dust = null!;
+        [Tooltip("The world-wide parchment fog plane. When empty, no world fog is drawn.")]
+        public GameObject? worldFog;
         public GameObject[] props = new GameObject[0];
     }
 }

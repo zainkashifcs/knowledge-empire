@@ -46,6 +46,7 @@ namespace KnowledgeEmpire.Game
         public bool Animating => _playing != null;
         public string? ScholarOn { get; private set; }
         public IReadOnlyDictionary<string, HexState> States => _states;
+        public float Spacing => spacing;
 
         /// <summary>Where a tile is: its centre on the ground, its top height and its radius. False for an unknown concept.</summary>
         public bool TryGetTile(string conceptId, out Vector3 centre, out float topY, out float radius)

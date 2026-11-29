@@ -53,7 +53,8 @@ namespace KnowledgeEmpire.Game
 
         private void SetFog(bool on, bool animate)
         {
-            if (on && _fog == null) _fog = Object.Instantiate(_set.fog, Centre + Vector3.up * Tile.TopY, Quaternion.identity, Tile.transform.parent);
+            // The world-wide parchment (WorldFog) replaced the per-tile puffs: an empty fog slot draws none.
+            if (on && _fog == null && _set.fog != null) _fog = Object.Instantiate(_set.fog, Centre + Vector3.up * Tile.TopY, Quaternion.identity, Tile.transform.parent);
             if (on || _fog == null) return;
             if (animate) _fog.Lift();
             else Object.Destroy(_fog.gameObject);
