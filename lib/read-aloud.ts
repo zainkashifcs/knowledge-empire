@@ -7,10 +7,10 @@ export type AudioPlan = { ready: number; total: number; missing: Clip[]; chars: 
 
 type Readable = { prompt: string; options: Pick<Option, "text" | "whyWrong">[] };
 
-/** Every clip `questions` need, once each, in reading order. */
-export async function clipsFor(questions: Readable[]): Promise<Clip[]> {
+/** Every clip `questions` need, once each, in reading order, keyed by `voice` (the default voice when omitted). */
+export async function clipsFor(questions: Readable[], voice?: string): Promise<Clip[]> {
   const texts = [...new Set(questions.flatMap(narrationTexts))];
-  const keys = await Promise.all(texts.map(clipKey));
+  const keys = await Promise.all(texts.map((text) => clipKey(text, voice)));
   return texts.map((text, index) => ({ key: keys[index], text }));
 }
 

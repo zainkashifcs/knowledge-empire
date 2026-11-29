@@ -8,7 +8,7 @@ Read `AGENTS.md` too: this is Next.js 16 and its APIs differ from older versions
 
 Judging is 13:00 Sunday. Until then the work is the demo and what the team says about it, not features.
 
-- **Never run without being asked:** `npm run check:pipeline` (spends most of a day's Gemini quota and overwrites `content/last-run.ndjson`) and `npm run check:audio` (spends ElevenLabs characters). Everything else in "Checks" below is free.
+- **Never run without being asked:** `npm run check:pipeline` (spends most of a day's Gemini quota and overwrites `content/last-run.ndjson`), `npm run check:audio` and `npm run export:unity` with `--yes` (both spend ElevenLabs characters; `--tone` spends none). Everything else in "Checks" below is free.
 - **Never open or print `.env.local`.** Never `git push --all` or push `refs/entire/*`: local Entire checkpoints hold the lecturer code. Push the named branch only.
 - **No real campaign is deployed yet.** The site opens on the placeholder sample until a person approves questions and `public/campaign.json` is committed. Steps and the question-by-question review are in `content/hand-check.md`.
 - **The demo uses the recorded run.** `content/ods-interfaces.draft.json` is that run; `content/ods-interfaces.curated.draft.json` is the same run with 11 questions reworded by an AI reviewer for a person to approve. Tests pin both.
@@ -48,7 +48,7 @@ Do not call it a "4X", an "empire game" or an "AI Dungeon Master" in any user-fa
 | Generation | The browser orchestrates: `POST /api/outline` once, then `POST /api/questions` per concept (two model calls each, streamed as NDJSON). A full run is about 15 requests and 3 minutes; do not spend one without being asked |
 | Map | Hand-rolled SVG hexes. No library |
 | Storage | `localStorage` for campaign, draft and progress; Cache Storage for read-aloud audio. There is no server-side store |
-| Read-aloud | ElevenLabs, pre-rendered per text and addressed by `clipKey` in `lib/narration.ts`; the device's own speech voice is the fallback. Key in `ELEVENLABS_API_KEY` |
+| Read-aloud | ElevenLabs, pre-rendered per text and addressed by `clipKey` (voice plus words) in `lib/narration.ts`; the device's own speech voice is the fallback. Key in `ELEVENLABS_API_KEY`, voice in `ELEVENLABS_VOICE_ID` (server-side; a stock voice when unset), model and settings in `lib/tts-request.ts` |
 | Validation | Zod schemas in `lib/schema.ts` |
 | Tests | Vitest |
 
@@ -63,6 +63,7 @@ Run `npm run build` first; the browser checks need Edge or Chrome installed.
 | `npm run lint`, `npm test`, `npm run build` | Static and unit level | Free |
 | `npm run check:offline` | `/play` and `/play/print` play with the server stopped | Free |
 | `npm run check:demo` | Import, approve, publish, live pickup in a second tab | Free |
+| `npm run check:unity` | No ElevenLabs name, key, voice id or network class in any tracked text file under `unity/` | Free |
 | `npm run check:audio` | Real ElevenLabs clips played offline | About 1,000 characters: ask first |
 | `npm run check:pipeline` | A real generation run | 11 to 15 of 20 daily Gemini requests: ask first |
 

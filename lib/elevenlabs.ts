@@ -1,8 +1,8 @@
-// The only file that talks to ElevenLabs. Server-side only: it reads ELEVENLABS_API_KEY.
-import { NARRATION_VOICE } from "@/lib/narration";
+// The only file that talks to ElevenLabs. Server-side only: it reads ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID.
+import { voiceIdFrom } from "@/lib/narration";
+import { MP3_FORMAT, ttsRequest } from "@/lib/tts-request";
 
 const API = "https://api.elevenlabs.io/v1";
-const MODEL = "eleven_flash_v2_5";
 // One budget per clip, retries included.
 const TIMEOUT_MS = 30_000;
 const MAX_RETRIES = 3;
@@ -34,6 +34,9 @@ export function publicMessage(status: number, code: string | null): string {
   return `The ElevenLabs request failed (HTTP ${status}).`;
 }
 
+/** The voice every clip from this server is made with, and so the voice its clip keys must be computed with. */
+export const narrationVoiceId = (): string => voiceIdFrom(process.env.ELEVENLABS_VOICE_ID);
+
 function apiKey(): string {
   const key = process.env.ELEVENLABS_API_KEY;
   if (!key) throw new NarrationError("Read-aloud audio is not configured on this server.");
@@ -43,14 +46,9 @@ function apiKey(): string {
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 async function attempt(text: string, key: string, signal: AbortSignal): Promise<ArrayBuffer> {
-  const url = `${API}/text-to-speech/${NARRATION_VOICE.id}?output_format=mp3_22050_32`;
+  const { url, init } = ttsRequest(text, narrationVoiceId(), key, MP3_FORMAT);
   for (let tries = 0; ; tries++) {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "xi-api-key": key, "Content-Type": "application/json", Accept: "audio/mpeg" },
-      body: JSON.stringify({ text, model_id: MODEL, language_code: "en" }),
-      signal,
-    });
+    const response = await fetch(url, { ...init, signal });
     if (response.ok) return response.arrayBuffer();
     const code = errorCode(await response.json().catch(() => null));
     const delay = retryDelayMs(response.status, code, tries);
